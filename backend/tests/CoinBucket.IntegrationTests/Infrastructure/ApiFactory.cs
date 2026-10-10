@@ -1,0 +1,63 @@
+using CoinBucket.Modules.Market.Application.Sync;
+using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.DependencyInjection;
+using Testcontainers.PostgreSql;
+using Testcontainers.Redis;
+
+namespace CoinBucket.IntegrationTests.Infrastructure;
+
+/// <summary>
+/// Boots the real API against throwaway TimescaleDB + Redis containers (requires Docker).
+/// Uses the simulated market data provider with the background worker disabled; tests trigger syncs explicitly.
+/// </summary>
+public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+{
+    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("timescale/timescaledb:latest-pg17")
+        .WithDatabase("coinbucket")
+        .WithUsername("coinbucket")
+        .WithPassword("coinbucket")
+        .Build();
+
+    private readonly RedisContainer _redis = new RedisBuilder("redis:7-alpine").Build();
+
+    public async ValueTask InitializeAsync()
+    {
+        await Task.WhenAll(_postgres.StartAsync(), _redis.StartAsync());
+
+        // Force host start (runs migrations) and seed market data once for all tests.
+        await using var scope = Services.CreateAsyncScope();
+        var sync = scope.ServiceProvider.GetRequiredService<MarketDataSyncService>();
+        await sync.SyncAsync(topCoins: 20, TestContext.Current.CancellationToken);
+        await sync.BackfillHistoryAsync(maxCoins: 3, days: 2, TestContext.Current.CancellationToken);
+    }
+
+    public HttpClient CreateHttpsClient() =>
+        // HTTPS base address so the Secure refresh-token cookie is stored and sent back.
+        CreateClient(new WebApplicationFactoryClientOptions { BaseAddress = new Uri("https://localhost") });
+
+    protected override void ConfigureWebHost(IWebHostBuilder builder)
+    {
+        builder.UseEnvironment("Development");
+        builder.UseSetting("ConnectionStrings:Database", _postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:Redis", _redis.GetConnectionString());
+        builder.UseSetting("Database:MigrateOnStartup", "true");
+        builder.UseSetting("MarketData:Provider", "Simulated");
+        builder.UseSetting("MarketData:EnableSync", "false");
+        builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "1000");
+        builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
+    }
+
+    public override async ValueTask DisposeAsync()
+    {
+        await base.DisposeAsync();
+        await _postgres.DisposeAsync();
+        await _redis.DisposeAsync();
+    }
+}
+
+[CollectionDefinition(Name)]
+public sealed class ApiCollection : ICollectionFixture<ApiFactory>
+{
+    public const string Name = "api";
+}

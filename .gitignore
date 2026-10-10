@@ -1,0 +1,37 @@
+# .NET
+bin/
+obj/
+*.user
+*.suo
+.vs/
+TestResults/
+*.trx
+coverage*.xml
+*.coverage
+
+# Node / frontend
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+
+# IDEs / OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.DS_Store
+Thumbs.db
+
+# Secrets & local env
+.env
+.env.*
+!.env.example
+*.pfx
+*.pem
+appsettings.*.local.json
+
+# Claude Code (personal settings stay local; shared config in .claude/ is committed)
+.claude/settings.local.json
+CLAUDE.local.md

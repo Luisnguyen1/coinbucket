@@ -1,0 +1,29 @@
+<Solution>
+  <Folder Name="/src/" />
+  <Folder Name="/src/Api/">
+    <Project Path="src/Api/CoinBucket.Api/CoinBucket.Api.csproj" />
+  </Folder>
+  <Folder Name="/src/BuildingBlocks/">
+    <Project Path="src/BuildingBlocks/CoinBucket.BuildingBlocks.Application/CoinBucket.BuildingBlocks.Application.csproj" />
+    <Project Path="src/BuildingBlocks/CoinBucket.BuildingBlocks.Domain/CoinBucket.BuildingBlocks.Domain.csproj" />
+    <Project Path="src/BuildingBlocks/CoinBucket.BuildingBlocks.Infrastructure/CoinBucket.BuildingBlocks.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/" />
+  <Folder Name="/src/Modules/Identity/">
+    <Project Path="src/Modules/Identity/CoinBucket.Modules.Identity.Application/CoinBucket.Modules.Identity.Application.csproj" />
+    <Project Path="src/Modules/Identity/CoinBucket.Modules.Identity.Contracts/CoinBucket.Modules.Identity.Contracts.csproj" />
+    <Project Path="src/Modules/Identity/CoinBucket.Modules.Identity.Domain/CoinBucket.Modules.Identity.Domain.csproj" />
+    <Project Path="src/Modules/Identity/CoinBucket.Modules.Identity.Infrastructure/CoinBucket.Modules.Identity.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Market/">
+    <Project Path="src/Modules/Market/CoinBucket.Modules.Market.Application/CoinBucket.Modules.Market.Application.csproj" />
+    <Project Path="src/Modules/Market/CoinBucket.Modules.Market.Contracts/CoinBucket.Modules.Market.Contracts.csproj" />
+    <Project Path="src/Modules/Market/CoinBucket.Modules.Market.Domain/CoinBucket.Modules.Market.Domain.csproj" />
+    <Project Path="src/Modules/Market/CoinBucket.Modules.Market.Infrastructure/CoinBucket.Modules.Market.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/CoinBucket.ArchitectureTests/CoinBucket.ArchitectureTests.csproj" />
+    <Project Path="tests/CoinBucket.IntegrationTests/CoinBucket.IntegrationTests.csproj" />
+    <Project Path="tests/CoinBucket.Modules.Market.UnitTests/CoinBucket.Modules.Market.UnitTests.csproj" />
+  </Folder>
+</Solution>

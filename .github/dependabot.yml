@@ -1,0 +1,64 @@
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels: [dependencies, area:backend]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      microsoft:
+        patterns: ["Microsoft.*", "System.*"]
+      efcore-npgsql:
+        patterns: ["Npgsql*"]
+      opentelemetry:
+        patterns: ["OpenTelemetry*"]
+      testing:
+        patterns: ["xunit*", "Testcontainers*", "NetArchTest*", "Microsoft.NET.Test.Sdk", "coverlet*", "NSubstitute*", "Shouldly*", "FluentAssertions*", "AwesomeAssertions*", "Bogus*"]
+      other-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 10
+    labels: [dependencies, area:frontend]
+    commit-message:
+      prefix: "chore(deps)"
+    groups:
+      react:
+        patterns: ["react", "react-dom", "@types/react", "@types/react-dom"]
+      tanstack:
+        patterns: ["@tanstack/*"]
+      lint-format:
+        patterns: ["eslint*", "@eslint/*", "typescript-eslint", "prettier*"]
+      build-test:
+        patterns: ["vite", "@vitejs/*", "vitest", "@vitest/*", "@testing-library/*", "jsdom", "typescript"]
+      tailwind:
+        patterns: ["tailwindcss", "@tailwindcss/*", "tailwind-merge", "class-variance-authority", "clsx"]
+      other-minor-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies, area:devops]
+    commit-message:
+      prefix: "ci(deps)"
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    labels: [dependencies, area:devops]
+    commit-message:
+      prefix: "chore(deps)"

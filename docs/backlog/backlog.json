@@ -1,0 +1,3219 @@
+{
+  "version": 1,
+  "generatedFrom": "docs/backlog/features.md",
+  "phases": [
+    {
+      "id": "P1",
+      "name": "MVP — Market Data & Listings",
+      "goal": "A public CoinMarketCap-style site with live prices, charts, discovery and a personal watchlist, running on staging.",
+      "epics": [
+        {
+          "id": "EPIC-FND",
+          "key": "fnd",
+          "title": "Foundation & Developer Experience",
+          "description": "Repository, local environment, CI/CD and engineering guardrails every other epic builds on.",
+          "features": [
+            {
+              "id": "FND-001",
+              "title": "Monorepo scaffold (backend modular monolith + React frontend)",
+              "description": "Base repository with .NET 10 modular monolith (BuildingBlocks + Identity + Market modules) and Vite/React 19 frontend.",
+              "acceptanceCriteria": [
+                "`dotnet build backend/CoinBucket.slnx` and `npm run build` in frontend succeed",
+                "Module layout Domain/Application/Infrastructure/Contracts is in place",
+                "Central package management and shared build props configured"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:L",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "FND-002",
+              "title": "Docker Compose dev environment",
+              "description": "TimescaleDB (PG17), Redis and Aspire Dashboard runnable with a single `docker compose up -d`.",
+              "acceptanceCriteria": [
+                "All services start healthy with one command",
+                "Ports and credentials documented in getting-started",
+                "Data persisted in named volumes"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:S",
+                "priority:P0",
+                "area:devops"
+              ]
+            },
+            {
+              "id": "FND-003",
+              "title": "CI pipeline (build, format, lint, test)",
+              "description": "GitHub Actions workflow running backend and frontend checks on every PR, plus CodeQL.",
+              "acceptanceCriteria": [
+                "Backend: restore, build, CSharpier check, tests (incl. Testcontainers)",
+                "Frontend: lint, format check, typecheck, test, build",
+                "CodeQL scans C# and TypeScript"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:M",
+                "priority:P0",
+                "area:devops"
+              ]
+            },
+            {
+              "id": "FND-004",
+              "title": "Architecture tests for module boundaries",
+              "description": "NetArchTest rules preventing modules from referencing each other except through Contracts, and enforcing layer direction.",
+              "acceptanceCriteria": [
+                "Domain has no dependency on Application/Infrastructure",
+                "Module A cannot reference Module B except B.Contracts",
+                "Tests run in CI"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "FND-005",
+              "title": "AI coding agent setup (AGENTS.md, Claude Code skills/agents, MCP)",
+              "description": "AGENTS.md, CLAUDE.md, project skills, subagents, hooks and GitHub MCP configuration for consistent AI-assisted development.",
+              "acceptanceCriteria": [
+                "AGENTS.md documents commands, architecture rules and conventions",
+                "Skills exist for module, endpoint, migration and frontend feature scaffolding",
+                ".mcp.json configures GitHub MCP via env token"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "done",
+              "dependsOn": [],
+              "area": "Docs",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:S",
+                "priority:P1",
+                "area:docs"
+              ]
+            },
+            {
+              "id": "FND-006",
+              "title": "OpenAPI document + Scalar UI + health checks",
+              "description": "Built-in OpenAPI at /openapi/v1.json, Scalar reference UI at /scalar, liveness/readiness health endpoints.",
+              "acceptanceCriteria": [
+                "/scalar lists all endpoints with schemas",
+                "/health and /health/ready report Postgres and Redis status"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "FND-007",
+              "title": "Typed frontend API client generated from OpenAPI",
+              "description": "Generate TypeScript types/client from the backend OpenAPI document so frontend and backend contracts never drift.",
+              "acceptanceCriteria": [
+                "`npm run gen:api` regenerates types from the OpenAPI document",
+                "CI fails if generated client is out of date",
+                "Existing hand-written API calls migrated"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "FND-006"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:S",
+                "priority:P1",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "FND-008",
+              "title": "Staging environment & continuous deployment",
+              "description": "Containerize API and frontend, provision a staging environment (managed Postgres+Timescale, Redis), deploy on merge to main with migrations and secrets from a vault.",
+              "acceptanceCriteria": [
+                "Dockerfiles for API and frontend (multi-stage, non-root)",
+                "Merge to main deploys to staging automatically",
+                "Secrets come from a secret store, never from the repo",
+                "DB migrations run as a separate, gated deploy step"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "FND-003"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:fnd",
+                "size:L",
+                "priority:P0",
+                "area:devops"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-OBS",
+          "key": "obs",
+          "title": "Observability",
+          "description": "Logs, traces, metrics and alerts so we can operate the platform with confidence.",
+          "features": [
+            {
+              "id": "OBS-001",
+              "title": "Structured logging & tracing (Serilog + OpenTelemetry)",
+              "description": "Serilog structured logs and OpenTelemetry traces/metrics exported via OTLP (Aspire Dashboard locally). Verify coverage of HTTP, EF Core, Redis, SignalR and background workers.",
+              "acceptanceCriteria": [
+                "Every request has a trace id propagated to logs",
+                "EF Core, HttpClient and Redis spans visible in Aspire Dashboard",
+                "No PII or secrets in logs (email masked, tokens never logged)"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:obs",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "OBS-002",
+              "title": "Production metrics, dashboards & frontend error tracking",
+              "description": "Ship OTel data to a production backend (Grafana/Prometheus/Tempo/Loki or a SaaS); dashboards for API latency, ingestion lag and SignalR connections; Sentry (or equivalent) in the frontend.",
+              "acceptanceCriteria": [
+                "Dashboards for RED metrics per endpoint",
+                "Ingestion lag and provider error rate visible",
+                "Frontend JS errors captured with release tags"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "OBS-001",
+                "FND-008"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:obs",
+                "size:M",
+                "priority:P1",
+                "area:devops"
+              ]
+            },
+            {
+              "id": "OBS-003",
+              "title": "Alerting & on-call runbooks",
+              "description": "Alert rules (SLO burn, ingestion stalled, DB/Redis down) routed to a channel, with runbooks in docs/runbooks.",
+              "acceptanceCriteria": [
+                "Alerts for ingestion stalled > 5 min and API error rate > 2%",
+                "Each alert links to a runbook"
+              ],
+              "size": "S",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "OBS-002"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:obs",
+                "size:S",
+                "priority:P2",
+                "area:devops"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-MKT",
+          "key": "mkt",
+          "title": "Market Data Ingestion",
+          "description": "Pull coin metadata and prices from external providers, store time-series in TimescaleDB and expose candles.",
+          "features": [
+            {
+              "id": "MKT-001",
+              "title": "Market data provider abstraction (CoinGecko + Simulated)",
+              "description": "`IMarketDataProvider` with a CoinGecko implementation and an offline Simulated random-walk provider, switchable via `MarketData:Provider`.",
+              "acceptanceCriteria": [
+                "Provider selected by configuration",
+                "Simulated provider works fully offline and seeds history",
+                "HTTP resilience (retry/timeout) on CoinGecko client"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "MKT-002",
+              "title": "Coin catalog & price sync worker",
+              "description": "Background worker periodically upserts the top-N coins (rank, supply, market cap, volume) and appends price ticks.",
+              "acceptanceCriteria": [
+                "Top N coins synced every `SyncIntervalSeconds`",
+                "Coins are upserted idempotently by external id",
+                "Failures are logged and do not crash the host"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "MKT-003",
+              "title": "Price ticks hypertable & OHLCV candles endpoint",
+              "description": "TimescaleDB hypertable `market.price_ticks`; `GET /api/market/coins/{slug}/candles?interval=` aggregates with `time_bucket`.",
+              "acceptanceCriteria": [
+                "Supports 5m, 15m, 1h, 4h, 1d intervals",
+                "Returns candles ordered by time with unix-second timestamps",
+                "Query uses the hypertable index (no seq scan on large ranges)"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "MKT-004",
+              "title": "Historical backfill",
+              "description": "Backfill price history for newly tracked coins from the provider (respecting rate limits) so charts are useful immediately.",
+              "acceptanceCriteria": [
+                "New coins get at least 30 days of hourly history",
+                "Backfill is resumable and rate-limit aware",
+                "Backfill does not block live sync"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "MKT-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "MKT-005",
+              "title": "Single-instance ingestion (distributed lock / leader election)",
+              "description": "When the API runs with multiple replicas, only one instance runs ingestion, using a Redis lock with lease renewal.",
+              "acceptanceCriteria": [
+                "Two API instances never ingest concurrently",
+                "Lock fails over within one sync interval if the leader dies"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "MKT-006",
+              "title": "Retention policies & continuous aggregates",
+              "description": "Timescale continuous aggregates for 1h/1d candles, compression and retention for raw ticks.",
+              "acceptanceCriteria": [
+                "Raw ticks compressed after 7 days and dropped after N days (configurable)",
+                "1h/1d candles served from continuous aggregates",
+                "Candle endpoint latency p95 < 100 ms for 1 year of 1d candles"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "MKT-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:S",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "MKT-007",
+              "title": "Multi-source price aggregation & outlier filtering",
+              "description": "Combine several sources (e.g. Binance WebSocket + CoinGecko) into a volume-weighted reference price with outlier rejection and source health.",
+              "acceptanceCriteria": [
+                "At least two sources supported concurrently",
+                "Outliers beyond a configurable deviation are ignored",
+                "Source failure degrades gracefully to the remaining sources"
+              ],
+              "size": "L",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "MKT-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:mkt",
+                "size:L",
+                "priority:P2",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-LST",
+          "key": "lst",
+          "title": "Listings & Discovery",
+          "description": "The public market overview: browse, sort, search and discover coins.",
+          "features": [
+            {
+              "id": "LST-001",
+              "title": "Coin list API & market table (sort, search, paging)",
+              "description": "`GET /api/market/coins` with sort/search/paging cached via HybridCache, rendered as the home market table.",
+              "acceptanceCriteria": [
+                "Sort by rank, price, 24h change, market cap, volume",
+                "Search by name or symbol",
+                "Server-side paging with total count"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LST-002",
+              "title": "Global market stats",
+              "description": "`GET /api/market/global` (total market cap, 24h volume, BTC dominance, active coins) shown in the header bar.",
+              "acceptanceCriteria": [
+                "Stats refresh after every sync",
+                "Displayed on every page header"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:S",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LST-003",
+              "title": "Top gainers, losers & trending",
+              "description": "Highlight cards on the home page for top gainers/losers (24h) and trending coins (most viewed/searched).",
+              "acceptanceCriteria": [
+                "Gainers/losers filtered by minimum volume to avoid illiquid noise",
+                "Trending based on page views over last 24h",
+                "Cached and refreshed each sync"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "LST-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:S",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LST-004",
+              "title": "Categories & tags",
+              "description": "Coin categories (Layer 1, DeFi, Stablecoins, Meme, AI…) with category pages and filters; enrich metadata (description, links) from provider.",
+              "acceptanceCriteria": [
+                "Categories synced from provider and editable by admin later",
+                "Market table filterable by category",
+                "Category page shows aggregate market cap and 24h change"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LST-005",
+              "title": "Global search (omnibox)",
+              "description": "Keyboard-first search (Ctrl/Cmd+K) across coins and categories with instant results.",
+              "acceptanceCriteria": [
+                "Opens with Ctrl/Cmd+K",
+                "Results within 200 ms using a debounced API query",
+                "Recent searches remembered locally"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "LST-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:S",
+                "priority:P1",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "LST-006",
+              "title": "7-day sparklines in market table",
+              "description": "Tiny 7d price sparkline per row, served in a compact form from candle data.",
+              "acceptanceCriteria": [
+                "Sparkline data included or batch-fetched without N+1 calls",
+                "Renders without layout shift"
+              ],
+              "size": "S",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "MKT-003"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:S",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LST-007",
+              "title": "Fiat display currency (USD / VND / EUR) & converter",
+              "description": "Sync FX rates and let users pick the display currency; add a crypto↔fiat converter widget on coin pages.",
+              "acceptanceCriteria": [
+                "FX rates refreshed at least hourly",
+                "Currency choice persisted (local for guests, profile for users)",
+                "All prices, market caps and charts respect the selected currency"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "LST-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LST-008",
+              "title": "SEO for public pages",
+              "description": "Meta tags/Open Graph per coin, sitemap.xml, and pre-rendering or SSR strategy for coin pages.",
+              "acceptanceCriteria": [
+                "Each coin page has unique title/description/OG image",
+                "sitemap.xml lists all coin pages",
+                "Lighthouse SEO score ≥ 90"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "LST-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:lst",
+                "size:M",
+                "priority:P2",
+                "area:frontend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-DTL",
+          "key": "dtl",
+          "title": "Coin Detail & Charts",
+          "description": "Rich coin pages with stats and interactive charts.",
+          "features": [
+            {
+              "id": "DTL-001",
+              "title": "Coin detail API & page",
+              "description": "`GET /api/market/coins/{slug}` and a detail page with price, 24h range, supply, market cap, ATH.",
+              "acceptanceCriteria": [
+                "404 for unknown slug",
+                "Page shows key stats and last updated time"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:dtl",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "DTL-002",
+              "title": "Interactive price chart (lightweight-charts)",
+              "description": "Candlestick chart on the coin page with interval switcher, backed by the candles endpoint.",
+              "acceptanceCriteria": [
+                "Interval switcher (5m–1d)",
+                "Chart resizes responsively and supports dark mode"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-003",
+                "DTL-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:dtl",
+                "size:M",
+                "priority:P0",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "DTL-003",
+              "title": "Chart enhancements (volume, line/candle toggle, range presets)",
+              "description": "Volume histogram, line/candle toggle, 24h/7d/30d/1y/all presets, crosshair tooltip.",
+              "acceptanceCriteria": [
+                "Volume pane rendered below price",
+                "Range presets map to suitable intervals",
+                "Crosshair shows OHLCV values"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "DTL-002"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:dtl",
+                "size:S",
+                "priority:P1",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "DTL-004",
+              "title": "Live price on detail page",
+              "description": "Detail page price and last candle update live from SignalR ticks.",
+              "acceptanceCriteria": [
+                "Price flashes green/red on change",
+                "Last candle updates without refetch"
+              ],
+              "size": "XS",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "RT-001",
+                "DTL-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:dtl",
+                "size:XS",
+                "priority:P1",
+                "area:frontend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-RT",
+          "key": "rt",
+          "title": "Real-time Updates",
+          "description": "Push price updates to browsers over SignalR, scaled out with Redis.",
+          "features": [
+            {
+              "id": "RT-001",
+              "title": "SignalR market hub with ticker broadcast",
+              "description": "`/hubs/market` broadcasts `TickerUpdated` after each sync; market table updates live.",
+              "acceptanceCriteria": [
+                "Clients receive ticker batches after each sync",
+                "Redis backplane configured for multiple instances",
+                "Frontend reconnects automatically"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "MKT-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:rt",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "RT-002",
+              "title": "Per-coin subscription groups",
+              "description": "Clients subscribe to specific coins/pages so payloads shrink as coverage grows.",
+              "acceptanceCriteria": [
+                "Subscribe/unsubscribe hub methods",
+                "Broadcast only to interested groups",
+                "Payload size reduced for detail pages"
+              ],
+              "size": "S",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "RT-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:rt",
+                "size:S",
+                "priority:P2",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "RT-003",
+              "title": "Connection status & stale-data indicator",
+              "description": "Visible live/reconnecting/offline indicator; mark data stale if no update within 2× sync interval.",
+              "acceptanceCriteria": [
+                "Indicator in header reflects hub state",
+                "Stale badge appears when updates stop"
+              ],
+              "size": "XS",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "RT-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:rt",
+                "size:XS",
+                "priority:P1",
+                "area:frontend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-WCH",
+          "key": "wch",
+          "title": "Watchlist",
+          "description": "Personal lists of coins to follow.",
+          "features": [
+            {
+              "id": "WCH-001",
+              "title": "Watchlist API & page",
+              "description": "Authenticated `GET/PUT/DELETE /api/market/watchlist` and a watchlist page with star toggle in the market table.",
+              "acceptanceCriteria": [
+                "Only the owner can read/modify their watchlist",
+                "Star toggle updates optimistically"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "ACC-001",
+                "LST-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:wch",
+                "size:S",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "WCH-002",
+              "title": "Guest watchlist merged on login",
+              "description": "Guests can star coins (stored locally); stars are merged into the account on login/registration.",
+              "acceptanceCriteria": [
+                "Guest stars persisted in localStorage",
+                "Merged without duplicates after login"
+              ],
+              "size": "S",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "WCH-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:wch",
+                "size:S",
+                "priority:P2",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "WCH-003",
+              "title": "Multiple named watchlists",
+              "description": "Users can create, rename, reorder and delete several watchlists.",
+              "acceptanceCriteria": [
+                "Up to N lists per user",
+                "Drag-and-drop ordering"
+              ],
+              "size": "S",
+              "priority": "P3",
+              "status": "todo",
+              "dependsOn": [
+                "WCH-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:wch",
+                "size:S",
+                "priority:P3",
+                "area:fullstack"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-ACC",
+          "key": "acc",
+          "title": "Basic Accounts",
+          "description": "Minimum account features needed for MVP personalization.",
+          "features": [
+            {
+              "id": "ACC-001",
+              "title": "Register & login with JWT",
+              "description": "ASP.NET Core Identity users, `POST /api/auth/register` and `/login` issuing 15-minute JWT access tokens.",
+              "acceptanceCriteria": [
+                "Passwords hashed by Identity, policy enforced",
+                "Login returns access token + user profile",
+                "Frontend login/register pages"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ACC-002",
+              "title": "Refresh token rotation, logout & current user",
+              "description": "Rotating refresh token in an httpOnly cookie, `/refresh`, `/logout`, `/me`; reuse detection revokes the token family.",
+              "acceptanceCriteria": [
+                "Refresh token stored hashed server-side",
+                "Reused refresh token revokes the whole family",
+                "Frontend silently refreshes on 401"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "done",
+              "dependsOn": [
+                "ACC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ACC-003",
+              "title": "Email delivery & verification",
+              "description": "Email abstraction (Mailpit locally, provider in prod) and email verification flow with signed, expiring tokens.",
+              "acceptanceCriteria": [
+                "Verification email sent on registration",
+                "Unverified users are flagged and limited",
+                "Local dev uses Mailpit container"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ACC-004",
+              "title": "Password reset",
+              "description": "Forgot/reset password flow that does not leak whether an email exists and revokes sessions after reset.",
+              "acceptanceCriteria": [
+                "Same response for existing and unknown emails",
+                "Reset token single-use and expires in ≤ 30 min",
+                "All refresh tokens revoked after reset"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-003"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:S",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ACC-005",
+              "title": "Auth brute-force protection",
+              "description": "Rate limiting on auth endpoints, Identity lockout, and generic error messages.",
+              "acceptanceCriteria": [
+                "Per-IP and per-account rate limits on login/register/reset",
+                "Account lockout after N failed attempts",
+                "Lockout events logged for audit"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "ACC-006",
+              "title": "Profile & preferences",
+              "description": "Profile page for display name, preferred currency, theme and timezone.",
+              "acceptanceCriteria": [
+                "Preferences persisted server-side",
+                "Applied on login across devices"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:S",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ACC-007",
+              "title": "Social login (Google)",
+              "description": "OAuth sign-in with Google linked to Identity accounts.",
+              "acceptanceCriteria": [
+                "Existing email accounts can link Google",
+                "New users can register via Google"
+              ],
+              "size": "S",
+              "priority": "P3",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P1",
+                "epic:acc",
+                "size:S",
+                "priority:P3",
+                "area:fullstack"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P2",
+      "name": "Accounts Security & KYC",
+      "goal": "Exchange-grade account security, identity verification and the admin/audit foundation required before handling funds.",
+      "epics": [
+        {
+          "id": "EPIC-SEC",
+          "key": "sec",
+          "title": "Account Security",
+          "description": "Protect user accounts with strong authentication and visibility.",
+          "features": [
+            {
+              "id": "SEC-001",
+              "title": "Two-factor authentication (TOTP) + recovery codes",
+              "description": "Authenticator-app 2FA using Identity token providers, with one-time recovery codes.",
+              "acceptanceCriteria": [
+                "Enable/disable 2FA requires password + current code",
+                "Login requires second step when enabled",
+                "10 single-use recovery codes generated and stored hashed"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "SEC-002",
+              "title": "Sessions & device management",
+              "description": "List active sessions (device, IP, location, last seen) and revoke one or all.",
+              "acceptanceCriteria": [
+                "User sees all active refresh-token sessions",
+                "Revoking a session invalidates it immediately",
+                "\"Log out everywhere\" action"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "SEC-003",
+              "title": "Login history & new-device alerts",
+              "description": "Record login attempts and email the user on login from a new device or location.",
+              "acceptanceCriteria": [
+                "Last 90 days of login history visible",
+                "Email sent on new device login with \"this wasn't me\" link"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "SEC-002",
+                "NTF-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:S",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "SEC-004",
+              "title": "Anti-phishing code",
+              "description": "User-defined code included in every email from CoinBucket.",
+              "acceptanceCriteria": [
+                "Code configurable in security settings",
+                "All transactional emails include it"
+              ],
+              "size": "XS",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "NTF-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:XS",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "SEC-005",
+              "title": "API keys with HMAC signing, scopes & IP whitelist",
+              "description": "Users create API keys (read / trade / withdraw scopes) authenticated by HMAC-SHA256 request signatures with timestamp + recvWindow.",
+              "acceptanceCriteria": [
+                "Secret shown once and stored encrypted",
+                "Requests verified by HMAC signature and timestamp window",
+                "Optional IP whitelist; withdraw scope requires whitelist"
+              ],
+              "size": "L",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "SEC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:L",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "SEC-006",
+              "title": "Breached-password check & password policy",
+              "description": "Reject passwords found in HIBP (k-anonymity range API) and enforce a modern policy.",
+              "acceptanceCriteria": [
+                "k-anonymity API used, full hash never sent",
+                "Clear UX message on rejection"
+              ],
+              "size": "XS",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:XS",
+                "priority:P2",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "SEC-007",
+              "title": "Passkeys (WebAuthn)",
+              "description": "Passwordless login and phishing-resistant second factor via passkeys.",
+              "acceptanceCriteria": [
+                "Register/remove passkeys",
+                "Passkey accepted as second factor"
+              ],
+              "size": "M",
+              "priority": "P3",
+              "status": "todo",
+              "dependsOn": [
+                "SEC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:sec",
+                "size:M",
+                "priority:P3",
+                "area:fullstack"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-KYC",
+          "key": "kyc",
+          "title": "KYC & Limits",
+          "description": "Identity verification tiers through a provider, and limits enforced per tier.",
+          "features": [
+            {
+              "id": "KYC-001",
+              "title": "KYC module & tier model",
+              "description": "New `Kyc` module with tiers (0: email, 1: identity, 2: address/proof of funds) and status lifecycle.",
+              "acceptanceCriteria": [
+                "Tier and status exposed via Contracts for other modules",
+                "Status transitions are audited"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:kyc",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "KYC-002",
+              "title": "KYC provider integration (Sumsub or Onfido)",
+              "description": "Embed provider SDK in the frontend, receive verification results via signed webhooks.",
+              "acceptanceCriteria": [
+                "Webhook signatures verified; idempotent processing",
+                "No raw documents stored on our side",
+                "User sees verification status and next steps"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:kyc",
+                "size:L",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "KYC-003",
+              "title": "Limits per tier",
+              "description": "Configurable daily/monthly limits for trading, deposits and withdrawals per tier, checked by other modules through Contracts.",
+              "acceptanceCriteria": [
+                "Limits configurable without deploy",
+                "Exceeding a limit returns a clear error code"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:kyc",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "KYC-004",
+              "title": "Admin KYC review queue",
+              "description": "Manual review queue for provider \"review needed\" outcomes, with decision and notes.",
+              "acceptanceCriteria": [
+                "Reviewers can approve/reject with reason",
+                "Every decision written to the audit log"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-002",
+                "ADM-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:kyc",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "KYC-005",
+              "title": "Re-verification & document expiry",
+              "description": "Periodic re-KYC and handling of expired documents.",
+              "acceptanceCriteria": [
+                "Users notified before expiry",
+                "Tier downgraded automatically when expired"
+              ],
+              "size": "S",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:kyc",
+                "size:S",
+                "priority:P2",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-AUD",
+          "key": "aud",
+          "title": "Audit & Data Protection",
+          "description": "Tamper-evident audit trail and data protection obligations.",
+          "features": [
+            {
+              "id": "AUD-001",
+              "title": "Append-only audit log",
+              "description": "Shared audit log (who, what, when, from where, before/after) for security-relevant and financial actions, hash-chained for tamper evidence.",
+              "acceptanceCriteria": [
+                "Writes are append-only at DB permission level",
+                "Entries hash-chained and verifiable",
+                "Searchable by user, action and time"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:aud",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "AUD-002",
+              "title": "Admin audit viewer",
+              "description": "Admin UI to search and export audit entries.",
+              "acceptanceCriteria": [
+                "Filter by actor, subject, action, date",
+                "CSV export restricted to compliance role"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "AUD-001",
+                "ADM-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:aud",
+                "size:S",
+                "priority:P1",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "AUD-003",
+              "title": "GDPR / PDPD data export & deletion",
+              "description": "User data export and account closure honoring legal retention requirements (Vietnam PDPD, GDPR).",
+              "acceptanceCriteria": [
+                "Export delivered as downloadable archive",
+                "Deletion pseudonymizes data that must be retained"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "AUD-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:aud",
+                "size:M",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-NTF",
+          "key": "ntf",
+          "title": "Notifications",
+          "description": "Transactional email and in-app notifications.",
+          "features": [
+            {
+              "id": "NTF-001",
+              "title": "Notifications module & email templates",
+              "description": "Module consuming integration events and sending templated, localized emails through a queue with retries.",
+              "acceptanceCriteria": [
+                "Templates versioned in repo",
+                "Delivery retried with backoff; failures visible",
+                "Other modules trigger emails only via integration events"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "ACC-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:ntf",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "NTF-002",
+              "title": "In-app notification center",
+              "description": "Bell icon with unread count, pushed in real time via SignalR.",
+              "acceptanceCriteria": [
+                "Unread count updates live",
+                "Mark as read / mark all read"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "NTF-001",
+                "RT-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:ntf",
+                "size:M",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "NTF-003",
+              "title": "Notification preferences",
+              "description": "Per-channel, per-category opt-in/out (security emails cannot be disabled).",
+              "acceptanceCriteria": [
+                "Preferences respected by sender",
+                "Security notifications always sent"
+              ],
+              "size": "S",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "NTF-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:ntf",
+                "size:S",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-ADM",
+          "key": "adm",
+          "title": "Admin Portal Foundation",
+          "description": "Back-office for operations, support and compliance staff.",
+          "features": [
+            {
+              "id": "ADM-001",
+              "title": "Admin app shell & RBAC",
+              "description": "Separate admin area/app with role-based access (support, compliance, ops, finance, super-admin); 2FA mandatory for staff.",
+              "acceptanceCriteria": [
+                "Roles and permissions defined in code and seeded",
+                "Staff access requires 2FA and is IP-restricted",
+                "All admin actions audited"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "SEC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:adm",
+                "size:L",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ADM-002",
+              "title": "User management",
+              "description": "Search users, view profile/KYC/security status, freeze/unfreeze accounts, force logout.",
+              "acceptanceCriteria": [
+                "Freeze blocks login and all financial actions",
+                "Actions require reason and are audited"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "ADM-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P2",
+                "epic:adm",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P3",
+      "name": "Spot Exchange",
+      "goal": "A working spot exchange on internal (testnet-funded) balances: ledger, matching engine, trading UI and public API.",
+      "epics": [
+        {
+          "id": "EPIC-LED",
+          "key": "led",
+          "title": "Ledger & Balances",
+          "description": "Double-entry ledger that is the single source of truth for every balance.",
+          "features": [
+            {
+              "id": "LED-001",
+              "title": "Double-entry ledger",
+              "description": "Wallet module ledger with accounts per user/asset and balanced journal entries using decimal(38,18) (see ADR-0005).",
+              "acceptanceCriteria": [
+                "Every journal entry sums to zero per asset",
+                "Entries immutable; corrections via reversal entries",
+                "Property-based tests for balance invariants"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "AUD-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:led",
+                "size:L",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "LED-002",
+              "title": "Balances projection (available / locked)",
+              "description": "Fast balance reads with available/locked split, updated transactionally with ledger entries.",
+              "acceptanceCriteria": [
+                "Balance never negative (DB constraint + domain check)",
+                "Locks/unlocks are idempotent by reference id"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "LED-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:led",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "LED-003",
+              "title": "Idempotency keys infrastructure",
+              "description": "`Idempotency-Key` header support for all money-moving commands, stored in Redis/Postgres with response replay.",
+              "acceptanceCriteria": [
+                "Repeated request returns the original response",
+                "Concurrent duplicates handled safely"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:led",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "LED-004",
+              "title": "Admin adjustments with dual approval",
+              "description": "Manual credits/debits require maker-checker approval by two different staff members.",
+              "acceptanceCriteria": [
+                "Creator cannot approve own adjustment",
+                "Adjustment linked to ticket/reason and audited"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "LED-001",
+                "ADM-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:led",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "LED-005",
+              "title": "Ledger integrity checks",
+              "description": "Scheduled job verifying balances = sum of entries and alerting on drift.",
+              "acceptanceCriteria": [
+                "Runs at least hourly",
+                "Drift raises a critical alert"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "LED-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:led",
+                "size:S",
+                "priority:P1",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-TRD",
+          "key": "trd",
+          "title": "Spot Trading Engine",
+          "description": "Orders, matching and settlement (see ADR-0006).",
+          "features": [
+            {
+              "id": "TRD-001",
+              "title": "Trading pairs configuration",
+              "description": "Pairs with base/quote assets, tick size, lot size, min notional, status (trading/halted).",
+              "acceptanceCriteria": [
+                "Pairs managed via admin API",
+                "Order validation uses pair filters"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "LED-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-002",
+              "title": "Order placement API (limit / market, GTC / IOC / FOK, post-only)",
+              "description": "Validate, lock funds and submit orders to the engine; amounts as strings in the API.",
+              "acceptanceCriteria": [
+                "Funds locked before order reaches the engine",
+                "Client order id supported for idempotency",
+                "All time-in-force options behave per spec"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-001",
+                "LED-002",
+                "LED-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:L",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-003",
+              "title": "Matching engine core",
+              "description": "Single-threaded, in-memory price-time-priority order book per pair, deterministic, emitting trade/order events.",
+              "acceptanceCriteria": [
+                "Deterministic: replaying the command log reproduces identical state",
+                "≥ 50k orders/s per pair on a dev machine (benchmark)",
+                "Exhaustive unit and property-based tests"
+              ],
+              "size": "XL",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:XL",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-004",
+              "title": "Engine persistence: command log, snapshots, recovery",
+              "description": "Durable sequenced command log plus periodic snapshots; recovery on restart without loss.",
+              "acceptanceCriteria": [
+                "Kill -9 during load recovers with no lost or duplicated fills",
+                "Snapshot + replay restore time < 30 s"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:L",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-005",
+              "title": "Trade settlement into ledger",
+              "description": "Engine fills settle atomically into the ledger (buyer/seller/fee accounts), exactly once.",
+              "acceptanceCriteria": [
+                "Each fill settled exactly once (idempotent by trade id)",
+                "Ledger invariants hold after settlement"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-003",
+                "LED-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-006",
+              "title": "Cancel, cancel-all & order amend",
+              "description": "Cancel by id/client id, cancel all per pair, and amend quantity down.",
+              "acceptanceCriteria": [
+                "Locked funds released on cancel",
+                "Cancel of filled order returns proper error"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:S",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-007",
+              "title": "Stop-limit orders",
+              "description": "Trigger orders activated by last trade price.",
+              "acceptanceCriteria": [
+                "Triggers evaluated deterministically inside the engine",
+                "Triggered orders visible in history with trigger time"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-008",
+              "title": "Maker/taker fee schedule & VIP tiers",
+              "description": "Configurable fee rates per tier based on 30-day volume; fees booked to revenue accounts.",
+              "acceptanceCriteria": [
+                "Fee computed with correct rounding rules",
+                "30-day volume tier recalculated daily"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-005"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "TRD-009",
+              "title": "Risk controls: self-trade prevention & price bands",
+              "description": "STP modes and rejection of orders outside a price band; per-pair circuit breaker halts.",
+              "acceptanceCriteria": [
+                "STP mode configurable per order",
+                "Orders outside band rejected",
+                "Automatic halt on extreme moves"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:trd",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-MDX",
+          "key": "mdx",
+          "title": "Exchange Market Data",
+          "description": "Market data generated by our own exchange.",
+          "features": [
+            {
+              "id": "MDX-001",
+              "title": "Order book depth stream",
+              "description": "Aggregated depth snapshots + incremental diffs with sequence numbers over WebSocket/SignalR.",
+              "acceptanceCriteria": [
+                "Clients can detect gaps via sequence ids and resync",
+                "Depth levels 5/20/100"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-003"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:mdx",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "MDX-002",
+              "title": "Public trades feed",
+              "description": "Real-time recent trades per pair and REST history.",
+              "acceptanceCriteria": [
+                "Trades pushed within 100 ms of match"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-005"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:mdx",
+                "size:S",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "MDX-003",
+              "title": "Candles & 24h tickers from own trades",
+              "description": "Build OHLCV candles and 24h ticker stats for exchange pairs in TimescaleDB.",
+              "acceptanceCriteria": [
+                "Candles consistent with trade history",
+                "Ticker stats updated in real time"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "MDX-002",
+                "MKT-006"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:mdx",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-TUI",
+          "key": "tui",
+          "title": "Trading UI",
+          "description": "The Binance-style trading screen.",
+          "features": [
+            {
+              "id": "TUI-001",
+              "title": "Trade page layout",
+              "description": "Responsive layout with chart, order book, recent trades, pair selector and order form.",
+              "acceptanceCriteria": [
+                "Works on desktop and mobile breakpoints",
+                "Order book renders at 10+ updates/s without jank"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "MDX-001",
+                "MDX-002"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:tui",
+                "size:L",
+                "priority:P0",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "TUI-002",
+              "title": "Order form (limit / market / stop-limit)",
+              "description": "Order entry with balance display, percentage sliders, validation against pair filters.",
+              "acceptanceCriteria": [
+                "Client-side validation mirrors server filters",
+                "Clear error messages from API codes"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TUI-001",
+                "TRD-002"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:tui",
+                "size:M",
+                "priority:P0",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "TUI-003",
+              "title": "Open orders, order history & trade history",
+              "description": "Tabs under the chart with live updates and cancel actions.",
+              "acceptanceCriteria": [
+                "Open orders update live via user stream",
+                "History paginated and filterable"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-006"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:tui",
+                "size:M",
+                "priority:P0",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "TUI-004",
+              "title": "Assets / balances page",
+              "description": "Balances per asset with available/locked and estimated value.",
+              "acceptanceCriteria": [
+                "Total estimated value in selected fiat",
+                "Hide small balances option"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "LED-002"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:tui",
+                "size:S",
+                "priority:P0",
+                "area:frontend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-API",
+          "key": "api",
+          "title": "Public Trading API",
+          "description": "Programmatic access for algo traders and market makers.",
+          "features": [
+            {
+              "id": "API-001",
+              "title": "Public REST API v1 (market + trading)",
+              "description": "Versioned REST API authenticated by API keys (HMAC), mirroring common exchange conventions.",
+              "acceptanceCriteria": [
+                "Separate versioned route group /api/v1/public",
+                "Documented error codes",
+                "Published API docs (Scalar)"
+              ],
+              "size": "L",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "SEC-005",
+                "TRD-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:api",
+                "size:L",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "API-002",
+              "title": "Public WebSocket streams",
+              "description": "Market streams (depth, trades, ticker, candles) and authenticated user data stream (orders, balances).",
+              "acceptanceCriteria": [
+                "User stream authenticated with listen key or signed request",
+                "Heartbeats and reconnection guidance documented"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "MDX-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:api",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "API-003",
+              "title": "Rate limits & request weights",
+              "description": "Redis-backed weighted rate limiting per IP / per key with headers exposing usage.",
+              "acceptanceCriteria": [
+                "429 with Retry-After when exceeded",
+                "Usage headers on every response"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "API-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:api",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-ADX",
+          "key": "adx",
+          "title": "Exchange Operations",
+          "description": "Admin tooling to run the exchange.",
+          "features": [
+            {
+              "id": "ADX-001",
+              "title": "Pair & fee management UI",
+              "description": "List/halt/resume pairs and edit fee tiers with approval and audit.",
+              "acceptanceCriteria": [
+                "Halting a pair cancels or freezes orders per policy",
+                "Changes audited"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-001",
+                "TRD-008",
+                "ADM-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:adx",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "ADX-002",
+              "title": "Exchange ops dashboard",
+              "description": "Engine health, queue lag, volume, open interest and settlement status in one view.",
+              "acceptanceCriteria": [
+                "Engine lag and last sequence visible",
+                "Settlement backlog alerts"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-004",
+                "OBS-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P3",
+                "epic:adx",
+                "size:M",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P4",
+      "name": "Wallets, Real Money & Compliance",
+      "goal": "Real deposits and withdrawals with secure custody, reconciliation and AML compliance — production launch readiness.",
+      "epics": [
+        {
+          "id": "EPIC-CUS",
+          "key": "cus",
+          "title": "Custody & On-chain Wallets",
+          "description": "Deposit and withdraw crypto securely (see ADR-0007). Testnet first.",
+          "features": [
+            {
+              "id": "CUS-001",
+              "title": "Custody provider evaluation spike",
+              "description": "Compare MPC custody providers (Fireblocks, BitGo, Cobo…) vs self-hosted HD wallets on security, cost, chains, licensing; update ADR-0007.",
+              "acceptanceCriteria": [
+                "Decision matrix and recommendation documented",
+                "Proof of concept on testnet with chosen option"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [],
+              "area": "Docs",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:M",
+                "priority:P0",
+                "area:docs"
+              ]
+            },
+            {
+              "id": "CUS-002",
+              "title": "Wallet module: chain & asset registry",
+              "description": "Assets, networks (BTC, ETH/ERC-20, TRON/TRC-20, BSC/BEP-20), confirmations, fees, min amounts, deposit/withdraw toggles.",
+              "acceptanceCriteria": [
+                "Asset-network matrix configurable",
+                "Deposit/withdraw can be suspended per network"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "LED-001",
+                "CUS-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "CUS-003",
+              "title": "Deposit address generation",
+              "description": "Per-user deposit addresses (and memo/tag where needed) per network via custody provider or HD derivation.",
+              "acceptanceCriteria": [
+                "Addresses unique per user/network",
+                "Memo-based networks handled",
+                "No private keys in the application database"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "CUS-004",
+              "title": "Deposit detection & confirmations",
+              "description": "Detect incoming transfers (provider webhooks or indexer), track confirmations, credit ledger exactly once, handle reorgs.",
+              "acceptanceCriteria": [
+                "Credit only after required confirmations",
+                "Reorg handling reverses unconfirmed credits",
+                "Idempotent by tx hash + output index"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:L",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "CUS-005",
+              "title": "Withdrawal request flow",
+              "description": "Withdrawals with address book/whitelist, 2FA + email confirmation, limits and new-address cool-down.",
+              "acceptanceCriteria": [
+                "2FA and email confirmation required",
+                "24h cool-down for new whitelist addresses",
+                "Funds locked at request time"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-002",
+                "SEC-001",
+                "KYC-003"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:L",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "CUS-006",
+              "title": "Withdrawal risk review & multi-approval",
+              "description": "Risk scoring, auto-approve thresholds, manual review queue with multi-approval for large amounts.",
+              "acceptanceCriteria": [
+                "Amounts above threshold require two approvers",
+                "Risk rules configurable"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-005",
+                "AML-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:M",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "CUS-007",
+              "title": "Withdrawal broadcast & tracking",
+              "description": "Sign and broadcast via custody, track status, handle failures/refunds.",
+              "acceptanceCriteria": [
+                "Status visible to user with tx hash",
+                "Failed withdrawals refunded via ledger reversal"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-006"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "CUS-008",
+              "title": "Hot/cold wallet rebalancing",
+              "description": "Policies keeping hot wallet within thresholds; cold storage movements with manual multi-party approval.",
+              "acceptanceCriteria": [
+                "Hot wallet balance alerts at min/max thresholds",
+                "Cold movements require quorum approval"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-007"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:cus",
+                "size:M",
+                "priority:P1",
+                "area:devops"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-RCN",
+          "key": "rcn",
+          "title": "Reconciliation & Reserves",
+          "description": "Prove that customer funds are fully backed.",
+          "features": [
+            {
+              "id": "RCN-001",
+              "title": "On-chain vs ledger reconciliation",
+              "description": "Daily reconciliation of custody balances against ledger liabilities per asset.",
+              "acceptanceCriteria": [
+                "Discrepancies raise critical alerts",
+                "Reports archived for audit"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-004",
+                "LED-005"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:rcn",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "RCN-002",
+              "title": "Proof of reserves",
+              "description": "Merkle-tree liabilities proof users can verify, plus published reserve addresses.",
+              "acceptanceCriteria": [
+                "User can verify inclusion of their balance",
+                "Published periodically"
+              ],
+              "size": "L",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "RCN-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:rcn",
+                "size:L",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "RCN-003",
+              "title": "Financial reporting exports",
+              "description": "Exports for accounting: revenue (fees), liabilities, deposits/withdrawals.",
+              "acceptanceCriteria": [
+                "Monthly reports generated automatically",
+                "Exports reproducible from ledger"
+              ],
+              "size": "S",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "LED-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:rcn",
+                "size:S",
+                "priority:P1",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-AML",
+          "key": "aml",
+          "title": "AML & Regulatory Compliance",
+          "description": "Meet AML/CFT obligations for a licensed virtual asset service provider.",
+          "features": [
+            {
+              "id": "AML-001",
+              "title": "Blockchain transaction monitoring & case management",
+              "description": "Screen deposits/withdrawals with Chainalysis/Elliptic/TRM; alerts become cases for compliance review.",
+              "acceptanceCriteria": [
+                "Every deposit and withdrawal address screened",
+                "High-risk results block and open a case",
+                "Case decisions audited"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-004"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:aml",
+                "size:L",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "AML-002",
+              "title": "Sanctions & PEP screening",
+              "description": "Screen users at onboarding and continuously against sanctions/PEP lists.",
+              "acceptanceCriteria": [
+                "Matches freeze account pending review",
+                "Ongoing re-screening scheduled"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-002"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:aml",
+                "size:M",
+                "priority:P0",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "AML-003",
+              "title": "Travel rule compliance",
+              "description": "Exchange originator/beneficiary info with other VASPs for qualifying transfers (e.g. via TRP/Notabene).",
+              "acceptanceCriteria": [
+                "Threshold-based travel rule data collection",
+                "Counterparty VASP data exchange integrated"
+              ],
+              "size": "L",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-005"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:aml",
+                "size:L",
+                "priority:P1",
+                "area:backend"
+              ]
+            },
+            {
+              "id": "AML-004",
+              "title": "Geo-blocking & jurisdiction rules",
+              "description": "Block restricted jurisdictions by KYC country and IP; configurable rule set.",
+              "acceptanceCriteria": [
+                "Restricted countries cannot onboard",
+                "Rule changes audited"
+              ],
+              "size": "S",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:aml",
+                "size:S",
+                "priority:P0",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "AML-005",
+              "title": "Regulatory reporting (STR/SAR)",
+              "description": "Generate suspicious transaction reports and regulator exports per jurisdiction.",
+              "acceptanceCriteria": [
+                "Report generated from a case",
+                "Submission tracked"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "AML-001"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:aml",
+                "size:M",
+                "priority:P1",
+                "area:backend"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-FIA",
+          "key": "fia",
+          "title": "Fiat Rails",
+          "description": "Buy and sell crypto with fiat.",
+          "features": [
+            {
+              "id": "FIA-001",
+              "title": "Fiat on-ramp (card / bank) via provider",
+              "description": "Integrate a regulated on-ramp provider for buying crypto with card/bank transfer.",
+              "acceptanceCriteria": [
+                "Provider webhooks credit ledger idempotently",
+                "Fees and quotes shown before purchase"
+              ],
+              "size": "L",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "KYC-002",
+                "LED-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:fia",
+                "size:L",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "FIA-002",
+              "title": "Fiat withdrawal to bank",
+              "description": "Off-ramp to bank accounts with name matching and limits.",
+              "acceptanceCriteria": [
+                "Bank account ownership verified",
+                "Limits per KYC tier enforced"
+              ],
+              "size": "L",
+              "priority": "P3",
+              "status": "todo",
+              "dependsOn": [
+                "FIA-001"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:fia",
+                "size:L",
+                "priority:P3",
+                "area:fullstack"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-OPS",
+          "key": "ops",
+          "title": "Production Readiness",
+          "description": "Security, resilience and performance gates before going live with real money.",
+          "features": [
+            {
+              "id": "OPS-001",
+              "title": "Infrastructure security hardening",
+              "description": "WAF/DDoS protection, KMS/HSM for secrets and signing keys, network segmentation, least-privilege IAM.",
+              "acceptanceCriteria": [
+                "Secrets/keys in KMS/HSM only",
+                "Private network for DB/Redis/engine",
+                "CIS benchmark checks pass"
+              ],
+              "size": "L",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "FND-008"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:ops",
+                "size:L",
+                "priority:P0",
+                "area:devops"
+              ]
+            },
+            {
+              "id": "OPS-002",
+              "title": "Backups, disaster recovery & BCP",
+              "description": "PITR backups, tested restore drills, documented RPO/RTO and failover runbooks.",
+              "acceptanceCriteria": [
+                "Restore drill performed and documented",
+                "RPO ≤ 5 min, RTO ≤ 1 h verified"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "FND-008"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:ops",
+                "size:M",
+                "priority:P0",
+                "area:devops"
+              ]
+            },
+            {
+              "id": "OPS-003",
+              "title": "Load & chaos testing",
+              "description": "Load tests (k6/NBomber) on API, engine and WebSockets; failure injection on DB/Redis/engine.",
+              "acceptanceCriteria": [
+                "Target throughput documented and met",
+                "Graceful degradation verified"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-004"
+              ],
+              "area": "DevOps",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:ops",
+                "size:M",
+                "priority:P1",
+                "area:devops"
+              ]
+            },
+            {
+              "id": "OPS-004",
+              "title": "Penetration test & bug bounty",
+              "description": "External pentest before launch and a bug bounty program afterwards.",
+              "acceptanceCriteria": [
+                "All critical/high findings fixed before launch",
+                "Bug bounty scope published"
+              ],
+              "size": "M",
+              "priority": "P0",
+              "status": "todo",
+              "dependsOn": [
+                "OPS-001"
+              ],
+              "area": "Security",
+              "labels": [
+                "type:feature",
+                "phase:P4",
+                "epic:ops",
+                "size:M",
+                "priority:P0",
+                "area:security"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "P5",
+      "name": "Growth & New Products",
+      "goal": "Engagement features and additional financial products once the core exchange is stable.",
+      "epics": [
+        {
+          "id": "EPIC-GRW",
+          "key": "grw",
+          "title": "Engagement",
+          "description": "Features that bring users back.",
+          "features": [
+            {
+              "id": "GRW-001",
+              "title": "Price alerts",
+              "description": "Alerts on price thresholds and % moves delivered via email/push/in-app.",
+              "acceptanceCriteria": [
+                "Alert evaluated on each tick batch",
+                "Delivered within 1 minute of trigger",
+                "Alert limits per user"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "NTF-001",
+                "MKT-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:grw",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "GRW-002",
+              "title": "News & announcements feed",
+              "description": "Aggregated crypto news per coin plus CoinBucket announcements.",
+              "acceptanceCriteria": [
+                "News tagged to coins",
+                "Announcements managed by admin"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "LST-004"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:grw",
+                "size:M",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "GRW-003",
+              "title": "Portfolio tracker",
+              "description": "Portfolio value and P&L over time for exchange balances and manually added holdings.",
+              "acceptanceCriteria": [
+                "Historical portfolio chart",
+                "Cost basis & unrealized P&L"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "LED-002"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:grw",
+                "size:M",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "GRW-004",
+              "title": "Internationalization (English / Vietnamese)",
+              "description": "i18n framework, translated UI and localized number/date formatting.",
+              "acceptanceCriteria": [
+                "Language switcher persisted",
+                "All user-facing strings externalized"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "FND-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:grw",
+                "size:M",
+                "priority:P1",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "GRW-005",
+              "title": "PWA & mobile app",
+              "description": "Installable PWA first, then native app (React Native) sharing API client.",
+              "acceptanceCriteria": [
+                "PWA installable with offline shell",
+                "Push notifications supported"
+              ],
+              "size": "XL",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "TUI-001"
+              ],
+              "area": "Frontend",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:grw",
+                "size:XL",
+                "priority:P2",
+                "area:frontend"
+              ]
+            },
+            {
+              "id": "GRW-006",
+              "title": "Referral program",
+              "description": "Referral codes with fee-share rewards paid via ledger.",
+              "acceptanceCriteria": [
+                "Rewards computed from referee fees",
+                "Fraud checks on self-referrals"
+              ],
+              "size": "M",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-008"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:grw",
+                "size:M",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            }
+          ]
+        },
+        {
+          "id": "EPIC-PRD",
+          "key": "prd",
+          "title": "New Financial Products",
+          "description": "Products that extend beyond spot trading. Each requires separate legal review.",
+          "features": [
+            {
+              "id": "PRD-001",
+              "title": "Convert (instant swap)",
+              "description": "Quote-and-execute conversion between assets using the order books.",
+              "acceptanceCriteria": [
+                "Quote valid for N seconds",
+                "Slippage protection"
+              ],
+              "size": "M",
+              "priority": "P1",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-005"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:prd",
+                "size:M",
+                "priority:P1",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "PRD-002",
+              "title": "Staking / Earn",
+              "description": "Flexible and locked earn products with daily reward accrual.",
+              "acceptanceCriteria": [
+                "Rewards accrued via ledger daily",
+                "Clear risk disclosures"
+              ],
+              "size": "L",
+              "priority": "P2",
+              "status": "todo",
+              "dependsOn": [
+                "CUS-007"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:prd",
+                "size:L",
+                "priority:P2",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "PRD-003",
+              "title": "P2P marketplace",
+              "description": "Peer-to-peer fiat trading with escrow, chat and dispute resolution.",
+              "acceptanceCriteria": [
+                "Escrow via ledger locks",
+                "Dispute workflow for support"
+              ],
+              "size": "XL",
+              "priority": "P3",
+              "status": "todo",
+              "dependsOn": [
+                "LED-002",
+                "KYC-003"
+              ],
+              "area": "Full-stack",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:prd",
+                "size:XL",
+                "priority:P3",
+                "area:fullstack"
+              ]
+            },
+            {
+              "id": "PRD-004",
+              "title": "Margin & futures trading",
+              "description": "Isolated/cross margin and perpetual futures with liquidation engine and insurance fund.",
+              "acceptanceCriteria": [
+                "Separate legal approval obtained",
+                "Liquidation engine simulated under stress"
+              ],
+              "size": "XL",
+              "priority": "P3",
+              "status": "todo",
+              "dependsOn": [
+                "TRD-003"
+              ],
+              "area": "Backend",
+              "labels": [
+                "type:feature",
+                "phase:P5",
+                "epic:prd",
+                "size:XL",
+                "priority:P3",
+                "area:backend"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

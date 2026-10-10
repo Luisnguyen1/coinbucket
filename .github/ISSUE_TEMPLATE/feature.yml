@@ -1,0 +1,57 @@
+name: ✨ Feature / user story
+description: Propose a new feature or user story for the backlog
+title: "[FEATURE] "
+labels: ["type:feature", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Check [`docs/backlog/features.md`](../blob/main/docs/backlog/features.md) first — the feature may already be planned.
+        If you add it to the catalog, use its ID in the title (e.g. `[MKT-010] …`).
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: As a <role>, I want <capability>, so that <benefit>.
+      placeholder: As a trader, I want to set a price alert, so that I don't miss a move.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Concrete, testable conditions.
+      value: |
+        - [ ]
+        - [ ]
+    validations:
+      required: true
+  - type: dropdown
+    id: phase
+    attributes:
+      label: Phase
+      options:
+        - P1 — MVP Market Data
+        - P2 — Accounts Security & KYC
+        - P3 — Spot Exchange
+        - P4 — Wallets, Real Money & Compliance
+        - P5 — Growth
+        - Not sure
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [Backend, Frontend, DevOps, Security, Docs]
+  - type: dropdown
+    id: size
+    attributes:
+      label: Estimated size
+      options: ["XS (< ½ day)", "S (1–2 days)", "M (3–5 days)", "L (1–2 weeks)", "XL (> 2 weeks — split it)", "Unknown"]
+  - type: textarea
+    id: notes
+    attributes:
+      label: Technical notes / dependencies
+      description: Affected modules, API changes, migrations, related issues, security considerations.

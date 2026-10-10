@@ -1,0 +1,62 @@
+using CoinBucket.BuildingBlocks.Application.Messaging;
+using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Domain.Users;
+using Microsoft.AspNetCore.Identity;
+
+namespace CoinBucket.Modules.Identity.Application.Auth.Refresh;
+
+public sealed record RefreshSessionCommand(string RefreshToken) : ICommand<AuthResult>;
+
+internal sealed class RefreshSessionHandler(
+    UserManager<User> userManager,
+    ITokenService tokenService,
+    IRefreshTokenRepository refreshTokens,
+    AuthSessionFactory sessions,
+    TimeProvider timeProvider
+) : ICommandHandler<RefreshSessionCommand, AuthResult>
+{
+    public async Task<Result<AuthResult>> Handle(RefreshSessionCommand command, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(command.RefreshToken))
+        {
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var current = await refreshTokens.GetByHashAsync(
+            tokenService.HashRefreshToken(command.RefreshToken),
+            cancellationToken
+        );
+
+        if (current is null)
+        {
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
+        if (current.IsRevoked)
+        {
+            // A revoked token was replayed: assume it was stolen and kill every session of this user.
+            await refreshTokens.RevokeAllForUserAsync(current.UserId, now, cancellationToken);
+            await refreshTokens.SaveChangesAsync(cancellationToken);
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
+        if (!current.IsActive(now))
+        {
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
+        var user = await userManager.FindByIdAsync(current.UserId.ToString());
+        if (user is null || await userManager.IsLockedOutAsync(user))
+        {
+            return IdentityErrors.InvalidRefreshToken;
+        }
+
+        var (result, replacement) = sessions.Create(user);
+        current.Revoke(now, replacement.Id);
+        await refreshTokens.SaveChangesAsync(cancellationToken);
+
+        return result;
+    }
+}
