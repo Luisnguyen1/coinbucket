@@ -2,13 +2,14 @@
   "project": {
     "title": "CoinBucket — Lộ trình phát triển",
     "shortDescription": "Sàn giao dịch crypto + dữ liệu thị trường. Task kỹ thuật chi tiết theo giai đoạn P1–P5.",
-    "readme": "# CoinBucket — Lộ trình phát triển\n\nBảng quản lý công việc của dự án **CoinBucket** (sàn giao dịch crypto + dữ liệu thị trường).\n\n## Cấu trúc\n- **Epic** (`type:epic`): nhóm tính năng lớn; các task là **sub-issue** của epic.\n- **Task** (`type:task`): một hạng mục kỹ thuật 0.5–4 ngày, có phạm vi, file liên quan, API contract và tiêu chí hoàn thành.\n- **Milestone** = giai đoạn (P1 → P5). P1–P3 đã chi tiết hóa; P4–P5 chỉ có epic, sẽ chi tiết hóa sau.\n\n## Trường (fields)\n| Trường | Ý nghĩa |\n|---|---|\n| Status | Backlog → Sẵn sàng → Đang làm → Đang review → Hoàn thành |\n| Giai đoạn | P1 MVP · P2 Bảo mật & KYC · P3 Sàn Spot · P4 Ví & tuân thủ · P5 Tăng trưởng |\n| Ưu tiên | P0 (bắt buộc) → P3 (có thì tốt) |\n| Kích thước / Ước lượng (ngày) | XS ≤ 0.5 · S 1 · M 2–3 · L 4 ngày |\n| Người phụ trách | **Placeholder** Thành viên 1–4 (đã cân bằng khối lượng theo từng giai đoạn). Khi có tài khoản GitHub, gán assignee thật và giữ trường này hoặc xóa đi. |\n| Epic / Mảng | Nhóm theo epic hoặc Backend / Frontend / DevOps / Fullstack |\n\n## Quy trình\n1. Lấy task ở cột **Sẵn sàng** được gán cho mình (ưu tiên P0 trước, kiểm tra mục *Phụ thuộc*).\n2. Tạo branch `feat/<số-issue>-<mô-tả-ngắn>`, làm theo `AGENTS.md`.\n3. Mở PR có `Closes #<số-issue>`, chuyển task sang **Đang review**.\n4. Merge → task tự chuyển **Hoàn thành**.\n\nNguồn dữ liệu: `docs/backlog/tasks.vi.json` · Script tạo: `scripts/github/create-project-tasks.mjs`."
+    "readme": "# CoinBucket — Lộ trình phát triển\n\nBảng quản lý công việc của dự án **CoinBucket** (sàn giao dịch crypto + dữ liệu thị trường).\n\n## Cấu trúc\n- **Epic** (`type:epic`): nhóm tính năng lớn; các task là **sub-issue** của epic.\n- **Task** (`type:task`): một hạng mục kỹ thuật 0.5–4 ngày, có phạm vi, file liên quan, API contract và tiêu chí hoàn thành.\n- **Milestone** = giai đoạn (P1 → P5). P1–P3 đã chi tiết hóa; P4–P5 chỉ có epic, sẽ chi tiết hóa sau.\n\n## Trường (fields)\n| Trường | Ý nghĩa |\n|---|---|\n| Status | Backlog → Sẵn sàng → Đang làm → Đang review → Hoàn thành |\n| Giai đoạn | P1 MVP · P2 Bảo mật & KYC · P3 Sàn Spot · P4 Ví & tuân thủ · P5 Tăng trưởng |\n| Ưu tiên | P0 (bắt buộc) → P3 (có thì tốt) |\n| Kích thước / Ước lượng (ngày) | XS ≤ 0.5 · S 1 · M 2–3 · L 4 ngày |\n| Người phụ trách | **Placeholder** Thành viên 1–5 (đã cân bằng khối lượng theo từng giai đoạn). Khi có tài khoản GitHub, gán assignee thật và giữ trường này hoặc xóa đi. |\n| Epic / Mảng | Nhóm theo epic hoặc Backend / Frontend / DevOps / Fullstack |\n\n## Quy trình\n1. Lấy task ở cột **Sẵn sàng** được gán cho mình (ưu tiên P0 trước, kiểm tra mục *Phụ thuộc*).\n2. Tạo branch `feat/<số-issue>-<mô-tả-ngắn>`, làm theo `AGENTS.md`.\n3. Mở PR có `Closes #<số-issue>`, chuyển task sang **Đang review**.\n4. Merge → task tự chuyển **Hoàn thành**.\n\nNguồn dữ liệu: `docs/backlog/tasks.vi.json` · Script tạo: `scripts/github/create-project-tasks.mjs`."
   },
   "members": [
     "Thành viên 1",
     "Thành viên 2",
     "Thành viên 3",
-    "Thành viên 4"
+    "Thành viên 4",
+    "Thành viên 5"
   ],
   "phases": [
     {
@@ -339,7 +340,7 @@
         "Đổi tên một field trong DTO backend + chạy `gen:api` làm `npm run typecheck` báo lỗi ở đúng chỗ dùng field đó."
       ],
       "notes": "`publicApi` không được gắn bearer token; chỉ dùng cho các endpoint ẩn danh/refresh. Không lưu token vào storage.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "FND-007-OPS",
@@ -381,7 +382,7 @@
         "Job `CI success` vẫn là check duy nhất cần required; thay đổi chỉ trong `backend/openapi/` kích hoạt cả job frontend."
       ],
       "notes": "Build-time generation chạy entry point của app trong process riêng: không được gọi mạng/DB ở giai đoạn đăng ký service. Nếu Identity module có options `ValidateOnStart` thì vẫn ổn vì host không được Start. Không commit secrets vào appsettings để làm cho build chạy.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "FND-008-OPS",
@@ -587,7 +588,7 @@
         "Chỉ còn một `ConnectionMultiplexer` cho cả cache, SignalR và instrumentation (kiểm bằng số kết nối client trong `redis-cli CLIENT LIST`)."
       ],
       "notes": "ActivitySource/Meter là `System.Diagnostics` nên được phép ở tầng Application. Không đưa slug/user id vào tên span (cardinality); dùng tag.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "OBS-001-BE2",
@@ -629,7 +630,7 @@
         "Request log của SignalR negotiate không chứa `access_token`."
       ],
       "notes": "Không dùng regex nặng trên mọi message template; enricher chỉ duyệt property. Không log body request/response ở bất kỳ môi trường nào.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "OBS-002-BE",
@@ -844,7 +845,7 @@
         "Mọi alert rule đều có annotation `runbook_url` hợp lệ (không 404)."
       ],
       "notes": "Webhook URL là secret, không commit. Tránh alert flapping: dùng `for` tối thiểu 2m và điều kiện lưu lượng tối thiểu cho các alert tỉ lệ.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "MKT-004-BE",
@@ -887,7 +888,7 @@
         "CoinGecko trả 429 → provider ném `ProviderRateLimitedException` có `RetryAfter`."
       ],
       "notes": "Giá từ provider là `double` chỉ trong DTO; chuyển sang `decimal` qua `ToDecimal` hiện có (bỏ giá trị ngoài phạm vi numeric(38,18)).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "MKT-004-BE2",
@@ -934,7 +935,7 @@
         "Trong lúc backfill đang chạy, sync live vẫn ghi tick và broadcast mỗi `SyncIntervalSeconds` (đo qua log/metric `market.sync`)."
       ],
       "notes": "Chèn dữ liệu vào chunk Timescale đã nén được hỗ trợ từ Timescale 2.11 nhưng chậm hơn; batch insert theo chunk 30 ngày là hợp lý. Không backfill coin có `Rank` null.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "MKT-005-BE",
@@ -977,7 +978,7 @@
         "Chỉ còn một `ConnectionMultiplexer` cho cache, SignalR và lock."
       ],
       "notes": "Redis lock không phải đồng thuận tuyệt đối (không Redlock); với ingestion dữ liệu thị trường như vậy là đủ vì ghi price tick idempotent theo khóa `(coin_id, time)`. Không dùng cơ chế này cho thao tác liên quan tiền.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "MKT-006-BE",
@@ -1015,7 +1016,7 @@
         "Frontend biểu đồ coin hoạt động không cần sửa."
       ],
       "notes": "Interval `5m` ghi trong features.md chưa tồn tại trong `CandleInterval`; không thêm trong task này.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "MKT-006-DB",
@@ -1055,7 +1056,7 @@
         "Migration chạy được trên DB rỗng (integration test container) và trên DB đã có dữ liệu."
       ],
       "notes": "Mỗi lần chạy migration bundle (FND-008-OPS3) phải áp dụng được migration không-transaction. Không xóa dữ liệu khi giảm retention mà chưa có xác nhận: ghi Warning log khi giá trị mới nhỏ hơn giá trị cũ.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "MKT-007-BE",
@@ -1221,7 +1222,7 @@
         "Truy vấn dùng index/scan trên bảng `coins` (≤ vài trăm dòng) và trả < 50 ms khi cache miss."
       ],
       "notes": "",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "LST-003-BE2",
@@ -1265,7 +1266,7 @@
         "Spam > 60 request/phút từ một IP nhận 429."
       ],
       "notes": "Endpoint ghi nhận là fire-and-forget phía client; không trả lỗi gây ảnh hưởng UX.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "LST-003-FE",
@@ -1310,7 +1311,7 @@
         "`npm run lint && npm run typecheck && npm run build` xanh."
       ],
       "notes": "",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "LST-004-BE",
@@ -1705,7 +1706,7 @@
         "Chỉ instance leader gọi provider FX."
       ],
       "notes": "Quy đổi chỉ phục vụ hiển thị; không dùng tỉ giá này cho bất kỳ giao dịch tiền nào.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "LST-007-FE",
@@ -1754,7 +1755,7 @@
         "`npm run lint && npm run typecheck && npm run build` xanh."
       ],
       "notes": "Biểu đồ quy đổi bằng tỉ giá hiện tại (không theo tỉ giá lịch sử) — chấp nhận cho P1, ghi chú tooltip \"Converted at current rate\".",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "LST-007-FE2",
@@ -1790,7 +1791,7 @@
         "`npm run lint && npm run typecheck && npm run build` xanh."
       ],
       "notes": "Chỉ hiển thị; không liên quan giao dịch nên dùng `number` cho tính toán hiển thị là chấp nhận được.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "LST-008-BE",
@@ -1835,7 +1836,7 @@
         "Tên coin chứa ký tự đặc biệt (`<`, `\"`) được encode, không gây XSS."
       ],
       "notes": "Route SEO đặt dưới `api/market/...` để giữ quy ước route theo module; Caddy rewrite đường dẫn công khai. Không dò User-Agent (tránh cloaking).",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "LST-008-BE2",
@@ -1877,7 +1878,7 @@
         "Request lặp lại trong 10 phút trả từ cache (không render lại — kiểm qua trace)."
       ],
       "notes": "",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "LST-008-FE",
@@ -1918,7 +1919,7 @@
         "`/robots.txt` truy cập được và tham chiếu sitemap."
       ],
       "notes": "Thẻ head phía client giúp Googlebot (có render JS); với crawler mạng xã hội không chạy JS xem LST-008-BE.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "DTL-003-BE",
@@ -1956,7 +1957,7 @@
         "SQL vẫn tham số hoá hoàn toàn; build backend sạch cảnh báo, CSharpier đã format."
       ],
       "notes": "Provider hiện chỉ cung cấp volume 24h cuộn nên volume theo nến chỉ là ước lượng; khi sàn có trade thật (P3) sẽ thay bằng tổng khối lượng khớp lệnh. Không đổi tên/kiểu các cột hiện có để không phá cache phía client.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "DTL-003-FE",
@@ -2001,7 +2002,7 @@
         "Dark/light theme hiển thị đúng; `npm run lint && npm run typecheck && npm run build` pass."
       ],
       "notes": "lightweight-charts không đọc được CSS variable/oklch nên dùng màu hex cố định như hiện tại. Tránh gọi `fitContent()` khi chỉ đổi mode.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "DTL-004-FE",
@@ -2158,7 +2159,7 @@
         "Endpoint truy cập được không cần đăng nhập và có trong OpenAPI."
       ],
       "notes": "",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "RT-003-FE",
@@ -2202,7 +2203,7 @@
         "Indicator có `role=status`/`aria-label` và hiển thị được trên màn hình mobile."
       ],
       "notes": "",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "WCH-002-BE",
@@ -2239,7 +2240,7 @@
         "`GET /api/market/coins?slugs=...` chỉ trả các coin được yêu cầu."
       ],
       "notes": "Sau khi WCH-003 có nhiều danh sách, merge ghi vào danh sách mặc định.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "WCH-002-FE",
@@ -2284,7 +2285,7 @@
         "Khách mở `/watchlist` thấy danh sách coin đã gắn sao."
       ],
       "notes": "Chỉ lưu slug (không phải dữ liệu nhạy cảm) trong localStorage — phù hợp quy ước không lưu dữ liệu auth ở storage.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "WCH-003-BE",
@@ -2328,7 +2329,7 @@
         "Không xoá được danh sách mặc định."
       ],
       "notes": "Không có FK chéo schema (user_id chỉ là Guid). N trong tiêu chí feature chốt = 10, đặt thành hằng số domain để dễ đổi.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "WCH-003-FE",
@@ -2375,7 +2376,7 @@
         "lint/typecheck/build pass."
       ],
       "notes": "Với khách (WCH-002) vẫn chỉ có một danh sách cục bộ.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-003-BE",
@@ -2423,7 +2424,7 @@
         "Architecture tests vẫn pass (BuildingBlocks không tham chiếu module nào)."
       ],
       "notes": "Hàng đợi in-memory mất email khi restart — chấp nhận tạm thời; NTF-001 sẽ thay bằng hàng đợi bền (outbox) và template có phiên bản. Giữ interface ổn định để NTF-001 implement lại.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-003-BE2",
@@ -2481,7 +2482,7 @@
         "Endpoint gắn policy `EmailVerified` trả 403 với code `Identity.EmailNotVerified` cho user chưa xác minh."
       ],
       "notes": "Không log token hay link xác minh. Khi NTF-001 hoàn thành, `IdentityEmails` có thể chuyển sang publish integration event để Notifications gửi (giữ nguyên interface `IIdentityEmails`).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-003-FE",
@@ -2525,7 +2526,7 @@
         "Nút gửi lại bị khoá 60 giây sau mỗi lần bấm; 429 hiển thị thông báo thân thiện."
       ],
       "notes": "Không lưu token/userId vào storage; chỉ đọc từ URL.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-003-OPS",
@@ -2561,7 +2562,7 @@
         "Không commit secret SMTP thật nào; cấu hình prod lấy từ env/vault."
       ],
       "notes": "Integration test dùng provider `InMemory` (ACC-003-BE) nên không cần container Mailpit trong Testcontainers.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-004-BE",
@@ -2607,7 +2608,7 @@
         "Đổi mật khẩu khi đăng nhập làm các phiên khác bị đăng xuất, phiên hiện tại vẫn dùng được."
       ],
       "notes": "Không log email đầy đủ, token hay mật khẩu. Khi SEC-002 có UserSession, việc thu hồi phải đánh dấu cả session (lý do `PasswordReset`) và đưa vào revocation list.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-004-FE",
@@ -2650,7 +2651,7 @@
         "Validation phía client khớp policy mật khẩu backend."
       ],
       "notes": "Form đổi mật khẩu khi đã đăng nhập nằm trong ACC-006-FE (trang cài đặt).",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ACC-005-BE",
@@ -2703,7 +2704,7 @@
         "IP ghi nhận là IP client thật khi đi qua proxy có trong `KnownNetworks`."
       ],
       "notes": "Built-in rate limiter là in-memory theo instance — giới hạn theo IP nhân với số replica; giới hạn theo tài khoản trên Redis bù lại. Frontend cần xử lý 202 khi đăng ký (ACC-005-FE).",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "ACC-005-FE",
@@ -2741,7 +2742,7 @@
         "Đăng ký email đã tồn tại và email mới hiển thị cùng màn hình kiểm tra email."
       ],
       "notes": "",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "ACC-006-BE",
@@ -2785,7 +2786,7 @@
         "Mọi endpoint yêu cầu đăng nhập và chỉ tác động lên user hiện tại."
       ],
       "notes": "Không nhận userId từ body. Khi LST-007 có danh sách tiền tệ chính thức, dùng chung nguồn để tránh lệch.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "ACC-006-FE",
@@ -2836,7 +2837,7 @@
         "`/settings` chuyển hướng về login khi chưa đăng nhập; lint/typecheck/build pass."
       ],
       "notes": "Theme vẫn lưu localStorage cho khách như hiện tại; user đăng nhập lấy theo server.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "ACC-007-BE",
@@ -2884,7 +2885,7 @@
         "Không huỷ liên kết được phương thức đăng nhập cuối cùng."
       ],
       "notes": "Cookie `cb_ext` dùng SameSite=Lax vì callback là điều hướng cross-site từ Google; cookie `cb_refresh` (Strict) được set trong response và chỉ được gửi ở request same-site tiếp theo — luồng `/auth/callback` gọi `/api/auth/refresh` là same-site nên hợp lệ.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "ACC-007-FE",
@@ -2924,7 +2925,7 @@
         "Liên kết/huỷ liên kết Google hoạt động từ trang cài đặt."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "SEC-001-BE",
@@ -3149,7 +3150,7 @@
         "Migration chạy được trên DB có dữ liệu refresh token cũ."
       ],
       "notes": "File GeoLite2 không commit vào repo (giấy phép MaxMind) — tải bằng license key qua env khi deploy. Không log IP đầy đủ cùng email.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "SEC-002-BE2",
@@ -3190,7 +3191,7 @@
         "Không xem/thu hồi được phiên của user khác (404)."
       ],
       "notes": "Kiểm tra revocation list thêm một lệnh Redis mỗi request có JWT — chấp nhận được; nếu cần tối ưu dùng cache bộ nhớ 1–2 giây.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "SEC-002-FE",
@@ -3230,7 +3231,7 @@
         "`Đăng xuất khỏi tất cả thiết bị` đưa user hiện tại về trang login."
       ],
       "notes": "",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "SEC-003-BE",
@@ -3577,7 +3578,7 @@
         "Mật khẩu 12+ ký tự không cần chữ hoa/số vẫn hợp lệ nếu không bị lộ."
       ],
       "notes": "User cũ không bị ép đổi mật khẩu; chính sách áp dụng khi đặt mật khẩu mới. Frontend cập nhật quy tắc ở SEC-006-FE.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "SEC-006-FE",
@@ -3613,7 +3614,7 @@
         "Cả 3 form dùng chung một schema."
       ],
       "notes": "",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "SEC-007-BE",
@@ -3807,7 +3808,7 @@
         "`GET /api/kyc/me` trả 401 khi không có token và dữ liệu của chính user khi có token."
       ],
       "notes": "Không lưu bất kỳ dữ liệu giấy tờ/ảnh nào trong schema `kyc` — chỉ trạng thái và nhãn từ provider.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "KYC-002-BE",
@@ -4011,7 +4012,7 @@
         "Cập nhật hạn mức vi phạm tính đơn điệu (Tier2 < Tier1) trả 400; cập nhật hợp lệ tạo dòng audit có before/after."
       ],
       "notes": "Giá trị seed là placeholder — compliance phải xác nhận trước khi go-live. Trading/Wallet (P3/P4) gọi `ConsumeLimitAsync` với `referenceId` = id lệnh/id lệnh rút và quy đổi USD qua `IMarketApi`.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "KYC-003-FE",
@@ -4056,7 +4057,7 @@
         "User chỉ có `kyc.read` thấy bảng ở chế độ chỉ đọc."
       ],
       "notes": "",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "KYC-004-BE",
@@ -4105,7 +4106,7 @@
         "User không có `kyc.review` nhận 403 cho mọi endpoint hàng đợi."
       ],
       "notes": "Quyết định thủ công là nguồn sự thật nội bộ; việc đồng bộ ngược trạng thái lên Sumsub (API `/resources/applicants/{id}/status`) để sau. Không trả email người dùng từ module Kyc — FE lấy qua `GET /api/admin/users/{userId}` (ADM-002-BE).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "KYC-004-FE",
@@ -4150,7 +4151,7 @@
         "`npm run lint && npm run typecheck && npm run build` thành công."
       ],
       "notes": "",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "KYC-005-BE",
@@ -4198,7 +4199,7 @@
         "Hai instance API chạy cùng lúc không xử lý trùng (advisory lock)."
       ],
       "notes": "Dùng `FakeTimeProvider` khi chạy thử thủ công để mô phỏng thời gian. Chu kỳ re-KYC (730/365 ngày) cần compliance xác nhận.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "AUD-001-BE",
@@ -4253,7 +4254,7 @@
         "Before/After chứa property `password`/`refreshToken` được lưu là `\"***\"`."
       ],
       "notes": "Ghi audit sau khi transaction nghiệp vụ đã commit (P2 chưa có outbox); khi có transactional outbox (architecture.md §7) thì chuyển sang ghi qua outbox. Advisory lock serialize các lần ghi — chấp nhận ở P2 (< 100 entry/giây). Lưu IP đầy đủ vì mục đích bảo mật; thời hạn lưu được ghi ở AUD-003-BE2.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "AUD-001-BE2",
@@ -4302,7 +4303,7 @@
         "Endpoint xuất hiện trong `/scalar` với schema request/response đầy đủ."
       ],
       "notes": "Query tìm kiếm phải dùng index đã tạo ở AUD-001-BE (kiểm tra `EXPLAIN` với 1 triệu dòng). Không trả IP/User-Agent cho quyền thấp hơn `audit.read`.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "AUD-001-BE3",
@@ -4344,7 +4345,7 @@
         "Architecture tests vẫn pass (Identity chỉ tham chiếu `Audit.Contracts`)."
       ],
       "notes": "Phối hợp với ACC-005 (brute-force protection) để không ghi trùng sự kiện lockout. Không audit `refresh` thành công (quá nhiều, không có giá trị bảo mật).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "AUD-002-BE",
@@ -4382,7 +4383,7 @@
         "Mỗi lần xuất tạo một dòng audit `audit.entries.exported`."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "AUD-002-FE",
@@ -4430,7 +4431,7 @@
         "`npm run lint && npm run typecheck && npm run build` thành công."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "AUD-003-BE",
@@ -4477,7 +4478,7 @@
         "File hết hạn bị xoá khỏi `audit.data_export_files` và trạng thái chuyển `Expired`."
       ],
       "notes": "Các module mới (Kyc, Notifications, Ledger) phải đăng ký `IPersonalDataContributor` khi được xây dựng. Lưu file ZIP trong Postgres là quyết định tạm thời (dung lượng nhỏ, không cần object storage); khi có object storage (FND-008/OPS) thì chuyển sang presigned URL.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "AUD-003-BE2",
@@ -4524,7 +4525,7 @@
         "Email cũ có thể dùng để đăng ký tài khoản mới."
       ],
       "notes": "Không xoá cứng user vì sổ cái (P3) và KYC cần userId để đối soát. Phối hợp với SEC-001 (2FA) cho bước xác thực lại.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "AUD-003-FE",
@@ -4566,7 +4567,7 @@
         "`npm run lint && npm run typecheck && npm run build` thành công."
       ],
       "notes": "",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "NTF-001-BE",
@@ -4630,7 +4631,7 @@
         "Template ở dạng file trong repo, đổi nội dung bằng cách thêm version mới; architecture tests pass với `Notifications`."
       ],
       "notes": "Giá trị model được HTML-encode để chống injection trong email. `model_json` có thể chứa link chứa token (xác thực email/đặt lại mật khẩu) → xoá ngay sau khi gửi.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "NTF-001-BE2",
@@ -4682,7 +4683,7 @@
         "`/health/ready` báo Degraded khi backlog vượt ngưỡng."
       ],
       "notes": "InProcessEventBus chạy handler đồng bộ trong request của publisher — handler chỉ insert vào hàng đợi để giữ request nhanh và ít lỗi.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "NTF-002-BE",
@@ -4735,7 +4736,7 @@
         "Với Redis backplane, thông báo đến được client kết nối ở instance khác."
       ],
       "notes": "",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "NTF-002-FE",
@@ -4782,7 +4783,7 @@
         "`npm run lint && npm run typecheck && npm run build` thành công."
       ],
       "notes": "Thêm component `dropdown-menu` của shadcn nếu ADM-001-FE chưa thêm.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "NTF-003-BE",
@@ -4825,7 +4826,7 @@
         "Người dùng mới chưa lưu tuỳ chọn nhận mọi thông báo trừ Marketing."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "NTF-003-FE",
@@ -4862,7 +4863,7 @@
         "Đến từ link unsubscribe hiển thị thông báo xác nhận danh mục đã tắt."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "ADM-001-BE",
@@ -5288,7 +5289,7 @@
         "`GET /api/ledger/balances` trả số tiền dạng chuỗi, không có số 0 thừa."
       ],
       "notes": "Thứ tự khoá dòng nhất quán theo `account_id` để giảm deadlock khi Trading settlement chạm nhiều tài khoản. Throughput cao (matching engine) sẽ cần batching settlement — ngoài phạm vi task này.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "LED-003-BE",
@@ -5337,7 +5338,7 @@
         "Bản ghi quá hạn bị worker xoá; `/scalar` hiển thị header `Idempotency-Key` cho endpoint áp dụng."
       ],
       "notes": "Marker InProgress được commit trước giao dịch nghiệp vụ nên không đảm bảo exactly-once tuyệt đối — sổ cái vẫn có unique `idempotency_key` ở mức journal entry (phòng thủ nhiều lớp). Key của người dùng khác nhau không xung đột vì scope chứa userId.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "LED-004-BE",
@@ -5388,7 +5389,7 @@
         "Hai người duyệt cùng lúc: chỉ một bút toán được ghi."
       ],
       "notes": "Có thể bổ sung ngưỡng số tiền cần super-admin duyệt ở giai đoạn sau. Điều chỉnh vẫn được phép với tài khoản bị đóng băng (nhu cầu vận hành).",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "LED-004-FE",
@@ -5431,7 +5432,7 @@
         "`npm run lint && npm run typecheck && npm run build` thành công."
       ],
       "notes": "Không dùng `Number` để tính toán số tiền — chỉ `decimal.js` hoặc chuỗi.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 1"
     },
     {
       "id": "LED-005-BE",
@@ -5476,7 +5477,7 @@
         "Hai instance API không chạy kiểm tra đồng thời."
       ],
       "notes": "Rule cảnh báo trên metric `coinbucket.ledger.integrity.issues > 0` được cấu hình ở OBS-003. Với dữ liệu lớn, chuyển sang kiểm tra tăng dần theo `last_entry_id` (ngoài phạm vi).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "TRD-001-BE",
@@ -6145,7 +6146,7 @@
         "Phí được ghi vào `trading.trades` (maker_fee/taker_fee + asset) và tài khoản `exchange:fees:{ASSET}`."
       ],
       "notes": "Tên tài khoản theo ADR-0005 (`user:{id}:{asset}:available|locked`, `exchange:fees:{asset}`); hình thức truyền postings theo contract thực tế của LED-001-BE — chỉ adapter `LedgerTradingFunds` cần biết. Xử lý tuần tự đủ cho P3; batch nhiều trade trong một entry là tối ưu sau.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TRD-005-BE2",
@@ -6190,7 +6191,7 @@
         "Retry job qua API admin ghi audit và job được xử lý lại."
       ],
       "notes": "Không cho sửa payload job qua API — sửa dữ liệu tiền phải đi qua điều chỉnh có phê duyệt của Ledger (LED-004).",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TRD-006-BE",
@@ -6277,7 +6278,7 @@
         "Snapshot/restore giữ nguyên stop book; snapshot version 1 cũ vẫn đọc được."
       ],
       "notes": "Kích hoạt chỉ dựa trên giá khớp của chính sàn (last trade price), không dùng giá ngoài — đúng tiêu chí 'evaluated deterministically inside the engine'.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TRD-007-BE2",
@@ -6318,7 +6319,7 @@
         "Thiếu `stopPrice` cho StopLimit trả 400 với field error `stopPrice`."
       ],
       "notes": "",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TRD-008-BE",
@@ -6363,7 +6364,7 @@
         "`GET /api/trading/account/fees` trả tier hiện tại, khối lượng 30 ngày và tier kế tiếp."
       ],
       "notes": "Không có API ghi trực tiếp biểu phí ở task này — thay đổi biểu phí qua quy trình phê duyệt của ADX-001-BE.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "TRD-008-BE2",
@@ -6403,7 +6404,7 @@
         "Khối lượng tính cả phía maker và taker, chỉ trong cửa sổ 30 ngày."
       ],
       "notes": "Phụ thuộc MDX-003-BE vì dùng chung index/hypertable `trading.trades` theo thời gian; nếu khối lượng lớn, chuyển sang continuous aggregate ngày theo user ở bước tối ưu sau.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "TRD-009-BE",
@@ -6443,7 +6444,7 @@
         "STP mode được lưu theo lệnh và trả về trong `OrderDto`; tiền của lệnh bị STP được giải phóng."
       ],
       "notes": "STP là logic tất định trong engine; không phụ thuộc dữ liệu ngoài.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "TRD-009-BE2",
@@ -6488,7 +6489,7 @@
         "Mỗi lần kích hoạt có bản ghi audit và metric `trading.circuit_breaker.trips`."
       ],
       "notes": "Ngưỡng mặc định cần được vận hành xác nhận trước khi go-live; cấu hình theo cặp qua admin API.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "MDX-001-BE",
@@ -6699,7 +6700,7 @@
         "Interval không hợp lệ trả 400 với thông báo liệt kê giá trị cho phép."
       ],
       "notes": "Tham khảo cách tạo continuous aggregate/retention của MKT-006 trong module Market để giữ thống nhất. Không áp retention cho `trading.trades` (dữ liệu tài chính cần lưu lâu).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "MDX-003-BE2",
@@ -6740,7 +6741,7 @@
         "`GET /api/trading/tickers` phục vụ được từ instance không chạy engine (qua Redis)."
       ],
       "notes": "Ticker tính theo cửa sổ cuốn chiếu 24 giờ với độ phân giải phút (giống Binance).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "TUI-001-FE",
@@ -6791,7 +6792,7 @@
         "`npm run lint && npm run typecheck && npm run build` pass."
       ],
       "notes": "Tham khảo pattern route/loader của `routes/coins.$slug.tsx`. Không gọi API trực tiếp trong component — chỉ qua TanStack Query hooks.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TUI-001-FE2",
@@ -6835,7 +6836,7 @@
         "Recent trades tô màu đúng theo phía taker và không trùng lặp."
       ],
       "notes": "Không dùng thư viện số thập phân cho việc vẽ; mọi giá trị gửi lên server vẫn là chuỗi nguyên bản.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TUI-001-FE3",
@@ -6878,7 +6879,7 @@
         "Đổi theme sáng/tối áp dụng ngay cho chart."
       ],
       "notes": "",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "TUI-002-FE",
@@ -6930,7 +6931,7 @@
         "Mọi số tiền gửi lên server là chuỗi, không mất độ chính xác (ví dụ 0.00012345)."
       ],
       "notes": "Validate client chỉ để UX; server vẫn là nơi quyết định. Lấy filter từ `TradingPairDto` để không hard-code.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "TUI-003-BE",
@@ -6973,7 +6974,7 @@
         "Access token không xuất hiện trong log request (kiểm tra Serilog request logging không ghi query string của `/hubs`)."
       ],
       "notes": "Truyền token qua query là cách chuẩn của SignalR cho WebSocket; đảm bảo request logging không ghi query `access_token` (che bằng enricher hoặc cấu hình `UseSerilogRequestLogging` với `GetMessageTemplateProperties` bỏ QueryString).",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "TUI-003-FE",
@@ -7023,7 +7024,7 @@
         "Đăng xuất làm kết nối hub chuyển về anonymous và panel không còn dữ liệu cá nhân."
       ],
       "notes": "",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "TUI-004-BE",
@@ -7062,7 +7063,7 @@
         "Mọi số tiền trả dạng chuỗi."
       ],
       "notes": "Quyết định: P3 hỗ trợ định giá USD và BTC (Market chỉ có giá USD); các đồng fiat khác cần nguồn tỷ giá và thuộc EPIC-FIA. Nếu LED-002-BE đã có endpoint số dư riêng, endpoint này vẫn cần cho phần định giá.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "TUI-004-FE",
@@ -7104,7 +7105,7 @@
         "Hiển thị đúng trên mobile (bảng cuộn ngang trong container, không cuộn cả trang)."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 3"
     },
     {
       "id": "API-001-BE",
@@ -7151,7 +7152,7 @@
         "`historicalTrades` từ chối request không có chữ ký hợp lệ."
       ],
       "notes": "Symbol dùng định dạng `BTC_USDT` thống nhất toàn hệ thống. Không mở endpoint withdraw ở API v1 (thuộc P4).",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "API-001-BE2",
@@ -7197,7 +7198,7 @@
         "Toàn bộ endpoint giao dịch có trong tài liệu `/docs/api` với mô tả tham số và mã lỗi."
       ],
       "notes": "Không viết lại logic nghiệp vụ — endpoint public chỉ là lớp mỏng chuyển đổi tham số sang command/query sẵn có.",
-      "assignee": "Thành viên 3"
+      "assignee": "Thành viên 4"
     },
     {
       "id": "API-002-BE",
@@ -7333,7 +7334,7 @@
         "Redis không khả dụng không làm Public API trả lỗi (fail-open có log)."
       ],
       "notes": "Không thay thế `RateLimitPolicies.Auth` hiện có (in-memory cho login). Khi đứng sau proxy/ingress phải cấu hình ForwardedHeaders đúng để lấy IP thật. Rate limit policy `ApiKey` (in-memory, 1200 request/phút) do SEC-005-BE2 thêm không được gắn vào group `/api/v1/public` để tránh giới hạn kép — limiter có trọng số này thay thế nó cho Public API.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "API-003-BE2",
@@ -7373,7 +7374,7 @@
         "Mở kết nối WS vượt giới hạn đồng thời từ một IP bị từ chối 429."
       ],
       "notes": "Kiểm tra giới hạn số lệnh phải diễn ra trước bước khóa tiền trong PlaceOrder.",
-      "assignee": "Thành viên 4"
+      "assignee": "Thành viên 2"
     },
     {
       "id": "ADX-001-BE",
@@ -7420,7 +7421,7 @@
         "Staff thiếu permission tương ứng nhận 403."
       ],
       "notes": "Mô hình maker-checker giống LED-004 — nếu ADM/LED đã có bảng phê duyệt dùng chung, có thể tái sử dụng thay vì bảng riêng (quyết định trong PR, giữ nguyên API).",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ADX-001-FE",
@@ -7469,7 +7470,7 @@
         "`npm run lint && npm run typecheck && npm run build` pass."
       ],
       "notes": "Đường dẫn layout/guard `/admin` và cách đọc permission lấy theo ADM-001-FE; nếu cấu trúc thư mục route admin khác, đặt file theo đúng cây đó.",
-      "assignee": "Thành viên 2"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ADX-002-BE",
@@ -7515,7 +7516,7 @@
         "Staff thiếu permission `trading.ops.view` nhận 403."
       ],
       "notes": "Các số tiền trong DTO dạng chuỗi. Endpoint chỉ đọc, không có hành động thay đổi trạng thái.",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 5"
     },
     {
       "id": "ADX-002-FE",
@@ -7560,7 +7561,7 @@
         "Staff không có quyền không thấy mục menu và bị chặn khi truy cập trực tiếp URL."
       ],
       "notes": "",
-      "assignee": "Thành viên 1"
+      "assignee": "Thành viên 5"
     }
   ]
 }

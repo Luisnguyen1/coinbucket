@@ -2,7 +2,7 @@
 
 ## `create-project-tasks.mjs` (đang dùng)
 
-Tạo GitHub Project **"CoinBucket — Lộ trình phát triển"** từ [`docs/backlog/tasks.vi.json`](../../docs/backlog/tasks.vi.json): task kỹ thuật chi tiết bằng tiếng Việt cho P1–P3, epic cho P4–P5, người phụ trách placeholder (Thành viên 1–4).
+Tạo GitHub Project **"CoinBucket — Lộ trình phát triển"** từ [`docs/backlog/tasks.vi.json`](../../docs/backlog/tasks.vi.json): task kỹ thuật chi tiết bằng tiếng Việt cho P1–P3, epic cho P4–P5, người phụ trách placeholder (Thành viên 1–5).
 
 - Labels (`type:`, `phase:`, `priority:`, `size:`, `area:`, `epic:`, `Thành viên N`), một milestone cho mỗi giai đoạn
 - Epic issues; task issues là **sub-issue** của epic, có liên kết **blocked by** theo phụ thuộc

@@ -262,7 +262,20 @@ function ensureFields(projectId) {
 
   let current = loadFields(projectId);
   for (const field of wanted) {
-    if (current.has(field.name)) continue;
+    const existingField = current.get(field.name);
+    if (existingField && !field.number) {
+      // Field exists: add any missing options (e.g. a new team member), keeping the existing ones.
+      const missing = field.options.filter((name) => !existingField.options.has(name));
+      if (missing.length) {
+        const names = [...existingField.options.keys(), ...missing];
+        tryGraphql(
+          `mutation($f: ID!, $o: [ProjectV2SingleSelectFieldOptionInput!]) { updateProjectV2Field(input: { fieldId: $f, singleSelectOptions: $o }) { clientMutationId } }`,
+          { f: existingField.id, o: names.map((name, i) => ({ name, color: COLORS[i % COLORS.length], description: "" })) },
+        );
+        log(`  ~ field ${field.name}: added ${missing.join(", ")}`);
+      }
+    }
+    if (existingField) continue;
     if (field.number) {
       graphql(`mutation($p: ID!, $n: String!) { createProjectV2Field(input: { projectId: $p, dataType: NUMBER, name: $n }) { clientMutationId } }`, {
         p: projectId,
