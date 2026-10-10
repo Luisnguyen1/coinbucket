@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Market.Domain\CoinBucket.Modules.Market.Domain.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Market.Contracts\CoinBucket.Modules.Market.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Modules.Market.UnitTests" />
+  </ItemGroup>
+</Project>

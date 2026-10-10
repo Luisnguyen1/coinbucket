@@ -1,0 +1,21 @@
+# CODEOWNERS — reviewers requested automatically for matching paths.
+# Replace the placeholders with real GitHub users or teams (e.g. @coinbucket/backend),
+# then uncomment. Later rules take precedence over earlier ones.
+# Docs: https://docs.github.com/repositories/managing-your-repositorys-settings-and-features/customizing-your-repository/about-code-owners
+
+# *                                   @tech-lead
+
+# /backend/                           @backend-team
+# /backend/src/BuildingBlocks/        @tech-lead
+# /backend/tests/CoinBucket.ArchitectureTests/ @tech-lead
+# /frontend/                          @frontend-team
+
+# Security- and money-sensitive areas need a second pair of eyes
+# /backend/src/Modules/Identity/      @tech-lead @security-champion
+# /backend/src/Modules/Wallet/        @tech-lead @security-champion
+# /backend/src/Modules/Trading/       @tech-lead
+
+# /.github/                           @tech-lead
+# /docs/adr/                          @tech-lead
+# /AGENTS.md                          @tech-lead
+# /.claude/                           @tech-lead

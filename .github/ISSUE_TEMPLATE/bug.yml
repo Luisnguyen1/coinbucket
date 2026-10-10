@@ -1,0 +1,64 @@
+name: 🐛 Bug report
+description: Something is broken or behaves unexpectedly
+title: "[BUG] "
+labels: ["type:bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ⚠️ **Security vulnerabilities must NOT be reported here.** Follow [`docs/security.md`](../blob/main/docs/security.md) to report privately.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Describe the bug and its impact.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      value: |
+        1.
+        2.
+        3.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      multiple: true
+      options: [Backend API, Market data / ingestion, Real-time (SignalR), Auth / accounts, Frontend UI, Infrastructure / CI]
+    validations:
+      required: true
+  - type: dropdown
+    id: env
+    attributes:
+      label: Environment
+      options: [Local, Staging, Production]
+    validations:
+      required: true
+  - type: dropdown
+    id: severity
+    attributes:
+      label: Severity
+      options:
+        - "S1 — Critical: funds, security or full outage"
+        - "S2 — Major: core feature broken, no workaround"
+        - "S3 — Minor: workaround exists"
+        - "S4 — Cosmetic"
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / trace id / screenshots
+      description: Include the trace id from the error response or Aspire Dashboard. Remove tokens and personal data.
+      render: shell
