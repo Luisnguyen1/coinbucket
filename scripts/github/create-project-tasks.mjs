@@ -315,11 +315,24 @@ function loadFields(projectId) {
   return new Map(nodes.map((f) => [f.name, { id: f.id, dataType: f.dataType, options: new Map((f.options ?? []).map((o) => [o.name, o.id])) }]));
 }
 
+function getProjectItemId(projectId, issueNodeId) {
+  try {
+    return graphql(`mutation($p: ID!, $c: ID!) { addProjectV2ItemById(input: { projectId: $p, contentId: $c }) { item { id } } }`, {
+      p: projectId,
+      c: issueNodeId,
+    }).addProjectV2ItemById.item.id;
+  } catch (error) {
+    // Already on the board, e.g. added by the "Auto-add sub-issues to project" workflow.
+    if (!/already exists/i.test(error.message)) throw error;
+    const items = graphql(`query($c: ID!) { node(id: $c) { ... on Issue { projectItems(first: 50) { nodes { id project { id } } } } } }`, {
+      c: issueNodeId,
+    }).node.projectItems.nodes;
+    return items.find((item) => item.project.id === projectId).id;
+  }
+}
+
 function setProjectFields(projectId, issue, values) {
-  const itemId = graphql(`mutation($p: ID!, $c: ID!) { addProjectV2ItemById(input: { projectId: $p, contentId: $c }) { item { id } } }`, {
-    p: projectId,
-    c: issue.nodeId,
-  }).addProjectV2ItemById.item.id;
+  const itemId = getProjectItemId(projectId, issue.nodeId);
 
   const parts = [];
   for (const [name, value] of Object.entries(values)) {
