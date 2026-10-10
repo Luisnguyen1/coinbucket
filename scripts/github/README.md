@@ -1,6 +1,31 @@
 # GitHub automation scripts
 
-## `sync-backlog.mjs`
+## `create-project-tasks.mjs` (đang dùng)
+
+Tạo GitHub Project **"CoinBucket — Lộ trình phát triển"** từ [`docs/backlog/tasks.vi.json`](../../docs/backlog/tasks.vi.json): task kỹ thuật chi tiết bằng tiếng Việt cho P1–P3, epic cho P4–P5, người phụ trách placeholder (Thành viên 1–4).
+
+- Labels (`type:`, `phase:`, `priority:`, `size:`, `area:`, `epic:`, `Thành viên N`), một milestone cho mỗi giai đoạn
+- Epic issues; task issues là **sub-issue** của epic, có liên kết **blocked by** theo phụ thuộc
+- Project v2 với các trường: Status (Backlog / Sẵn sàng / Đang làm / Đang review / Hoàn thành), Loại, Giai đoạn, Ưu tiên, Kích thước, Mảng, Người phụ trách, Epic, Ước lượng (ngày)
+- Idempotent: issues are matched by their `[ID]` title prefix, so a re-run after a failure only creates what is missing
+
+```bash
+gh auth refresh -h github.com -s project                                   # once
+node scripts/github/create-project-tasks.mjs --repo Luisnguyen1/coinbucket          # dry run: plan + workload per member
+node scripts/github/create-project-tasks.mjs --repo Luisnguyen1/coinbucket --apply  # create
+```
+
+### Views (create manually — GitHub has no API for views)
+1. **Board** — layout Board, group by *Status*, filter `Loại:Task`.
+2. **Theo người** — layout Table, group by *Người phụ trách*, sort by *Ưu tiên*, show *Ước lượng (ngày)* sum.
+3. **Theo epic** — layout Table, group by *Epic*.
+4. **Roadmap** — layout Roadmap, group by *Giai đoạn* (add an *Iteration* field "Sprint" first if you plan by sprint).
+
+When real people join: assign them on the issues (or bulk-edit in the Table view) and keep or delete the *Người phụ trách* field and `Thành viên N` labels.
+
+## `sync-backlog.mjs` (feature-level, English — alternative)
+
+> Don't run both scripts against the same repo: they share the `[EPIC-…]` title prefixes.
 
 Pushes [`docs/backlog/backlog.json`](../../docs/backlog/backlog.json) to GitHub. It:
 
