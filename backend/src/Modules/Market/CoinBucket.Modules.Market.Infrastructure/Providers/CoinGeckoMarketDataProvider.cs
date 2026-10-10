@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net.Http.Json;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using CoinBucket.Modules.Market.Application.Abstractions;
 using CoinBucket.Modules.Market.Domain.Coins;
 
@@ -84,9 +85,9 @@ internal sealed class CoinGeckoMarketDataProvider(HttpClient httpClient) : IMark
         double? MarketCap,
         int? MarketCapRank,
         double? TotalVolume,
-        double? High24h,
-        double? Low24h,
-        double? PriceChangePercentage24h,
+        [property: JsonPropertyName("high_24h")] double? High24h,
+        [property: JsonPropertyName("low_24h")] double? Low24h,
+        [property: JsonPropertyName("price_change_percentage_24h")] double? PriceChangePercentage24h,
         double? CirculatingSupply,
         double? TotalSupply,
         double? MaxSupply,
