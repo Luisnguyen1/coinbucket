@@ -3,6 +3,7 @@
     <UserSecretsId>coinbucket-api-6f1c2a8e</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="MessagePack" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
     <PackageReference Include="Scalar.AspNetCore" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
