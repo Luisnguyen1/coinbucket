@@ -49,6 +49,7 @@ public static class Observability
                     )
                     .AddHttpClientInstrumentation()
                     .AddNpgsql()
+                    .AddSource("CoinBucket.Email")
             )
             .WithMetrics(metrics =>
                 metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation()

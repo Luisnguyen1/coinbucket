@@ -44,6 +44,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("MarketData:Provider", "Simulated");
         builder.UseSetting("MarketData:EnableSync", "false");
+        builder.UseSetting("Email:Provider", "InMemory");
         builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "1000");
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
     }
