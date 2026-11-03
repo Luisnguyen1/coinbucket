@@ -20,6 +20,7 @@ Because real money is coming, **correctness and security beat speed**.
 | Task | Command |
 |---|---|
 | Start infra | `docker compose up -d` |
+| Xem email dev (Mailpit) | http://localhost:8025 |
 | Run API (http://localhost:5080, docs at `/scalar`) | `dotnet run --project backend/src/Api/CoinBucket.Api` |
 | Run API offline (simulated prices) | `dotnet run --project backend/src/Api/CoinBucket.Api --launch-profile simulated` |
 | Build backend | `dotnet build backend/CoinBucket.slnx` |
