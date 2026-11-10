@@ -56,7 +56,7 @@ export function ResetPasswordForm({ uid, token }: { uid: string; token: string }
       // The reset revoked every session, including this browser's.
       clearSession()
       queryClient.removeQueries({ queryKey: ['market', 'watchlist'] })
-      await navigate({ to: '/login', search: { reset: '1' } })
+      await navigate({ to: '/login', search: { reset: 1 } })
     } catch (error) {
       if (isProblemCode(error, 'Identity.InvalidResetToken')) {
         setLinkExpired(true)

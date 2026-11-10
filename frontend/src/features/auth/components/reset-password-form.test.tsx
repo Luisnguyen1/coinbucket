@@ -32,7 +32,7 @@ describe('ResetPasswordForm', () => {
       newPassword: 'Sup3rSecret!',
     })
     expect(router.state.location.pathname).toBe('/login')
-    expect(router.state.location.search).toEqual({ reset: '1' })
+    expect(router.state.location.search).toEqual({ reset: 1 })
   })
 
   it('offers a new link when the token is expired or already used', async () => {
