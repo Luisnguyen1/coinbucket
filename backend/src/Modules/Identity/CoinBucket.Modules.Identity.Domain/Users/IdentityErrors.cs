@@ -46,4 +46,14 @@ public static class IdentityErrors
         "Identity.TooManyAttempts",
         "Too many attempts for this account. Please try again later."
     );
+
+    public static readonly Error InvalidResetToken = Error.Failure(
+        "Identity.InvalidResetToken",
+        "The password reset link is invalid or has expired."
+    );
+
+    public static readonly Error InvalidPassword = Error.Failure(
+        "Identity.InvalidPassword",
+        "The current password is incorrect."
+    );
 }

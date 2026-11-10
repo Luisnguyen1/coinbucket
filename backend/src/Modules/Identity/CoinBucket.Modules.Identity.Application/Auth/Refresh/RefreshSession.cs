@@ -36,9 +36,15 @@ internal sealed class RefreshSessionHandler(
 
         if (current.IsRevoked)
         {
-            // A revoked token was replayed: assume it was stolen and kill every session of this user.
-            await refreshTokens.RevokeAllForUserAsync(current.UserId, now, cancellationToken);
-            await refreshTokens.SaveChangesAsync(cancellationToken);
+            // Replaying a token that was already rotated is suspicious: assume it was stolen and kill the
+            // whole family. A token revoked as part of a global sign-out (logout, password change) is
+            // expected to bounce here instead, so it must not touch the user's other sessions.
+            if (current.ReplacedByTokenId is not null)
+            {
+                await refreshTokens.RevokeAllForUserAsync(current.UserId, now, cancellationToken);
+                await refreshTokens.SaveChangesAsync(cancellationToken);
+            }
+
             return IdentityErrors.InvalidRefreshToken;
         }
 

@@ -204,4 +204,5 @@ internal sealed class MeEndpoint : IEndpoint
 internal static class Tags
 {
     public const string Auth = "Auth";
+    public const string Account = "Account";
 }

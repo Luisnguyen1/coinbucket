@@ -7,6 +7,8 @@ public interface IIdentityLinkBuilder
 {
     string EmailVerification(Guid userId, string token);
 
+    string PasswordReset(Guid userId, string token);
+
     string Login();
 }
 
@@ -18,6 +20,10 @@ public interface IIdentityEmails
     Task SendAccountLockedAsync(User user, CancellationToken cancellationToken);
 
     Task SendAccountExistsAsync(User user, CancellationToken cancellationToken);
+
+    Task SendPasswordResetAsync(User user, string link, CancellationToken cancellationToken);
+
+    Task SendPasswordChangedAsync(User user, CancellationToken cancellationToken);
 }
 
 /// <summary>Per-user limits for resending verification email: once per 60 seconds and 5 times per day.</summary>

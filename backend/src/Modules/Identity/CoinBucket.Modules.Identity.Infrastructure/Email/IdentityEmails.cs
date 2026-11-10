@@ -53,8 +53,8 @@ internal sealed class IdentityEmails(IEmailQueue queue, IConfiguration configura
         var link = $"{configuration["App:FrontendBaseUrl"]?.TrimEnd('/')}/forgot-password";
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["DisplayName"] = WebUtility.HtmlEncode(user.DisplayName),
-            ["Link"] = WebUtility.HtmlEncode(link),
+            ["DisplayName"] = user.DisplayName,
+            ["Link"] = link,
             ["LockoutMinutes"] = lockoutMinutes.ToString(),
         };
 
@@ -72,14 +72,46 @@ internal sealed class IdentityEmails(IEmailQueue queue, IConfiguration configura
         var link = $"{configuration["App:FrontendBaseUrl"]?.TrimEnd('/')}/login";
         var values = new Dictionary<string, string>(StringComparer.Ordinal)
         {
-            ["DisplayName"] = WebUtility.HtmlEncode(user.DisplayName),
-            ["Link"] = WebUtility.HtmlEncode(link),
+            ["DisplayName"] = user.DisplayName,
+            ["Link"] = link,
         };
 
         return SendFromTemplatesAsync(
             user,
             "You already have a CoinBucket account",
             "account-exists",
+            values,
+            cancellationToken
+        );
+    }
+
+    public Task SendPasswordResetAsync(User user, string link, CancellationToken cancellationToken)
+    {
+        var expiresInMinutes = configuration.GetValue("Identity:PasswordResetTokenMinutes", 30);
+        var values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DisplayName"] = user.DisplayName,
+            ["Link"] = link,
+            ["ExpiresInMinutes"] = expiresInMinutes.ToString(),
+        };
+
+        return SendFromTemplatesAsync(
+            user,
+            "Reset your CoinBucket password",
+            "reset-password",
+            values,
+            cancellationToken
+        );
+    }
+
+    public Task SendPasswordChangedAsync(User user, CancellationToken cancellationToken)
+    {
+        var values = new Dictionary<string, string>(StringComparer.Ordinal) { ["DisplayName"] = user.DisplayName };
+
+        return SendFromTemplatesAsync(
+            user,
+            "Your CoinBucket password was changed",
+            "password-changed",
             values,
             cancellationToken
         );
@@ -93,12 +125,18 @@ internal sealed class IdentityEmails(IEmailQueue queue, IConfiguration configura
         CancellationToken cancellationToken
     )
     {
-        var content = Render($"{template}.html", values);
+        // Escape only for HTML: the plain-text part must keep the raw link, or query separators break.
+        var htmlValues = values.ToDictionary(
+            pair => pair.Key,
+            pair => WebUtility.HtmlEncode(pair.Value),
+            StringComparer.Ordinal
+        );
+        var content = Render($"{template}.html", htmlValues);
         var html = Render(
             "_layout.html",
-            new Dictionary<string, string>(values, StringComparer.Ordinal)
+            new Dictionary<string, string>(htmlValues, StringComparer.Ordinal)
             {
-                ["Subject"] = subject,
+                ["Subject"] = WebUtility.HtmlEncode(subject),
                 ["Content"] = content,
             }
         );

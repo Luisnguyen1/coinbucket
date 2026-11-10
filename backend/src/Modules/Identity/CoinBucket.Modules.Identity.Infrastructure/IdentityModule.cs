@@ -27,6 +27,12 @@ public static class IdentityModule
 
         var maxFailedAttempts = configuration.GetValue("Identity:Lockout:MaxFailedAttempts", 5);
         var lockoutMinutes = configuration.GetValue("Identity:Lockout:LockoutMinutes", 15);
+        // Reset links must expire quickly; cap the configured value at 30 minutes.
+        var resetTokenMinutes = Math.Clamp(configuration.GetValue("Identity:PasswordResetTokenMinutes", 30), 1, 30);
+
+        services
+            .AddOptions<PasswordResetTokenProviderOptions>()
+            .Configure(options => options.TokenLifespan = TimeSpan.FromMinutes(resetTokenMinutes));
 
         services
             .AddIdentityCore<User>(options =>
@@ -40,10 +46,12 @@ public static class IdentityModule
                 options.Lockout.MaxFailedAccessAttempts = maxFailedAttempts;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(lockoutMinutes);
                 options.Lockout.AllowedForNewUsers = true;
+                options.Tokens.PasswordResetTokenProvider = "PasswordReset";
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityModuleDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddTokenProvider<PasswordResetTokenProvider>("PasswordReset");
 
         services
             .AddOptions<JwtOptions>()
