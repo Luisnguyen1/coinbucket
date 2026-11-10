@@ -194,6 +194,24 @@ public class AccountProfileTests(ApiFactory factory)
         );
     }
 
+    [Fact]
+    public async Task Theme_can_be_switched_back_to_system()
+    {
+        var client = factory.CreateHttpsClient();
+        var email = UniqueEmail();
+        await RegisterAsync(client, email, "Alice");
+        var login = await LoginAsync(client, email);
+        Authorize(client, login.AccessToken);
+
+        (await PutPreferencesAsync(client, "USD", "dark", "UTC")).StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        var backToSystem = await PutPreferencesAsync(client, "USD", "system", "UTC");
+
+        backToSystem.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await backToSystem.Content.ReadFromJsonAsync<Preferences>(Ct))!.Theme.ShouldBe("system");
+        (await client.GetFromJsonAsync<Profile>("/api/account/profile", Ct))!.Preferences.Theme.ShouldBe("system");
+    }
+
     private static async Task RegisterAsync(HttpClient client, string email, string displayName) =>
         (
             await client.PostAsJsonAsync(

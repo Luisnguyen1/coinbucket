@@ -42,6 +42,9 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
                             value => Enum.Parse<Theme>(value, ignoreCase: true)
                         )
                         .HasDefaultValue(Theme.System)
+                        // Theme.System is 0, which EF treats as "unset" for a store-generated
+                        // property. Move the sentinel so saving System is actually written.
+                        .HasSentinel((Theme)(-1))
                         .IsRequired();
                     preferences
                         .Property(p => p.TimeZone)
