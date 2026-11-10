@@ -1,0 +1,7 @@
+Hi {{DisplayName}},
+
+Confirm your email address to finish setting up your CoinBucket account.
+
+{{Link}}
+
+This link expires in {{ExpiresInHours}} hours. If you did not create this account, you can safely ignore this email.

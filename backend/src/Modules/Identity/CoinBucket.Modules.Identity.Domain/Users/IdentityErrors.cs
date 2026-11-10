@@ -26,4 +26,19 @@ public static class IdentityErrors
     );
 
     public static readonly Error UserNotFound = Error.NotFound("Identity.UserNotFound", "The user was not found.");
+
+    public static readonly Error InvalidVerificationToken = Error.Failure(
+        "Identity.InvalidVerificationToken",
+        "The verification link is invalid or has expired."
+    );
+
+    public static readonly Error EmailAlreadyVerified = Error.Conflict(
+        "Identity.EmailAlreadyVerified",
+        "This email address is already verified."
+    );
+
+    public static readonly Error TooManyRequests = Error.TooManyRequests(
+        "Identity.TooManyRequests",
+        "Too many requests. Please try again later."
+    );
 }

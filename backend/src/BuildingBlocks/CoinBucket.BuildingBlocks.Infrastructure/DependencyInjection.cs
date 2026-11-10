@@ -21,6 +21,7 @@ public static class DependencyInjection
                 ctx.ProblemDetails.Extensions.TryAdd("traceId", ctx.HttpContext.TraceIdentifier)
         );
         services.AddExceptionHandler<GlobalExceptionHandler>();
+        services.AddCoinBucketAuthorization();
 
         return services;
     }

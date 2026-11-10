@@ -3,9 +3,9 @@ using CoinBucket.Modules.Identity.Domain.Users;
 
 namespace CoinBucket.Modules.Identity.Application.Auth;
 
-public sealed record UserDto(Guid Id, string Email, string DisplayName)
+public sealed record UserDto(Guid Id, string Email, string DisplayName, bool EmailVerified)
 {
-    public static UserDto From(User user) => new(user.Id, user.Email!, user.DisplayName);
+    public static UserDto From(User user) => new(user.Id, user.Email!, user.DisplayName, user.EmailConfirmed);
 }
 
 /// <summary>Result of a successful sign-in or refresh. The refresh token is delivered as an httpOnly cookie, never in the body.</summary>

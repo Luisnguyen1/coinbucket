@@ -58,6 +58,7 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
                     new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
                     new Claim(JwtRegisteredClaimNames.Email, user.Email!),
                     new Claim(JwtRegisteredClaimNames.Name, user.DisplayName),
+                    new Claim("email_verified", user.EmailConfirmed ? "true" : "false"),
                     new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
                 ]),
             }

@@ -1,6 +1,9 @@
+using System.Buffers.Text;
+using System.Text;
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using FluentValidation;
@@ -20,8 +23,13 @@ internal sealed class RegisterUserValidator : AbstractValidator<RegisterUserComm
     }
 }
 
-internal sealed class RegisterUserHandler(UserManager<User> userManager, IEventBus eventBus, TimeProvider timeProvider)
-    : ICommandHandler<RegisterUserCommand, UserDto>
+internal sealed class RegisterUserHandler(
+    UserManager<User> userManager,
+    IEventBus eventBus,
+    IIdentityEmails emails,
+    IIdentityLinkBuilder links,
+    TimeProvider timeProvider
+) : ICommandHandler<RegisterUserCommand, UserDto>
 {
     public async Task<Result<UserDto>> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
     {
@@ -43,6 +51,14 @@ internal sealed class RegisterUserHandler(UserManager<User> userManager, IEventB
 
         await eventBus.PublishAsync(
             new UserRegisteredIntegrationEvent(Guid.CreateVersion7(), now, user.Id, email),
+            cancellationToken
+        );
+
+        var token = await userManager.GenerateEmailConfirmationTokenAsync(user);
+        var encodedToken = Base64Url.EncodeToString(Encoding.UTF8.GetBytes(token));
+        await emails.SendEmailVerificationAsync(
+            user,
+            links.EmailVerification(user.Id, encodedToken),
             cancellationToken
         );
 

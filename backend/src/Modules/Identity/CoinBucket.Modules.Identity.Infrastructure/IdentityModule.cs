@@ -6,6 +6,8 @@ using CoinBucket.Modules.Identity.Application.Auth;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
+using CoinBucket.Modules.Identity.Infrastructure.Email;
+using CoinBucket.Modules.Identity.Infrastructure.Security;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -45,6 +47,16 @@ public static class IdentityModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services
+            .AddOptions<IdentityAppOptions>()
+            .Bind(configuration.GetSection(IdentityAppOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = TimeSpan.FromHours(24)
+        );
+
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
@@ -68,6 +80,9 @@ public static class IdentityModule
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<AuthSessionFactory>();
+        services.AddSingleton<IIdentityLinkBuilder, IdentityLinkBuilder>();
+        services.AddSingleton<IIdentityEmails, IdentityEmails>();
+        services.AddSingleton<IVerificationEmailLimiter, RedisVerificationEmailLimiter>();
 
         services.AddModuleApplication(typeof(AuthSessionFactory).Assembly);
         services.AddEndpoints(typeof(IdentityModule).Assembly);

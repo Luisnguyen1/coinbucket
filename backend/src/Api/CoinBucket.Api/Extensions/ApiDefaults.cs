@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using Microsoft.AspNetCore.DataProtection;
 using StackExchange.Redis;
 
 namespace CoinBucket.Api.Extensions;
@@ -31,6 +32,16 @@ public static class ApiDefaults
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
             options.AddSchemaTransformer<DecimalSchemaTransformer>();
         });
+
+        // Share one Redis connection for data protection keys, throttling and other features.
+        var multiplexer = ConnectionMultiplexer.Connect(redis);
+        services.AddSingleton<IConnectionMultiplexer>(multiplexer);
+
+        // Email confirmation / password reset tokens must stay valid across instances and restarts.
+        services
+            .AddDataProtection()
+            .SetApplicationName("CoinBucket")
+            .PersistKeysToStackExchangeRedis(multiplexer, "coinbucket:dataprotection-keys");
 
         // L1 in-memory + L2 Redis cache shared by all instances.
         services.AddStackExchangeRedisCache(options =>
