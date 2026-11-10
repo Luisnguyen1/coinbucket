@@ -9,12 +9,12 @@ import {
 import { useEffect, useRef } from 'react'
 
 import type { Candle } from '@/lib/api/types'
-import { useThemeStore, type Theme } from '@/lib/theme'
+import { useThemeStore, type ResolvedTheme } from '@/lib/theme'
 
 // lightweight-charts needs concrete colors (it cannot read CSS variables / oklch).
 const UP = '#16c784'
 const DOWN = '#ea3943'
-const PALETTE: Record<Theme, { text: string; grid: string }> = {
+const PALETTE: Record<ResolvedTheme, { text: string; grid: string }> = {
   dark: { text: '#a1a1aa', grid: 'rgba(255,255,255,0.06)' },
   light: { text: '#52525b', grid: 'rgba(0,0,0,0.06)' },
 }
@@ -23,7 +23,7 @@ export function CandleChart({ candles, height = 380 }: { candles: Candle[]; heig
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
-  const theme = useThemeStore((s) => s.theme)
+  const theme = useThemeStore((s) => s.resolvedTheme)
 
   // Create the chart once.
   useEffect(() => {

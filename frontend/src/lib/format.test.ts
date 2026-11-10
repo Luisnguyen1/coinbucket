@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatCompactNumber, formatCompactUsd, formatPercent, formatUsd, trendOf } from './format'
+import {
+  formatCompactNumber,
+  formatCompactUsd,
+  formatDateTime,
+  formatPercent,
+  formatUsd,
+  trendOf,
+} from './format'
 
 describe('formatUsd', () => {
   it('uses 2 decimals for prices >= 1', () => {
@@ -39,6 +46,23 @@ describe('formatPercent', () => {
     expect(formatPercent(2.345)).toBe('+2.35%')
     expect(formatPercent(-0.4)).toBe('-0.40%')
     expect(formatPercent(0)).toBe('0.00%')
+  })
+})
+
+describe('formatDateTime', () => {
+  it('formats in the requested time zone', () => {
+    const value = '2026-01-02T03:04:05Z'
+    expect(formatDateTime(value, 'UTC')).toBe('Jan 2, 2026, 3:04 AM')
+    expect(formatDateTime(value, 'Asia/Ho_Chi_Minh')).toBe('Jan 2, 2026, 10:04 AM')
+  })
+
+  it('falls back to the browser zone for an unknown time zone', () => {
+    expect(formatDateTime('2026-01-02T03:04:05Z', 'Mars/Olympus')).not.toBe('—')
+  })
+
+  it('returns a dash for missing or invalid values', () => {
+    expect(formatDateTime(null)).toBe('—')
+    expect(formatDateTime('not-a-date')).toBe('—')
   })
 })
 

@@ -59,6 +59,27 @@ export function formatDate(value: Nullable<string>): string {
   return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+/**
+ * Date and time in the user's stored time zone: Jan 2, 2026, 10:04 AM.
+ * Falls back to the browser time zone when the id is unknown.
+ */
+export function formatDateTime(value: Nullable<string>, timeZone = 'UTC'): string {
+  if (!value) return EMPTY
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return EMPTY
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      dateStyle: 'medium',
+      timeStyle: 'short',
+      timeZone,
+    }).format(date)
+  } catch {
+    return new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' }).format(
+      date,
+    )
+  }
+}
+
 /** Direction of a change, used for coloring. */
 export function trendOf(value: Nullable<number>): 'up' | 'down' | 'flat' {
   if (value == null || value === 0 || !Number.isFinite(value)) return 'flat'

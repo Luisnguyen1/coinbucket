@@ -84,6 +84,7 @@ describe('ResetPasswordForm', () => {
         email: 'alice@example.com',
         displayName: 'Alice',
         emailVerified: true,
+        preferences: { currency: 'USD', theme: 'system', timeZone: 'UTC' },
       },
     })
 
