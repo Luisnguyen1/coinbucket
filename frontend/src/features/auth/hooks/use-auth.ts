@@ -1,9 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import type { LoginRequest, RegisterRequest } from '@/lib/api/types'
+import type { LoginRequest, RegisterRequest, VerifyEmailRequest } from '@/lib/api/types'
 
 import { authApi } from '../api/auth-api'
-import { useAuthStore } from '../store'
+import { tryRefresh, useAuthStore } from '../store'
 
 export function useAuth() {
   const status = useAuthStore((s) => s.status)
@@ -22,6 +22,22 @@ export function useLogin() {
 export function useRegister() {
   return useMutation({
     mutationFn: (body: RegisterRequest) => authApi.register(body),
+  })
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (body: VerifyEmailRequest) => authApi.verifyEmail(body),
+    onSuccess: async () => {
+      // Pick up the new email_verified claim and emailVerified flag for the current session.
+      if (useAuthStore.getState().status !== 'anonymous') await tryRefresh()
+    },
+  })
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: () => authApi.resendVerification(),
   })
 }
 

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Link, useNavigate } from '@tanstack/react-router'
+import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
@@ -7,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { applyServerErrors } from '@/lib/forms'
 
-import { useLogin, useRegister } from '../hooks/use-auth'
+import { useRegister } from '../hooks/use-auth'
+import { CheckEmailNotice } from './check-email-notice'
 import { FormField } from './form-field'
 
 // Basic client-side checks only; the backend Identity password policy is the source of truth
@@ -27,9 +29,8 @@ const schema = z
 type RegisterValues = z.infer<typeof schema>
 
 export function RegisterForm() {
-  const navigate = useNavigate()
   const registerUser = useRegister()
-  const login = useLogin()
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -40,12 +41,15 @@ export function RegisterForm() {
   const onSubmit = handleSubmit(async ({ displayName, email, password }) => {
     try {
       await registerUser.mutateAsync({ displayName, email, password })
-      await login.mutateAsync({ email, password })
-      await navigate({ to: '/' })
+      setRegisteredEmail(email)
     } catch (error) {
       applyServerErrors(error, setError, ['displayName', 'email', 'password'])
     }
   })
+
+  if (registeredEmail) {
+    return <CheckEmailNotice email={registeredEmail} />
+  }
 
   return (
     <Card className="w-full max-w-sm">

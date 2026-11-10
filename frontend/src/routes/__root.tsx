@@ -5,6 +5,7 @@ import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 
 import { Header } from '@/components/layout/header'
 import { buttonVariants } from '@/components/ui/button'
+import { EmailVerificationBanner } from '@/features/auth/components/email-verification-banner'
 import { useMarketHub } from '@/features/market/hooks/use-market-hub'
 
 export type RouterContext = {
@@ -24,6 +25,7 @@ function RootLayout() {
   return (
     <div className="flex min-h-svh flex-col">
       <Header hubStatus={hubStatus} />
+      <EmailVerificationBanner />
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         <Outlet />
       </main>

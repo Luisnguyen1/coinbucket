@@ -37,7 +37,12 @@ export function setAuthHandlers(handlers: AuthHandlers) {
   authHandlers = handlers
 }
 
-const AUTH_ENDPOINTS = ['/api/auth/login', '/api/auth/register', '/api/auth/refresh']
+const AUTH_ENDPOINTS = [
+  '/api/auth/login',
+  '/api/auth/register',
+  '/api/auth/refresh',
+  '/api/auth/verify-email',
+]
 
 let refreshInFlight: Promise<string | null> | null = null
 
@@ -62,6 +67,11 @@ async function authFetch(request: Request): Promise<Response> {
   if (!newToken) return response
   retry.headers.set('Authorization', `Bearer ${newToken}`)
   return fetch(retry)
+}
+
+/** True when the API rejected a request with the given stable business code. */
+export function isProblemCode(error: unknown, code: string): boolean {
+  return error instanceof ApiError && error.problem?.code === code
 }
 
 export const api = createClient<paths>({

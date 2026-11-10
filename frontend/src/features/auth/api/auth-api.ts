@@ -1,11 +1,18 @@
 import { api, unwrap } from '@/lib/api/client'
-import type { AuthResponse, LoginRequest, RegisterRequest } from '@/lib/api/types'
+import type {
+  AuthResponse,
+  LoginRequest,
+  RegisterRequest,
+  VerifyEmailRequest,
+} from '@/lib/api/types'
 
 export const authApi = {
   login: (body: LoginRequest) => unwrap(api.POST('/api/auth/login', { body })),
   register: (body: RegisterRequest) => unwrap(api.POST('/api/auth/register', { body })),
   logout: () => unwrap(api.POST('/api/auth/logout')),
   me: () => unwrap(api.GET('/api/auth/me')),
+  verifyEmail: (body: VerifyEmailRequest) => unwrap(api.POST('/api/auth/verify-email', { body })),
+  resendVerification: () => unwrap(api.POST('/api/auth/verify-email/resend')),
 }
 
 /**

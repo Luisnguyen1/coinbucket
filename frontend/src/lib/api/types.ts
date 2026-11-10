@@ -27,10 +27,14 @@ export type GlobalStats = Schemas['GlobalStatsDto']
 export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']
+export type VerifyEmailRequest = Schemas['VerifyEmailRequest']
 export type AuthResponse = Schemas['AuthResponse']
 /** Validation problems extend ProblemDetails with field errors; other problems simply omit `errors`. */
 export type ProblemDetails = Schemas['ProblemDetails'] &
-  Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>>
+  Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>> & {
+    /** Stable business error code, e.g. `Identity.InvalidVerificationToken`. */
+    code?: string
+  }
 
 /**
  * SignalR `TickerUpdated` payload item (hub messages are not part of the OpenAPI document).
