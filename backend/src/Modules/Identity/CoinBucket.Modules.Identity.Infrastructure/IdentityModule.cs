@@ -10,7 +10,10 @@ using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
 using CoinBucket.Modules.Identity.Infrastructure.Email;
 using CoinBucket.Modules.Identity.Infrastructure.Security;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,6 +64,20 @@ public static class IdentityModule
             .ValidateOnStart();
 
         services
+            .AddOptions<ExternalAuthOptions>()
+            .Bind(configuration.GetSection(ExternalAuthOptions.SectionName))
+            // Credentials are only mandatory when the provider is switched on.
+            .Validate(
+                options =>
+                    !options.Enabled
+                    || (
+                        !string.IsNullOrWhiteSpace(options.ClientId) && !string.IsNullOrWhiteSpace(options.ClientSecret)
+                    ),
+                "Authentication:Google:ClientId and ClientSecret are required when Google sign-in is enabled."
+            )
+            .ValidateOnStart();
+
+        services
             .AddOptions<IdentityAppOptions>()
             .Bind(configuration.GetSection(IdentityAppOptions.SectionName))
             .ValidateDataAnnotations()
@@ -88,6 +105,43 @@ public static class IdentityModule
                     };
                 }
             );
+
+        if (configuration.GetValue($"{ExternalAuthOptions.SectionName}:Enabled", false))
+        {
+            var authentication = services.AddAuthentication();
+            authentication
+                .AddCookie(
+                    ExternalAuthOptions.CookieScheme,
+                    cookie =>
+                    {
+                        // Remote callbacks are cross-site navigations, so Lax (not Strict) is required.
+                        cookie.Cookie.Name = "cb_ext";
+                        cookie.Cookie.HttpOnly = true;
+                        cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                        cookie.Cookie.SameSite = SameSiteMode.Lax;
+                        cookie.Cookie.Path = "/api/auth/external";
+                        cookie.Cookie.IsEssential = true;
+                        cookie.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                        cookie.SlidingExpiration = false;
+                    }
+                )
+                .AddGoogle(google =>
+                {
+                    google.ClientId = configuration[$"{ExternalAuthOptions.SectionName}:ClientId"] ?? string.Empty;
+                    google.ClientSecret =
+                        configuration[$"{ExternalAuthOptions.SectionName}:ClientSecret"] ?? string.Empty;
+                    google.SignInScheme = ExternalAuthOptions.CookieScheme;
+                    google.CallbackPath = ExternalAuthOptions.CallbackPath;
+                    google.UsePkce = true;
+                    google.SaveTokens = false;
+                    google.Scope.Add("openid");
+                    google.Scope.Add("email");
+                    google.Scope.Add("profile");
+                    // The provider asserts this; the handler does not map it by default.
+                    google.ClaimActions.MapJsonKey("email_verified", "email_verified");
+                });
+        }
+
         services.AddAuthorization();
 
         services.AddScoped<ITokenService, JwtTokenService>();
@@ -98,6 +152,7 @@ public static class IdentityModule
         services.AddSingleton<IIdentityEmails, IdentityEmails>();
         services.AddSingleton<IVerificationEmailLimiter, RedisVerificationEmailLimiter>();
         services.AddSingleton<IAuthThrottle, RedisAuthThrottle>();
+        services.AddScoped<IExternalLinkTicketStore, RedisExternalLinkTicketStore>();
         services.AddScoped<SecurityEventPublisher>();
 
         services.AddModuleApplication(typeof(AuthSessionFactory).Assembly);

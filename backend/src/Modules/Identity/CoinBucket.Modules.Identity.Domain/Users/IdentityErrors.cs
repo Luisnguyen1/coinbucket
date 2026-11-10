@@ -61,4 +61,45 @@ public static class IdentityErrors
         "Identity.ProfileUpdateFailed",
         "The profile could not be updated. Please try again."
     );
+
+    public static readonly Error ExternalLoginDisabled = Error.NotFound(
+        "Identity.ExternalLoginDisabled",
+        "This sign-in provider is not available."
+    );
+
+    public static readonly Error ExternalLoginFailed = Error.Unauthorized(
+        "Identity.ExternalLoginFailed",
+        "The external sign-in could not be completed. Please try again."
+    );
+
+    // Never sign the caller in automatically: an unlinked provider account must not take over an existing email.
+    public static readonly Error ExternalAccountNotLinked = Error.Conflict(
+        "Identity.ExternalAccountNotLinked",
+        "An account with this email already exists. Sign in with your password and link Google from the settings page."
+    );
+
+    public static readonly Error ExternalLoginAlreadyLinked = Error.Conflict(
+        "Identity.ExternalLoginAlreadyLinked",
+        "This Google account is already linked to another CoinBucket account."
+    );
+
+    public static readonly Error ExternalEmailNotVerified = Error.Failure(
+        "Identity.ExternalEmailNotVerified",
+        "The provider did not confirm this email address. Verify it with the provider and try again."
+    );
+
+    public static readonly Error ExternalLoginNotFound = Error.NotFound(
+        "Identity.ExternalLoginNotFound",
+        "This sign-in method is not linked to your account."
+    );
+
+    public static readonly Error CannotRemoveLastLoginMethod = Error.Conflict(
+        "Identity.CannotRemoveLastLoginMethod",
+        "Set a password or link another sign-in method before removing this one."
+    );
+
+    public static readonly Error InvalidLinkTicket = Error.Failure(
+        "Identity.InvalidLinkTicket",
+        "The link request is invalid or has expired. Start the link again from the settings page."
+    );
 }

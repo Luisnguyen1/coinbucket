@@ -1,0 +1,203 @@
+using CoinBucket.BuildingBlocks.Application.Events;
+using CoinBucket.BuildingBlocks.Application.Messaging;
+using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Application.Security;
+using CoinBucket.Modules.Identity.Contracts;
+using CoinBucket.Modules.Identity.Domain.Users;
+using FluentValidation;
+using Microsoft.AspNetCore.Identity;
+
+namespace CoinBucket.Modules.Identity.Application.Auth.External;
+
+public enum ExternalLoginMode
+{
+    Login,
+    Link,
+}
+
+/// <summary>
+/// A provider identity as asserted by the provider. <see cref="Mode"/> decides whether the identity
+/// signs in (creating an account when the email is new and verified), or is linked to
+/// <see cref="Ticket"/>'s user.
+/// </summary>
+public sealed record ExternalLoginCommand(
+    string Provider,
+    string ProviderKey,
+    string? Email,
+    bool EmailVerified,
+    string? DisplayName,
+    ExternalLoginMode Mode,
+    string? Ticket = null
+) : ICommand<ExternalLoginResult>;
+
+/// <summary><see cref="Session"/> is null for a link, because the user already has one.</summary>
+public sealed record ExternalLoginResult(AuthResult? Session, Guid UserId, bool Linked);
+
+internal sealed class ExternalLoginValidator : AbstractValidator<ExternalLoginCommand>
+{
+    public ExternalLoginValidator()
+    {
+        RuleFor(c => c.Provider).NotEmpty().MaximumLength(64);
+        RuleFor(c => c.ProviderKey).NotEmpty().MaximumLength(256);
+        RuleFor(c => c.Ticket).NotEmpty().When(c => c.Mode == ExternalLoginMode.Link);
+    }
+}
+
+internal sealed class ExternalLoginHandler(
+    UserManager<User> userManager,
+    AuthSessionFactory sessions,
+    IRefreshTokenRepository refreshTokens,
+    IExternalLinkTicketStore tickets,
+    IEventBus eventBus,
+    SecurityEventPublisher security,
+    TimeProvider timeProvider
+) : ICommandHandler<ExternalLoginCommand, ExternalLoginResult>
+{
+    public async Task<Result<ExternalLoginResult>> Handle(
+        ExternalLoginCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        if (command.Mode == ExternalLoginMode.Link)
+        {
+            return await LinkAsync(command, cancellationToken);
+        }
+
+        var user = await userManager.FindByLoginAsync(command.Provider, command.ProviderKey);
+        if (user is not null)
+        {
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                return IdentityErrors.LockedOut;
+            }
+
+            await userManager.ResetAccessFailedCountAsync(user);
+
+            var (session, _) = sessions.Create(user);
+            await refreshTokens.SaveChangesAsync(cancellationToken);
+            await security.PublishAsync(
+                user.Id,
+                SecurityActions.ExternalLoginSucceeded,
+                user.Email,
+                new Dictionary<string, string> { ["provider"] = command.Provider },
+                cancellationToken
+            );
+
+            return new ExternalLoginResult(session, user.Id, false);
+        }
+
+        var email = command.Email?.Trim();
+
+        // Without a provider-verified email we cannot safely create the account; never link by email.
+        if (string.IsNullOrWhiteSpace(email) || !command.EmailVerified)
+        {
+            return IdentityErrors.ExternalEmailNotVerified;
+        }
+
+        if (await userManager.FindByEmailAsync(email) is not null)
+        {
+            return IdentityErrors.ExternalAccountNotLinked;
+        }
+
+        var now = timeProvider.GetUtcNow();
+        var created = User.CreateExternal(email, SafeDisplayName(command.DisplayName, email), now);
+        var createResult = await userManager.CreateAsync(created);
+        if (!createResult.Succeeded)
+        {
+            // A concurrent registration may have taken the email between the check and the insert.
+            return IdentityErrors.ExternalAccountNotLinked;
+        }
+
+        var addLogin = await userManager.AddLoginAsync(
+            created,
+            new UserLoginInfo(command.Provider, command.ProviderKey, command.Provider)
+        );
+        if (!addLogin.Succeeded)
+        {
+            await userManager.DeleteAsync(created);
+            return IdentityErrors.ExternalLoginFailed;
+        }
+
+        await eventBus.PublishAsync(
+            new UserRegisteredIntegrationEvent(Guid.CreateVersion7(), now, created.Id, email),
+            cancellationToken
+        );
+
+        var (newSession, _) = sessions.Create(created);
+        await refreshTokens.SaveChangesAsync(cancellationToken);
+        await security.PublishAsync(
+            created.Id,
+            SecurityActions.ExternalLoginSucceeded,
+            email,
+            new Dictionary<string, string> { ["provider"] = command.Provider, ["created"] = "true" },
+            cancellationToken
+        );
+
+        return new ExternalLoginResult(newSession, created.Id, false);
+    }
+
+    private async Task<Result<ExternalLoginResult>> LinkAsync(
+        ExternalLoginCommand command,
+        CancellationToken cancellationToken
+    )
+    {
+        var userId = command.Ticket is null
+            ? null
+            : await tickets.ConsumeAsync(command.Ticket, command.Provider, cancellationToken);
+
+        if (userId is null)
+        {
+            return IdentityErrors.InvalidLinkTicket;
+        }
+
+        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        if (user is null)
+        {
+            return IdentityErrors.UserNotFound;
+        }
+
+        var existing = await userManager.FindByLoginAsync(command.Provider, command.ProviderKey);
+        if (existing is not null)
+        {
+            // Linking the same account twice is a no-op; a different account is a conflict.
+            return existing.Id == user.Id
+                ? new ExternalLoginResult(null, user.Id, true)
+                : IdentityErrors.ExternalLoginAlreadyLinked;
+        }
+
+        var added = await userManager.AddLoginAsync(
+            user,
+            new UserLoginInfo(command.Provider, command.ProviderKey, command.Provider)
+        );
+        if (!added.Succeeded)
+        {
+            return IdentityErrors.ExternalLoginFailed;
+        }
+
+        await security.PublishAsync(
+            user.Id,
+            SecurityActions.ExternalLoginLinked,
+            user.Email,
+            new Dictionary<string, string> { ["provider"] = command.Provider },
+            cancellationToken
+        );
+
+        return new ExternalLoginResult(null, user.Id, true);
+    }
+
+    /// <summary>Provider names are free text; keep them printable and inside the profile limit.</summary>
+    private static string SafeDisplayName(string? displayName, string email)
+    {
+        var candidate = new string(
+            (displayName ?? string.Empty).Where(character => !char.IsControl(character)).ToArray()
+        ).Trim();
+
+        if (candidate.Length == 0)
+        {
+            candidate = email.Split('@')[0];
+        }
+
+        return candidate.Length <= 64 ? candidate : candidate[..64];
+    }
+}

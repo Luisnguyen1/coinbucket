@@ -32,6 +32,17 @@ public sealed class User : IdentityUser<Guid>
             UpdatedAt = now,
         };
 
+    /// <summary>
+    /// Account created from an external provider. The provider already verified the email address,
+    /// so the account is confirmed and has no password.
+    /// </summary>
+    public static User CreateExternal(string email, string displayName, DateTimeOffset now)
+    {
+        var user = Create(email, displayName, now);
+        user.EmailConfirmed = true;
+        return user;
+    }
+
     /// <summary>Renames the account. The caller validates and trims the display name.</summary>
     public void UpdateProfile(string displayName, DateTimeOffset now)
     {

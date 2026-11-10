@@ -1,6 +1,10 @@
 using CoinBucket.Modules.Market.Application.Sync;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
@@ -50,6 +54,26 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:Auth:Register:PermitLimit", "1000");
         builder.UseSetting("RateLimiting:Auth:Reset:PermitLimit", "1000");
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
+        // Google stays disabled in configuration; the test host registers the same scheme names with
+        // a deterministic fake handler, so the OAuth round trip never leaves the test server.
+        builder.ConfigureTestServices(services =>
+            services
+                .AddAuthentication()
+                .AddCookie(
+                    FakeGoogleHandler.ExternalCookieScheme,
+                    cookie =>
+                    {
+                        cookie.Cookie.Name = "cb_ext";
+                        cookie.Cookie.HttpOnly = true;
+                        cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                        cookie.Cookie.SameSite = SameSiteMode.Lax;
+                        cookie.Cookie.Path = "/api/auth/external";
+                        cookie.Cookie.IsEssential = true;
+                        cookie.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                    }
+                )
+                .AddScheme<AuthenticationSchemeOptions, FakeGoogleHandler>("Google", "Fake Google", _ => { })
+        );
     }
 
     public override async ValueTask DisposeAsync()
