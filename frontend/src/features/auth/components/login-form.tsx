@@ -69,6 +69,11 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
             {isSubmitting ? 'Logging in…' : 'Log in'}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
+            <Link to="/forgot-password" className="text-primary hover:underline">
+              Forgot password?
+            </Link>
+          </p>
+          <p className="text-center text-sm text-muted-foreground">
             No account?{' '}
             <Link to="/register" className="text-primary hover:underline">
               Create one

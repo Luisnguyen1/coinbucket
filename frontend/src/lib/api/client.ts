@@ -42,6 +42,8 @@ const AUTH_ENDPOINTS = [
   '/api/auth/register',
   '/api/auth/refresh',
   '/api/auth/verify-email',
+  '/api/auth/forgot-password',
+  '/api/auth/reset-password',
 ]
 
 let refreshInFlight: Promise<string | null> | null = null

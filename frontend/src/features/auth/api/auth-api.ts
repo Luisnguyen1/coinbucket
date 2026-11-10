@@ -1,8 +1,10 @@
 import { api, unwrap } from '@/lib/api/client'
 import type {
   AuthResponse,
+  ForgotPasswordRequest,
   LoginRequest,
   RegisterRequest,
+  ResetPasswordRequest,
   VerifyEmailRequest,
 } from '@/lib/api/types'
 
@@ -13,6 +15,10 @@ export const authApi = {
   me: () => unwrap(api.GET('/api/auth/me')),
   verifyEmail: (body: VerifyEmailRequest) => unwrap(api.POST('/api/auth/verify-email', { body })),
   resendVerification: () => unwrap(api.POST('/api/auth/verify-email/resend')),
+  forgotPassword: (body: ForgotPasswordRequest) =>
+    unwrap(api.POST('/api/auth/forgot-password', { body })),
+  resetPassword: (body: ResetPasswordRequest) =>
+    unwrap(api.POST('/api/auth/reset-password', { body })),
 }
 
 /**

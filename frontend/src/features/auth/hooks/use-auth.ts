@@ -1,6 +1,12 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import type { LoginRequest, RegisterRequest, VerifyEmailRequest } from '@/lib/api/types'
+import type {
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  VerifyEmailRequest,
+} from '@/lib/api/types'
 
 import { authApi } from '../api/auth-api'
 import { tryRefresh, useAuthStore } from '../store'
@@ -38,6 +44,18 @@ export function useVerifyEmail() {
 export function useResendVerification() {
   return useMutation({
     mutationFn: () => authApi.resendVerification(),
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (body: ForgotPasswordRequest) => authApi.forgotPassword(body),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (body: ResetPasswordRequest) => authApi.resetPassword(body),
   })
 }
 

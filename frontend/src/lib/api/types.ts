@@ -28,6 +28,8 @@ export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type VerifyEmailRequest = Schemas['VerifyEmailRequest']
+export type ForgotPasswordRequest = Schemas['ForgotPasswordRequest']
+export type ResetPasswordRequest = Schemas['ResetPasswordRequest']
 export type AuthResponse = Schemas['AuthResponse']
 /** Validation problems extend ProblemDetails with field errors; other problems simply omit `errors`. */
 export type ProblemDetails = Schemas['ProblemDetails'] &

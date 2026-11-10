@@ -33,6 +33,7 @@ export function renderWithProviders(ui: ReactElement) {
 
   return {
     queryClient,
+    router,
     ...render(
       <QueryClientProvider client={queryClient}>
         {/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- test router isn't the registered app router */}

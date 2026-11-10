@@ -10,6 +10,8 @@ const searchSchema = z.object({
     .refine((v) => v.startsWith('/') && !v.startsWith('//'))
     .optional()
     .catch(undefined),
+  // Set after a password reset so the user gets told to sign in again.
+  reset: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/login')({
@@ -18,9 +20,14 @@ export const Route = createFileRoute('/login')({
 })
 
 function LoginPage() {
-  const { redirect } = Route.useSearch()
+  const { redirect, reset } = Route.useSearch()
   return (
-    <div className="flex justify-center py-10">
+    <div className="flex flex-col items-center gap-4 py-10">
+      {reset !== undefined && (
+        <p role="status" className="w-full max-w-sm rounded-md bg-up/10 px-4 py-3 text-sm text-up">
+          Your password has been reset. Please log in with your new password.
+        </p>
+      )}
       <LoginForm redirectTo={redirect} />
     </div>
   )
