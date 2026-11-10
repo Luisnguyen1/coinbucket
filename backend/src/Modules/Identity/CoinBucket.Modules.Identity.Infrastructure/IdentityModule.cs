@@ -4,6 +4,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Auth;
 using CoinBucket.Modules.Identity.Application.Security;
+using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
@@ -92,6 +93,7 @@ public static class IdentityModule
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<AuthSessionFactory>();
+        services.AddScoped<IIdentityApi, IdentityApi>();
         services.AddSingleton<IIdentityLinkBuilder, IdentityLinkBuilder>();
         services.AddSingleton<IIdentityEmails, IdentityEmails>();
         services.AddSingleton<IVerificationEmailLimiter, RedisVerificationEmailLimiter>();

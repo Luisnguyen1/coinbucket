@@ -21,6 +21,36 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
         {
             user.ToTable("users");
             user.Property(u => u.DisplayName).HasMaxLength(64).IsRequired();
+            user.Property(u => u.UpdatedAt).HasDefaultValueSql("now()").IsRequired();
+
+            user.OwnsOne(
+                u => u.Preferences,
+                preferences =>
+                {
+                    preferences
+                        .Property(p => p.Currency)
+                        .HasColumnName("pref_currency")
+                        .HasMaxLength(3)
+                        .HasDefaultValue(UserPreferences.DefaultCurrency)
+                        .IsRequired();
+                    preferences
+                        .Property(p => p.Theme)
+                        .HasColumnName("pref_theme")
+                        .HasMaxLength(10)
+                        .HasConversion(
+                            theme => theme.ToString().ToLowerInvariant(),
+                            value => Enum.Parse<Theme>(value, ignoreCase: true)
+                        )
+                        .HasDefaultValue(Theme.System)
+                        .IsRequired();
+                    preferences
+                        .Property(p => p.TimeZone)
+                        .HasColumnName("pref_time_zone")
+                        .HasMaxLength(64)
+                        .HasDefaultValue(UserPreferences.DefaultTimeZone)
+                        .IsRequired();
+                }
+            );
         });
         builder.Entity<IdentityRole<Guid>>().ToTable("roles");
         builder.Entity<IdentityUserRole<Guid>>().ToTable("user_roles");

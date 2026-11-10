@@ -1,11 +1,19 @@
 using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Application.Account;
 using CoinBucket.Modules.Identity.Domain.Users;
 
 namespace CoinBucket.Modules.Identity.Application.Auth;
 
-public sealed record UserDto(Guid Id, string Email, string DisplayName, bool EmailVerified)
+public sealed record UserDto(
+    Guid Id,
+    string Email,
+    string DisplayName,
+    bool EmailVerified,
+    UserPreferencesDto Preferences
+)
 {
-    public static UserDto From(User user) => new(user.Id, user.Email!, user.DisplayName, user.EmailConfirmed);
+    public static UserDto From(User user) =>
+        new(user.Id, user.Email!, user.DisplayName, user.EmailConfirmed, UserPreferencesDto.From(user.Preferences));
 }
 
 /// <summary>Result of a successful sign-in or refresh. The refresh token is delivered as an httpOnly cookie, never in the body.</summary>

@@ -56,4 +56,9 @@ public static class IdentityErrors
         "Identity.InvalidPassword",
         "The current password is incorrect."
     );
+
+    public static readonly Error ProfileUpdateFailed = Error.Failure(
+        "Identity.ProfileUpdateFailed",
+        "The profile could not be updated. Please try again."
+    );
 }

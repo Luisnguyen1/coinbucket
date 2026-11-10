@@ -13,7 +13,12 @@ public sealed class User : IdentityUser<Guid>
 
     public string DisplayName { get; private set; } = string.Empty;
 
+    public UserPreferences Preferences { get; private set; } = UserPreferences.Default;
+
     public DateTimeOffset CreatedAt { get; private set; }
+
+    /// <summary>Last time the profile or the preferences changed.</summary>
+    public DateTimeOffset UpdatedAt { get; private set; }
 
     public static User Create(string email, string displayName, DateTimeOffset now) =>
         new()
@@ -22,6 +27,22 @@ public sealed class User : IdentityUser<Guid>
             Email = email,
             UserName = email,
             DisplayName = displayName,
+            Preferences = UserPreferences.Default,
             CreatedAt = now,
+            UpdatedAt = now,
         };
+
+    /// <summary>Renames the account. The caller validates and trims the display name.</summary>
+    public void UpdateProfile(string displayName, DateTimeOffset now)
+    {
+        DisplayName = displayName;
+        UpdatedAt = now;
+    }
+
+    /// <summary>Replaces the stored preferences. The caller validates the values.</summary>
+    public void UpdatePreferences(UserPreferences preferences, DateTimeOffset now)
+    {
+        Preferences = preferences;
+        UpdatedAt = now;
+    }
 }
