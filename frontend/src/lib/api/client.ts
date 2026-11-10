@@ -7,17 +7,24 @@ import type { ProblemDetails } from './types'
 export class ApiError extends Error {
   readonly status: number
   readonly problem: ProblemDetails | undefined
+  private readonly retryAfter: number | null
 
-  constructor(status: number, problem?: ProblemDetails) {
+  constructor(status: number, problem?: ProblemDetails, retryAfter: number | null = null) {
     super(problem?.detail ?? problem?.title ?? `Request failed with status ${status}`)
     this.name = 'ApiError'
     this.status = status
     this.problem = problem
+    this.retryAfter = retryAfter
   }
 
   /** Field validation errors keyed by (camelCase) property name, if the API returned any. */
   get fieldErrors(): Record<string, string[]> {
     return this.problem?.errors ?? {}
+  }
+
+  /** Seconds to wait before retrying, taken from the `Retry-After` response header. */
+  get retryAfterSeconds(): number | null {
+    return this.retryAfter
   }
 }
 
@@ -88,7 +95,24 @@ export async function unwrap<T>(
 ): Promise<T> {
   const { data, error, response } = await promise
   if (!response.ok) {
-    throw new ApiError(response.status, (error ?? undefined) as ProblemDetails | undefined)
+    throw new ApiError(
+      response.status,
+      (error ?? undefined) as ProblemDetails | undefined,
+      parseRetryAfter(response.headers.get('Retry-After')),
+    )
   }
   return data as T
+}
+
+/** Parses a `Retry-After` header (delay in seconds or an HTTP date) into seconds. */
+function parseRetryAfter(header: string | null): number | null {
+  if (!header) return null
+
+  const seconds = Number(header)
+  if (Number.isFinite(seconds)) return Math.max(0, Math.ceil(seconds))
+
+  const date = Date.parse(header)
+  if (Number.isNaN(date)) return null
+
+  return Math.max(0, Math.ceil((date - Date.now()) / 1000))
 }

@@ -6,9 +6,10 @@ import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { applyServerErrors } from '@/lib/forms'
+import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
 import { useRegister } from '../hooks/use-auth'
+import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { CheckEmailNotice } from './check-email-notice'
 import { FormField } from './form-field'
 
@@ -30,7 +31,9 @@ type RegisterValues = z.infer<typeof schema>
 
 export function RegisterForm() {
   const registerUser = useRegister()
+  const cooldown = useRateLimitCooldown()
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
+  const [rateLimited, setRateLimited] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -39,10 +42,18 @@ export function RegisterForm() {
   } = useForm<RegisterValues>({ resolver: zodResolver(schema) })
 
   const onSubmit = handleSubmit(async ({ displayName, email, password }) => {
+    setRateLimited(null)
     try {
       await registerUser.mutateAsync({ displayName, email, password })
       setRegisteredEmail(email)
     } catch (error) {
+      const seconds = retryAfterSeconds(error)
+      if (seconds !== null) {
+        setRateLimited(rateLimitMessage(error))
+        cooldown.start(seconds)
+        return
+      }
+
       applyServerErrors(error, setError, ['displayName', 'email', 'password'])
     }
   })
@@ -95,8 +106,17 @@ export function RegisterForm() {
               {errors.root.server.message}
             </p>
           )}
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating account…' : 'Create account'}
+          {rateLimited && (
+            <p role="alert" className="text-sm text-destructive">
+              {rateLimited}
+            </p>
+          )}
+          <Button type="submit" disabled={isSubmitting || cooldown.isCoolingDown}>
+            {cooldown.isCoolingDown
+              ? `Try again in ${cooldown.seconds}s`
+              : isSubmitting
+                ? 'Creating account…'
+                : 'Create account'}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             Already registered?{' '}

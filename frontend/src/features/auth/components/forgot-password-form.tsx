@@ -6,9 +6,10 @@ import { z } from 'zod'
 
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { applyServerErrors } from '@/lib/forms'
+import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
 import { useForgotPassword } from '../hooks/use-auth'
+import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { FormField } from './form-field'
 
 const schema = z.object({
@@ -26,7 +27,9 @@ const NEUTRAL_MESSAGE =
 
 export function ForgotPasswordForm() {
   const forgotPassword = useForgotPassword()
+  const cooldown = useRateLimitCooldown()
   const [sent, setSent] = useState(false)
+  const [rateLimited, setRateLimited] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -35,10 +38,18 @@ export function ForgotPasswordForm() {
   } = useForm<ForgotPasswordValues>({ resolver: zodResolver(schema) })
 
   const onSubmit = handleSubmit(async (values) => {
+    setRateLimited(null)
     try {
       await forgotPassword.mutateAsync(values)
       setSent(true)
     } catch (error) {
+      const seconds = retryAfterSeconds(error)
+      if (seconds !== null) {
+        setRateLimited(rateLimitMessage(error))
+        cooldown.start(seconds)
+        return
+      }
+
       applyServerErrors(error, setError, ['email'])
     }
   })
@@ -80,8 +91,17 @@ export function ForgotPasswordForm() {
               {errors.root.server.message}
             </p>
           )}
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Sending…' : 'Send reset link'}
+          {rateLimited && (
+            <p role="alert" className="text-sm text-destructive">
+              {rateLimited}
+            </p>
+          )}
+          <Button type="submit" disabled={isSubmitting || cooldown.isCoolingDown}>
+            {cooldown.isCoolingDown
+              ? `Try again in ${cooldown.seconds}s`
+              : isSubmitting
+                ? 'Sending…'
+                : 'Send reset link'}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             Remembered it?{' '}

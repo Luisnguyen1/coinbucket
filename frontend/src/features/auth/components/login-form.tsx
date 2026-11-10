@@ -1,13 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { applyServerErrors } from '@/lib/forms'
+import { isProblemCode } from '@/lib/api/client'
+import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
 import { useLogin } from '../hooks/use-auth'
+import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { FormField } from './form-field'
 
 const schema = z.object({
@@ -17,9 +20,14 @@ const schema = z.object({
 
 type LoginValues = z.infer<typeof schema>
 
+const LOCKOUT_MINUTES = 15
+
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const navigate = useNavigate()
   const login = useLogin()
+  const cooldown = useRateLimitCooldown()
+  const [lockedOut, setLockedOut] = useState(false)
+  const [rateLimited, setRateLimited] = useState<string | null>(null)
   const {
     register,
     handleSubmit,
@@ -28,10 +36,24 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   } = useForm<LoginValues>({ resolver: zodResolver(schema) })
 
   const onSubmit = handleSubmit(async (values) => {
+    setRateLimited(null)
+    setLockedOut(false)
     try {
       await login.mutateAsync(values)
       await navigate({ to: redirectTo ?? '/' })
     } catch (error) {
+      if (isProblemCode(error, 'Identity.LockedOut')) {
+        setLockedOut(true)
+        return
+      }
+
+      const seconds = retryAfterSeconds(error)
+      if (seconds !== null) {
+        setRateLimited(rateLimitMessage(error))
+        cooldown.start(seconds)
+        return
+      }
+
       applyServerErrors(error, setError, ['email', 'password'])
     }
   })
@@ -44,6 +66,20 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
+          {lockedOut && (
+            <div
+              role="alert"
+              className="grid gap-1 rounded-md bg-destructive/10 px-3 py-2 text-sm text-destructive"
+            >
+              <p>
+                This account is temporarily locked after too many failed attempts. It unlocks in{' '}
+                {LOCKOUT_MINUTES} minutes.
+              </p>
+              <Link to="/forgot-password" className="underline">
+                Forgot password?
+              </Link>
+            </div>
+          )}
           <FormField
             id="email"
             label="Email"
@@ -65,8 +101,17 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
               {errors.root.server.message}
             </p>
           )}
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Logging in…' : 'Log in'}
+          {rateLimited && (
+            <p role="alert" className="text-sm text-destructive">
+              {rateLimited}
+            </p>
+          )}
+          <Button type="submit" disabled={isSubmitting || cooldown.isCoolingDown}>
+            {cooldown.isCoolingDown
+              ? `Try again in ${cooldown.seconds}s`
+              : isSubmitting
+                ? 'Logging in…'
+                : 'Log in'}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
             <Link to="/forgot-password" className="text-primary hover:underline">
