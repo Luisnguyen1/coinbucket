@@ -27,7 +27,7 @@ public class AuthAndWatchlistTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var login = await LoginAsync(client, email);
         login.User.Email.ShouldBe(email);
@@ -47,7 +47,7 @@ public class AuthAndWatchlistTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Duplicate_registration_is_rejected()
+    public async Task Duplicate_registration_returns_the_same_accepted_response()
     {
         var client = factory.CreateHttpsClient();
         var body = new
@@ -57,8 +57,8 @@ public class AuthAndWatchlistTests(ApiFactory factory)
             displayName = "Bob",
         };
 
-        (await client.PostAsJsonAsync("/api/auth/register", body, Ct)).StatusCode.ShouldBe(HttpStatusCode.Created);
-        (await client.PostAsJsonAsync("/api/auth/register", body, Ct)).StatusCode.ShouldBe(HttpStatusCode.Conflict);
+        (await client.PostAsJsonAsync("/api/auth/register", body, Ct)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
+        (await client.PostAsJsonAsync("/api/auth/register", body, Ct)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
     }
 
     [Fact]

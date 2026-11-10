@@ -64,7 +64,7 @@ internal sealed class RegisterEndpoint : IEndpoint
                 "api/auth/register",
                 async (
                     RegisterRequest request,
-                    ICommandHandler<RegisterUserCommand, UserDto> handler,
+                    ICommandHandler<RegisterUserCommand, RegisterResponse> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -72,15 +72,15 @@ internal sealed class RegisterEndpoint : IEndpoint
                         new RegisterUserCommand(request.Email, request.Password, request.DisplayName),
                         cancellationToken
                     );
-                    return result.Match(user => Results.Created("/api/auth/me", user));
+                    return result.Match(response => Results.Accepted(value: response));
                 }
             )
             .WithName("Register")
             .WithTags(Tags.Auth)
-            .RequireRateLimiting(RateLimitPolicies.Auth)
-            .Produces<UserDto>(StatusCodes.Status201Created)
+            .RequireRateLimiting(RateLimitPolicies.AuthRegister)
+            .Produces<RegisterResponse>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
 internal sealed class LoginEndpoint : IEndpoint
@@ -110,11 +110,12 @@ internal sealed class LoginEndpoint : IEndpoint
             )
             .WithName("Login")
             .WithTags(Tags.Auth)
-            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .RequireRateLimiting(RateLimitPolicies.AuthLogin)
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
 internal sealed class RefreshEndpoint : IEndpoint

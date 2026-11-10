@@ -12,4 +12,6 @@ internal sealed class IdentityLinkBuilder(IOptions<IdentityAppOptions> options) 
 
     public string PasswordReset(Guid userId, string token) =>
         $"{_baseUrl}/reset-password?uid={Uri.EscapeDataString(userId.ToString())}&token={Uri.EscapeDataString(token)}";
+
+    public string Login() => $"{_baseUrl}/login";
 }

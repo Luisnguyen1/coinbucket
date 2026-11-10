@@ -3,6 +3,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Auth;
+using CoinBucket.Modules.Identity.Application.Security;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
@@ -24,6 +25,9 @@ public static class IdentityModule
     {
         services.AddModuleDbContext<IdentityModuleDbContext>(configuration, IdentityModuleDbContext.Schema);
 
+        var maxFailedAttempts = configuration.GetValue("Identity:Lockout:MaxFailedAttempts", 5);
+        var lockoutMinutes = configuration.GetValue("Identity:Lockout:LockoutMinutes", 15);
+
         services
             .AddIdentityCore<User>(options =>
             {
@@ -33,8 +37,8 @@ public static class IdentityModule
                 options.Password.RequireLowercase = true;
                 options.Password.RequireUppercase = true;
                 options.Password.RequireNonAlphanumeric = false;
-                options.Lockout.MaxFailedAccessAttempts = 5;
-                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
+                options.Lockout.MaxFailedAccessAttempts = maxFailedAttempts;
+                options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(lockoutMinutes);
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddRoles<IdentityRole<Guid>>()
@@ -83,6 +87,8 @@ public static class IdentityModule
         services.AddSingleton<IIdentityLinkBuilder, IdentityLinkBuilder>();
         services.AddSingleton<IIdentityEmails, IdentityEmails>();
         services.AddSingleton<IVerificationEmailLimiter, RedisVerificationEmailLimiter>();
+        services.AddSingleton<IAuthThrottle, RedisAuthThrottle>();
+        services.AddScoped<SecurityEventPublisher>();
 
         services.AddModuleApplication(typeof(AuthSessionFactory).Assembly);
         services.AddEndpoints(typeof(IdentityModule).Assembly);

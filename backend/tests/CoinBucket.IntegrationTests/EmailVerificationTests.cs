@@ -23,7 +23,7 @@ public class EmailVerificationTests(ApiFactory factory)
         var client = factory.CreateHttpsClient();
         var email = UniqueEmail();
 
-        (await RegisterAsync(client, email)).StatusCode.ShouldBe(HttpStatusCode.Created);
+        (await RegisterAsync(client, email)).StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var message = await WaitForEmailAsync(email, "verify-email");
         var link = ExtractLink(message.TextBody);

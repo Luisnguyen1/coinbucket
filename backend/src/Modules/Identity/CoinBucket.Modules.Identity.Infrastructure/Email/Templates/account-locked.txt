@@ -1,0 +1,7 @@
+Hi {{DisplayName}},
+
+We locked your CoinBucket account for {{LockoutMinutes}} minutes after too many failed sign-in attempts.
+
+Reset your password: {{Link}}
+
+If you did not try to sign in, someone may have your password. Reset it immediately.

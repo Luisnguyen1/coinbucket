@@ -6,12 +6,18 @@ namespace CoinBucket.Modules.Identity.Application.Abstractions;
 public interface IIdentityLinkBuilder
 {
     string EmailVerification(Guid userId, string token);
+
+    string Login();
 }
 
 /// <summary>Sends the identity lifecycle emails. Kept as an interface so Notifications can take over later.</summary>
 public interface IIdentityEmails
 {
     Task SendEmailVerificationAsync(User user, string link, CancellationToken cancellationToken);
+
+    Task SendAccountLockedAsync(User user, CancellationToken cancellationToken);
+
+    Task SendAccountExistsAsync(User user, CancellationToken cancellationToken);
 }
 
 /// <summary>Per-user limits for resending verification email: once per 60 seconds and 5 times per day.</summary>

@@ -2,10 +2,11 @@ using System.Net;
 using CoinBucket.BuildingBlocks.Application.Abstractions.Email;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Domain.Users;
+using Microsoft.Extensions.Configuration;
 
 namespace CoinBucket.Modules.Identity.Infrastructure.Email;
 
-internal sealed class IdentityEmails(IEmailQueue queue) : IIdentityEmails
+internal sealed class IdentityEmails(IEmailQueue queue, IConfiguration configuration) : IIdentityEmails
 {
     private const int ExpiresInHours = 24;
 
@@ -43,6 +44,68 @@ internal sealed class IdentityEmails(IEmailQueue queue) : IIdentityEmails
                 new EmailMessage(user.Email!, "Confirm your CoinBucket email", html, text, "verify-email"),
                 cancellationToken
             )
+            .AsTask();
+    }
+
+    public Task SendAccountLockedAsync(User user, CancellationToken cancellationToken)
+    {
+        var lockoutMinutes = configuration.GetValue("Identity:Lockout:LockoutMinutes", 15);
+        var link = $"{configuration["App:FrontendBaseUrl"]?.TrimEnd('/')}/forgot-password";
+        var values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DisplayName"] = WebUtility.HtmlEncode(user.DisplayName),
+            ["Link"] = WebUtility.HtmlEncode(link),
+            ["LockoutMinutes"] = lockoutMinutes.ToString(),
+        };
+
+        return SendFromTemplatesAsync(
+            user,
+            "Your CoinBucket account is locked",
+            "account-locked",
+            values,
+            cancellationToken
+        );
+    }
+
+    public Task SendAccountExistsAsync(User user, CancellationToken cancellationToken)
+    {
+        var link = $"{configuration["App:FrontendBaseUrl"]?.TrimEnd('/')}/login";
+        var values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            ["DisplayName"] = WebUtility.HtmlEncode(user.DisplayName),
+            ["Link"] = WebUtility.HtmlEncode(link),
+        };
+
+        return SendFromTemplatesAsync(
+            user,
+            "You already have a CoinBucket account",
+            "account-exists",
+            values,
+            cancellationToken
+        );
+    }
+
+    private Task SendFromTemplatesAsync(
+        User user,
+        string subject,
+        string template,
+        IReadOnlyDictionary<string, string> values,
+        CancellationToken cancellationToken
+    )
+    {
+        var content = Render($"{template}.html", values);
+        var html = Render(
+            "_layout.html",
+            new Dictionary<string, string>(values, StringComparer.Ordinal)
+            {
+                ["Subject"] = subject,
+                ["Content"] = content,
+            }
+        );
+        var text = Render($"{template}.txt", values);
+
+        return queue
+            .EnqueueAsync(new EmailMessage(user.Email!, subject, html, text, template), cancellationToken)
             .AsTask();
     }
 

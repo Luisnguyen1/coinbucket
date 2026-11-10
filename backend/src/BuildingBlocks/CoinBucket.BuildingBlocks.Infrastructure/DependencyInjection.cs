@@ -13,6 +13,7 @@ public static class DependencyInjection
     {
         services.AddHttpContextAccessor();
         services.AddScoped<IUserContext, UserContext>();
+        services.AddScoped<IClientContext, ClientContext>();
         services.AddScoped<IEventBus, InProcessEventBus>();
         services.AddSingleton(TimeProvider.System);
 
@@ -29,6 +30,12 @@ public static class DependencyInjection
 
 public static class RateLimitPolicies
 {
-    /// <summary>Strict per-IP limit for credential endpoints (login, register, refresh).</summary>
+    /// <summary>Fallback limit for auth endpoints that do not need a dedicated policy.</summary>
     public const string Auth = "auth";
+
+    public const string AuthLogin = "auth-login";
+
+    public const string AuthRegister = "auth-register";
+
+    public const string AuthReset = "auth-reset";
 }

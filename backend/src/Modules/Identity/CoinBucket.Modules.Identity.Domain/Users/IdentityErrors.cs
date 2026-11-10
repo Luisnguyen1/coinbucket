@@ -41,4 +41,9 @@ public static class IdentityErrors
         "Identity.TooManyRequests",
         "Too many requests. Please try again later."
     );
+
+    public static readonly Error TooManyAttempts = Error.TooManyRequests(
+        "Identity.TooManyAttempts",
+        "Too many attempts for this account. Please try again later."
+    );
 }

@@ -1,0 +1,26 @@
+using CoinBucket.BuildingBlocks.Application.Events;
+
+namespace CoinBucket.Modules.Identity.Contracts;
+
+/// <summary>Security-relevant identity action. Consumed later by the audit log (AUD-001).</summary>
+public sealed record IdentitySecurityEventIntegrationEvent(
+    Guid Id,
+    DateTimeOffset OccurredAt,
+    Guid? UserId,
+    string Action,
+    string? IpAddress,
+    string? UserAgent,
+    IReadOnlyDictionary<string, string>? Data
+) : IIntegrationEvent;
+
+public static class SecurityActions
+{
+    public const string LoginSucceeded = "identity.login.succeeded";
+    public const string LoginFailed = "identity.login.failed";
+    public const string AccountLockedOut = "identity.account.locked_out";
+    public const string PasswordReset = "identity.password.reset";
+    public const string PasswordChanged = "identity.password.changed";
+    public const string ExternalLoginLinked = "identity.external_login.linked";
+    public const string ExternalLoginUnlinked = "identity.external_login.unlinked";
+    public const string ExternalLoginSucceeded = "identity.external_login.login";
+}
