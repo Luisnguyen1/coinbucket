@@ -1,4 +1,4 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import type {
   ForgotPasswordRequest,
@@ -15,6 +15,21 @@ export function useAuth() {
   const status = useAuthStore((s) => s.status)
   const user = useAuthStore((s) => s.user)
   return { status, user, isAuthenticated: status === 'authenticated' }
+}
+
+/** Which provider buttons to show; the configuration only changes on deploy, so cache it forever. */
+export function useAuthProviders() {
+  return useQuery({
+    queryKey: ['auth', 'providers'],
+    queryFn: authApi.providers,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+}
+
+export function useGoogleEnabled(): boolean {
+  const { data } = useAuthProviders()
+  return data?.includes('google') ?? false
 }
 
 export function useLogin() {

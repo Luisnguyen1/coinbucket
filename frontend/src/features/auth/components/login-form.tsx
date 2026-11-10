@@ -6,12 +6,14 @@ import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 import { isProblemCode } from '@/lib/api/client'
 import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
-import { useLogin } from '../hooks/use-auth'
+import { useGoogleEnabled, useLogin } from '../hooks/use-auth'
 import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { FormField } from './form-field'
+import { GoogleButton } from './google-button'
 
 const schema = z.object({
   email: z.email('Enter a valid email'),
@@ -25,6 +27,7 @@ const LOCKOUT_MINUTES = 15
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
   const navigate = useNavigate()
   const login = useLogin()
+  const googleEnabled = useGoogleEnabled()
   const cooldown = useRateLimitCooldown()
   const [lockedOut, setLockedOut] = useState(false)
   const [rateLimited, setRateLimited] = useState<string | null>(null)
@@ -65,6 +68,16 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
         <CardDescription>Welcome back to CoinBucket.</CardDescription>
       </CardHeader>
       <CardContent>
+        {googleEnabled && (
+          <div className="mb-4 grid gap-3">
+            <GoogleButton returnUrl={redirectTo ?? '/'} />
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <Separator className="flex-1" />
+              or
+              <Separator className="flex-1" />
+            </div>
+          </div>
+        )}
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           {lockedOut && (
             <div

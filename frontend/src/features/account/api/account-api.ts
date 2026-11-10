@@ -12,4 +12,7 @@ export const accountApi = {
     unwrap(api.PUT('/api/account/preferences', { body })),
   changePassword: (body: ChangePasswordRequest) =>
     unwrap(api.POST('/api/account/password', { body })),
+  externalLogins: () => unwrap(api.GET('/api/account/external-logins')),
+  createLinkTicket: () => unwrap(api.POST('/api/account/external-logins/google/link-ticket')),
+  removeExternalLogin: () => unwrap(api.DELETE('/api/account/external-logins/google')),
 }

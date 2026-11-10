@@ -6,12 +6,14 @@ import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Separator } from '@/components/ui/separator'
 import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
-import { useRegister } from '../hooks/use-auth'
+import { useGoogleEnabled, useRegister } from '../hooks/use-auth'
 import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { CheckEmailNotice } from './check-email-notice'
 import { FormField } from './form-field'
+import { GoogleButton } from './google-button'
 
 // Basic client-side checks only; the backend Identity password policy is the source of truth
 // and its validation errors are mapped back onto the fields.
@@ -31,6 +33,7 @@ type RegisterValues = z.infer<typeof schema>
 
 export function RegisterForm() {
   const registerUser = useRegister()
+  const googleEnabled = useGoogleEnabled()
   const cooldown = useRateLimitCooldown()
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null)
   const [rateLimited, setRateLimited] = useState<string | null>(null)
@@ -69,6 +72,16 @@ export function RegisterForm() {
         <CardDescription>Track markets and build your watchlist.</CardDescription>
       </CardHeader>
       <CardContent>
+        {googleEnabled && (
+          <div className="mb-4 grid gap-3">
+            <GoogleButton label="Sign up with Google" />
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              <Separator className="flex-1" />
+              or
+              <Separator className="flex-1" />
+            </div>
+          </div>
+        )}
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <FormField
             id="displayName"

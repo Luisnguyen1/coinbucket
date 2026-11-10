@@ -17,6 +17,7 @@ import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CoinsSlugRouteImport } from './routes/coins.$slug'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
@@ -61,6 +62,11 @@ const WatchlistRoute = WatchlistRouteImport.update({
   path: '/watchlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CoinsSlugRoute = CoinsSlugRouteImport.update({
   id: '/coins/$slug',
   path: '/coins/$slug',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/settings': typeof SettingsRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/watchlist': typeof WatchlistRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/': typeof SettingsIndexRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/verify-email': typeof VerifyEmailRoute
   '/watchlist': typeof WatchlistRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings': typeof SettingsIndexRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/settings': typeof SettingsRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/watchlist': typeof WatchlistRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/': typeof SettingsIndexRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/verify-email'
     | '/watchlist'
+    | '/auth/callback'
     | '/coins/$slug'
     | '/settings/profile'
     | '/settings/'
@@ -139,6 +149,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/verify-email'
     | '/watchlist'
+    | '/auth/callback'
     | '/coins/$slug'
     | '/settings/profile'
     | '/settings'
@@ -152,6 +163,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/verify-email'
     | '/watchlist'
+    | '/auth/callback'
     | '/coins/$slug'
     | '/settings/profile'
     | '/settings/'
@@ -166,6 +178,7 @@ export interface RootRouteChildren {
   SettingsRoute: typeof SettingsRouteWithChildren
   VerifyEmailRoute: typeof VerifyEmailRoute
   WatchlistRoute: typeof WatchlistRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   CoinsSlugRoute: typeof CoinsSlugRoute
 }
 
@@ -227,6 +240,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/coins/$slug': {
       id: '/coins/$slug'
       path: '/coins/$slug'
@@ -274,6 +294,7 @@ const rootRouteChildren: RootRouteChildren = {
   SettingsRoute: SettingsRouteWithChildren,
   VerifyEmailRoute: VerifyEmailRoute,
   WatchlistRoute: WatchlistRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   CoinsSlugRoute: CoinsSlugRoute,
 }
 export const routeTree = rootRouteImport

@@ -9,6 +9,7 @@ import type {
 } from '@/lib/api/types'
 
 export const authApi = {
+  providers: () => unwrap(api.GET('/api/auth/providers')),
   login: (body: LoginRequest) => unwrap(api.POST('/api/auth/login', { body })),
   register: (body: RegisterRequest) => unwrap(api.POST('/api/auth/register', { body })),
   logout: () => unwrap(api.POST('/api/auth/logout')),

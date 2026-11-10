@@ -11,6 +11,7 @@ const registerUser = vi.fn()
 
 vi.mock('../hooks/use-auth', () => ({
   useRegister: () => ({ mutateAsync: registerUser, isPending: false }),
+  useGoogleEnabled: () => false,
 }))
 
 async function submit() {

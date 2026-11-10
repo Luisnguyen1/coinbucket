@@ -3,6 +3,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { ChangePasswordForm } from '@/features/account/components/change-password-form'
+import { LinkedAccounts } from '@/features/account/components/linked-accounts'
 import { PreferencesForm } from '@/features/account/components/preferences-form'
 import { ProfileForm } from '@/features/account/components/profile-form'
 import { useProfile } from '@/features/account/hooks/use-account'
@@ -55,6 +56,19 @@ function ProfileSettingsPage() {
             </CardHeader>
             <CardContent>
               <PreferencesForm profile={profile} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Linked accounts</CardTitle>
+              <CardDescription>
+                Sign in with Google in addition to your password. Linking never merges another
+                account.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <LinkedAccounts />
             </CardContent>
           </Card>
 
