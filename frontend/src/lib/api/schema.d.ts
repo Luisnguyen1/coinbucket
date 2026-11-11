@@ -84,6 +84,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/verify-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["VerifyEmail"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/resend-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ResendEmailVerification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/forgot-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ForgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/reset-password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ResetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetUserProfile"];
+        put: operations["UpdateUserProfile"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market/coins": {
         parameters: {
             query?: never;
@@ -116,6 +196,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/market/coins/{slug}/view": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RecordCoinView"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/market/coins/{slug}/candles": {
         parameters: {
             query?: never;
@@ -140,6 +236,86 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetGlobalStats"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/highlights": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetHighlights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/sparklines": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSparklines"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/fx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetFxRates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/market/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetCategory"];
         put?: never;
         post?: never;
         delete?: never;
@@ -184,6 +360,9 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AuthMessageResponse: {
+            message: string;
+        };
         AuthResponse: {
             accessToken: string;
             /** Format: date-time */
@@ -202,6 +381,39 @@ export interface components {
             /** Format: double */
             close: number;
         };
+        CategoryDetailDto: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            coinCount: number;
+            /** Format: double */
+            marketCap: number;
+            /** Format: double */
+            volume24h: number;
+            /** Format: double */
+            change24hPct: null | number;
+            coins: components["schemas"]["CoinSummaryDto"][];
+            /** @default USD */
+            currency: string;
+        };
+        CategorySummaryDto: {
+            id: string;
+            name: string;
+            /** Format: int32 */
+            coinCount: number;
+            /** Format: double */
+            marketCap: number;
+            /** Format: double */
+            volume24h: number;
+            /** Format: double */
+            change24hPct: null | number;
+            /** @default USD */
+            currency: string;
+        };
+        CoinCategoryDto: {
+            id: string;
+            name: string;
+        };
         CoinDetailDto: {
             /** Format: uuid */
             id: string;
@@ -212,29 +424,32 @@ export interface components {
             /** Format: int32 */
             rank: null | number;
             /** Format: double */
-            priceUsd: number;
+            price: number;
             /** Format: double */
             change24hPct: null | number;
             /** Format: double */
-            marketCapUsd: null | number;
+            marketCap: null | number;
             /** Format: double */
-            volume24hUsd: null | number;
+            volume24h: null | number;
             /** Format: double */
             circulatingSupply: null | number;
             /** Format: date-time */
             lastUpdatedAt: string;
             /** Format: double */
-            high24hUsd: null | number;
+            high24h: null | number;
             /** Format: double */
-            low24hUsd: null | number;
+            low24h: null | number;
             /** Format: double */
             totalSupply: null | number;
             /** Format: double */
             maxSupply: null | number;
             /** Format: double */
-            athUsd: null | number;
+            ath: null | number;
             /** Format: date-time */
             athDate: null | string;
+            categories: components["schemas"]["CoinCategoryDto"][];
+            /** @default USD */
+            currency: string;
         };
         CoinSummaryDto: {
             /** Format: uuid */
@@ -246,29 +461,71 @@ export interface components {
             /** Format: int32 */
             rank: null | number;
             /** Format: double */
-            priceUsd: number;
+            price: number;
             /** Format: double */
             change24hPct: null | number;
             /** Format: double */
-            marketCapUsd: null | number;
+            marketCap: null | number;
             /** Format: double */
-            volume24hUsd: null | number;
+            volume24h: null | number;
             /** Format: double */
             circulatingSupply: null | number;
             /** Format: date-time */
             lastUpdatedAt: string;
+            /** @default USD */
+            currency: string;
+        };
+        ForgotPasswordRequest: {
+            email: string;
+        };
+        FxSnapshot: {
+            baseCurrency: string;
+            rates: Record<string, never>;
+            /** Format: date-time */
+            updatedAt: string;
         };
         GlobalStatsDto: {
             /** Format: double */
-            totalMarketCapUsd: number;
+            totalMarketCap: number;
             /** Format: double */
-            totalVolume24hUsd: number;
+            totalVolume24h: number;
             /** Format: double */
             btcDominancePct: null | number;
             /** Format: int32 */
             activeCoins: number;
             /** Format: date-time */
             updatedAt: null | string;
+            /** @default USD */
+            currency: string;
+        };
+        HighlightCoinDto: {
+            slug: string;
+            symbol: string;
+            name: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            rank: null | number;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            change24hPct: null | number;
+            /** Format: double */
+            marketCap: null | number;
+            /** Format: double */
+            volume24h: null | number;
+            /** Format: int64 */
+            views24h: null | number;
+            /** @default USD */
+            currency: string;
+        };
+        HighlightsDto: {
+            topGainers: components["schemas"]["HighlightCoinDto"][];
+            topLosers: components["schemas"]["HighlightCoinDto"][];
+            trending: components["schemas"]["HighlightCoinDto"][];
+            /** Format: double */
+            minVolumeFilter: number;
+            /** @default USD */
+            currency: string;
         };
         HttpValidationProblemDetails: {
             type?: null | string;
@@ -307,11 +564,57 @@ export interface components {
             password: string;
             displayName: string;
         };
+        ResendVerificationRequest: {
+            email: string;
+        };
+        ResetPasswordRequest: {
+            /** Format: uuid */
+            userId: string;
+            token: string;
+            newPassword: string;
+        };
+        SparklineCoinDto: {
+            slug: string;
+            symbol: string;
+            times: number[];
+            pricesUsd: unknown[];
+        };
+        SparklinesDto: {
+            coins: components["schemas"]["SparklineCoinDto"][];
+            /** Format: int32 */
+            days: number;
+            /** @default USD */
+            currency: string;
+        };
+        UpdateProfileRequest: {
+            displayName: string;
+            preferredCurrency: string;
+            language: string;
+            theme: string;
+            timeZone: string;
+        };
         UserDto: {
             /** Format: uuid */
             id: string;
             email: string;
             displayName: string;
+            emailConfirmed: boolean;
+        };
+        UserProfileDto: {
+            email: string;
+            emailConfirmed: boolean;
+            displayName: string;
+            preferredCurrency: string;
+            language: string;
+            theme: string;
+            timeZone: string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        VerifyEmailRequest: {
+            /** Format: uuid */
+            userId: string;
+            token: string;
         };
     };
     responses: never;
@@ -491,6 +794,225 @@ export interface operations {
             };
         };
     };
+    VerifyEmail: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ResendEmailVerification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResendVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthMessageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ForgotPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ForgotPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthMessageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    ResetPassword: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuthMessageResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetUserProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    UpdateUserProfile: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateProfileRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserProfileDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetCoins: {
         parameters: {
             query?: {
@@ -498,6 +1020,8 @@ export interface operations {
                 pageSize?: number;
                 sort?: string;
                 search?: string;
+                category?: string;
+                currency?: string;
             };
             header?: never;
             path?: never;
@@ -527,7 +1051,9 @@ export interface operations {
     };
     GetCoinBySlug: {
         parameters: {
-            query?: never;
+            query?: {
+                currency?: string;
+            };
             header?: never;
             path: {
                 slug: string;
@@ -544,6 +1070,35 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CoinDetailDto"];
                 };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RecordCoinView: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Accepted */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Not Found */
             404: {
@@ -601,7 +1156,9 @@ export interface operations {
     };
     GetGlobalStats: {
         parameters: {
-            query?: never;
+            query?: {
+                currency?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -615,6 +1172,163 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GlobalStatsDto"];
+                };
+            };
+        };
+    };
+    GetHighlights: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HighlightsDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetSparklines: {
+        parameters: {
+            query: {
+                slugs: string;
+                days?: number;
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SparklinesDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetFxRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FxSnapshot"];
+                };
+            };
+        };
+    };
+    GetCategories: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategorySummaryDto"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+        };
+    };
+    GetCategory: {
+        parameters: {
+            query?: {
+                currency?: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryDetailDto"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
         };

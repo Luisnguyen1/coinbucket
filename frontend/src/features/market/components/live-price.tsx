@@ -1,19 +1,23 @@
 import { useState } from 'react'
 
-import { formatUsd } from '@/lib/format'
+import { useFormat } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 type Flash = { direction: 'up' | 'down'; key: number }
 
-/** USD price that briefly flashes green/red whenever the value changes (e.g. live ticker). */
-export function LivePrice({ value, className }: { value: number; className?: string }) {
+/**
+ * Live USD price that briefly flashes green/red whenever the value changes (e.g. live ticker).
+ * Rendered in the active display currency and locale via `useFormat`.
+ */
+export function LivePrice({ valueUsd, className }: { valueUsd: number; className?: string }) {
+  const { price } = useFormat()
   // "Adjust state during render" pattern: compare with the previous value without effects.
-  const [previous, setPrevious] = useState(value)
+  const [previous, setPrevious] = useState(valueUsd)
   const [flash, setFlash] = useState<Flash | null>(null)
 
-  if (value !== previous) {
-    setPrevious(value)
-    setFlash({ direction: value > previous ? 'up' : 'down', key: (flash?.key ?? 0) + 1 })
+  if (valueUsd !== previous) {
+    setPrevious(valueUsd)
+    setFlash({ direction: valueUsd > previous ? 'up' : 'down', key: (flash?.key ?? 0) + 1 })
   }
 
   return (
@@ -26,7 +30,7 @@ export function LivePrice({ value, className }: { value: number; className?: str
         className,
       )}
     >
-      {formatUsd(value)}
+      {price(valueUsd)}
     </span>
   )
 }

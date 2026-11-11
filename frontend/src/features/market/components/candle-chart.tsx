@@ -12,10 +12,11 @@ import type { Candle } from '@/lib/api/types'
 import { useThemeStore, type Theme } from '@/lib/theme'
 
 // lightweight-charts needs concrete colors (it cannot read CSS variables / oklch).
-const UP = '#16c784'
-const DOWN = '#ea3943'
+// Hex mirrors of the --up/--down/muted-foreground tokens (Binance-anchored palette, DESIGN.md).
+const UP = '#0ECB81'
+const DOWN = '#F6465D'
 const PALETTE: Record<Theme, { text: string; grid: string }> = {
-  dark: { text: '#a1a1aa', grid: 'rgba(255,255,255,0.06)' },
+  dark: { text: '#848E9C', grid: 'rgba(255,255,255,0.06)' },
   light: { text: '#52525b', grid: 'rgba(0,0,0,0.06)' },
 }
 

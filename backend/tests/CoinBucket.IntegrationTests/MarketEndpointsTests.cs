@@ -76,7 +76,7 @@ public class MarketEndpointsTests(ApiFactory factory)
         var stats = await _client.GetFromJsonAsync<GlobalStats>("/api/market/global", Ct);
 
         stats!.ActiveCoins.ShouldBe(20);
-        stats.TotalMarketCapUsd.ShouldBeGreaterThan(0);
+        stats.TotalMarketCap.ShouldBeGreaterThan(0);
         stats.BtcDominancePct.ShouldNotBeNull();
     }
 
@@ -86,5 +86,5 @@ public class MarketEndpointsTests(ApiFactory factory)
 
     private sealed record CandleRow(long Time, decimal Open, decimal High, decimal Low, decimal Close);
 
-    private sealed record GlobalStats(decimal TotalMarketCapUsd, decimal? BtcDominancePct, int ActiveCoins);
+    private sealed record GlobalStats(decimal TotalMarketCap, decimal? BtcDominancePct, int ActiveCoins);
 }

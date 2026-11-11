@@ -1,11 +1,13 @@
-using CoinBucket.BuildingBlocks.Application;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
+using CoinBucket.Modules.Identity.Application;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Auth;
+using CoinBucket.Modules.Identity.Application.Email;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
+using CoinBucket.Modules.Identity.Infrastructure.Email;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
@@ -39,11 +41,22 @@ public static class IdentityModule
             .AddEntityFrameworkStores<IdentityModuleDbContext>()
             .AddDefaultTokenProviders();
 
+        // Email confirmation and password reset tokens are single-use and expire after 30 minutes (ACC-003/004).
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = TimeSpan.FromMinutes(30)
+        );
+
         services
             .AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        // Code defaults target local dev (Mailpit on localhost:1025); production overrides via config.
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+
+        // Application services inject the plain instance (the Application project avoids Options types).
+        services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<EmailOptions>>().Value);
 
         services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
         services
@@ -68,8 +81,9 @@ public static class IdentityModule
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<AuthSessionFactory>();
+        services.AddScoped<IEmailSender, MailKitEmailSender>();
 
-        services.AddModuleApplication(typeof(AuthSessionFactory).Assembly);
+        services.AddIdentityApplication();
         services.AddEndpoints(typeof(IdentityModule).Assembly);
 
         return services;

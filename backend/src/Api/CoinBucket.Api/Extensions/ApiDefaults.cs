@@ -3,6 +3,7 @@ using System.Threading.RateLimiting;
 using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
 
 namespace CoinBucket.Api.Extensions;
@@ -31,6 +32,11 @@ public static class ApiDefaults
             options.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
             options.AddSchemaTransformer<DecimalSchemaTransformer>();
         });
+
+        // One shared multiplexer for the whole process: the Redis OTel instrumentation, the Market module's
+        // distributed lock and anything else needing direct Redis access. The caches/backplane below keep
+        // their own pooled connections, which is fine — they are not observable through the multiplexer.
+        services.TryAddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redis));
 
         // L1 in-memory + L2 Redis cache shared by all instances.
         services.AddStackExchangeRedisCache(options =>
@@ -64,6 +70,7 @@ public static class ApiDefaults
         );
 
         var authPermitLimit = configuration.GetValue("RateLimiting:AuthPermitsPerMinute", 10);
+        var authMailPermitLimit = configuration.GetValue("RateLimiting:AuthMailPermitsPerMinute", 3);
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
@@ -75,6 +82,19 @@ public static class ApiDefaults
                         _ => new FixedWindowRateLimiterOptions
                         {
                             PermitLimit = authPermitLimit,
+                            Window = TimeSpan.FromMinutes(1),
+                        }
+                    )
+            );
+            // Mail-triggering endpoints are stricter: every request can fan out to an SMTP send.
+            options.AddPolicy(
+                RateLimitPolicies.AuthMail,
+                http =>
+                    RateLimitPartition.GetFixedWindowLimiter(
+                        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = authMailPermitLimit,
                             Window = TimeSpan.FromMinutes(1),
                         }
                     )

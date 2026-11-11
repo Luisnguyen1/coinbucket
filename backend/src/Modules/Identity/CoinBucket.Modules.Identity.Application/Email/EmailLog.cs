@@ -1,0 +1,21 @@
+using Microsoft.Extensions.Logging;
+
+namespace CoinBucket.Modules.Identity.Application.Email;
+
+/// <summary>Source-generated log events for email delivery (never log tokens, bodies or full PII).</summary>
+internal static partial class EmailLog
+{
+    [LoggerMessage(
+        EventId = 2101,
+        Level = LogLevel.Warning,
+        Message = "Failed to send email verification message for user {UserId}"
+    )]
+    public static partial void VerificationEmailFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2102,
+        Level = LogLevel.Warning,
+        Message = "Failed to send password reset message for user {UserId}"
+    )]
+    public static partial void PasswordResetEmailFailed(this ILogger logger, Guid userId, Exception exception);
+}

@@ -1,6 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -12,24 +15,36 @@ import { FormField } from './form-field'
 
 // Basic client-side checks only; the backend Identity password policy is the source of truth
 // and its validation errors are mapped back onto the fields.
-const schema = z
-  .object({
-    displayName: z.string().trim().min(2, 'At least 2 characters').max(50, 'At most 50 characters'),
-    email: z.email('Enter a valid email'),
-    password: z.string().min(8, 'At least 8 characters'),
-    confirmPassword: z.string(),
-  })
-  .refine((v) => v.password === v.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match',
-  })
+const makeSchema = (t: TFunction) =>
+  z
+    .object({
+      displayName: z
+        .string()
+        .trim()
+        .min(2, t('auth.errors.displayNameMin'))
+        .max(50, t('auth.errors.displayNameMax')),
+      email: z.email(t('auth.errors.emailInvalid')),
+      password: z.string().min(8, t('auth.errors.passwordMin')),
+      confirmPassword: z.string(),
+    })
+    .refine((v) => v.password === v.confirmPassword, {
+      path: ['confirmPassword'],
+      message: t('auth.errors.passwordsNoMatch'),
+    })
 
-type RegisterValues = z.infer<typeof schema>
+type RegisterValues = {
+  displayName: string
+  email: string
+  password: string
+  confirmPassword: string
+}
 
 export function RegisterForm() {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const registerUser = useRegister()
   const login = useLogin()
+  const schema = useMemo(() => makeSchema(t), [t])
   const {
     register,
     handleSubmit,
@@ -43,28 +58,33 @@ export function RegisterForm() {
       await login.mutateAsync({ email, password })
       await navigate({ to: '/' })
     } catch (error) {
-      applyServerErrors(error, setError, ['displayName', 'email', 'password'])
+      applyServerErrors(
+        error,
+        setError,
+        ['displayName', 'email', 'password'],
+        t('auth.errors.network'),
+      )
     }
   })
 
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-xl">Create account</CardTitle>
-        <CardDescription>Track markets and build your watchlist.</CardDescription>
+        <CardTitle className="text-xl">{t('auth.register.title')}</CardTitle>
+        <CardDescription>{t('auth.register.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <FormField
             id="displayName"
-            label="Display name"
+            label={t('auth.fields.displayName')}
             autoComplete="nickname"
             error={errors.displayName?.message}
             {...register('displayName')}
           />
           <FormField
             id="email"
-            label="Email"
+            label={t('auth.fields.email')}
             type="email"
             autoComplete="email"
             error={errors.email?.message}
@@ -72,7 +92,7 @@ export function RegisterForm() {
           />
           <FormField
             id="password"
-            label="Password"
+            label={t('auth.fields.password')}
             type="password"
             autoComplete="new-password"
             error={errors.password?.message}
@@ -80,7 +100,7 @@ export function RegisterForm() {
           />
           <FormField
             id="confirmPassword"
-            label="Confirm password"
+            label={t('auth.fields.confirmPassword')}
             type="password"
             autoComplete="new-password"
             error={errors.confirmPassword?.message}
@@ -92,12 +112,12 @@ export function RegisterForm() {
             </p>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Creating account…' : 'Create account'}
+            {isSubmitting ? t('auth.register.submitting') : t('auth.register.submit')}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
-            Already registered?{' '}
-            <Link to="/login" className="text-primary hover:underline">
-              Log in
+            {t('auth.register.hasAccount')}{' '}
+            <Link to="/login" className="text-link hover:underline">
+              {t('nav.login')}
             </Link>
           </p>
         </form>

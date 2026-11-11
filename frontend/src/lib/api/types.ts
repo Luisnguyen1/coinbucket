@@ -24,6 +24,11 @@ export type CoinDetail = Schemas['CoinDetailDto']
 export type PagedResult<T> = { items: T[]; page: number; pageSize: number; totalCount: number }
 export type Candle = Schemas['Candle']
 export type GlobalStats = Schemas['GlobalStatsDto']
+/**
+ * FX snapshot of GET /api/market/fx. `rates` is a decimal dictionary the generator cannot
+ * express (OpenAPI maps it to `Record<string, never>`); narrowed to units-of-currency per 1 USD.
+ */
+export type FxSnapshot = Omit<Schemas['FxSnapshot'], 'rates'> & { rates: Record<string, number> }
 export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']

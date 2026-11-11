@@ -1,0 +1,127 @@
+{
+  "common": {
+    "skipToContent": "Skip to content",
+    "backToMarkets": "Back to markets",
+    "pageNotFound": "Page not found",
+    "language": "Language",
+    "currency": "Display currency",
+    "liveFeed": "Real-time price feed",
+    "switchToLightTheme": "Switch to light theme",
+    "switchToDarkTheme": "Switch to dark theme"
+  },
+  "nav": {
+    "primary": "Primary navigation",
+    "markets": "Markets",
+    "watchlist": "Watchlist",
+    "login": "Log in",
+    "register": "Sign up",
+    "logout": "Log out",
+    "openMenu": "Open menu",
+    "closeMenu": "Close menu",
+    "status": {
+      "connecting": "Connecting",
+      "live": "Live",
+      "reconnecting": "Reconnecting",
+      "offline": "Offline"
+    }
+  },
+  "footer": {
+    "product": "Product",
+    "disclaimer": "Market data is for information only and is not financial advice.",
+    "copyright": "© {{year}} CoinBucket — All rights reserved."
+  },
+  "market": {
+    "title": "Cryptocurrency prices",
+    "subtitle": "Live prices by market cap, updated in real time.",
+    "search": {
+      "placeholder": "Search coins…",
+      "label": "Search coins"
+    },
+    "columns": {
+      "name": "Name",
+      "price": "Price",
+      "change24h": "24h %",
+      "marketCap": "Market cap",
+      "volume24h": "Volume (24h)"
+    },
+    "table": {
+      "watchColumn": "Watchlist",
+      "empty": "No coins found."
+    },
+    "loadError": "Could not load market data: {{message}}",
+    "stats": {
+      "marketCap": "Market cap",
+      "volume24h": "24h volume",
+      "btcDominance": "BTC dominance",
+      "coinsTracked": "Coins tracked"
+    },
+    "pagination": {
+      "showing": "Showing {{from}}–{{to}} of {{total}}",
+      "prev": "Prev",
+      "next": "Next"
+    },
+    "coin": {
+      "chartTitle": "Price chart",
+      "intervalLabel": "Candle interval",
+      "statsTitle": "Statistics",
+      "chartUnavailable": "Chart unavailable.",
+      "noHistory": "Not enough price history yet.",
+      "notFound": "Coin not found",
+      "error": "Something went wrong."
+    },
+    "coinStats": {
+      "marketCap": "Market cap",
+      "volume24h": "Volume (24h)",
+      "high24h": "24h high",
+      "low24h": "24h low",
+      "circulatingSupply": "Circulating supply",
+      "totalSupply": "Total supply",
+      "maxSupply": "Max supply",
+      "ath": "All-time high"
+    },
+    "watch": {
+      "add": "Add {{name}} to watchlist",
+      "remove": "Remove {{name}} from watchlist"
+    }
+  },
+  "watchlist": {
+    "title": "Watchlist",
+    "subtitle": "Coins you are tracking.",
+    "empty": "Your watchlist is empty. Star coins on the markets page to track them here.",
+    "browse": "Browse markets",
+    "loadError": "Could not load watchlist: {{message}}"
+  },
+  "auth": {
+    "unverified": "Unverified",
+    "login": {
+      "title": "Log in",
+      "description": "Welcome back to CoinBucket.",
+      "submit": "Log in",
+      "submitting": "Logging in…",
+      "noAccount": "No account?",
+      "createOne": "Create one"
+    },
+    "register": {
+      "title": "Create account",
+      "description": "Track markets and build your watchlist.",
+      "submit": "Create account",
+      "submitting": "Creating account…",
+      "hasAccount": "Already registered?"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Password",
+      "displayName": "Display name",
+      "confirmPassword": "Confirm password"
+    },
+    "errors": {
+      "emailInvalid": "Enter a valid email",
+      "passwordRequired": "Password is required",
+      "displayNameMin": "At least 2 characters",
+      "displayNameMax": "At most 50 characters",
+      "passwordMin": "At least 8 characters",
+      "passwordsNoMatch": "Passwords do not match",
+      "network": "Network error. Please try again."
+    }
+  }
+}

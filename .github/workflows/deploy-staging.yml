@@ -1,0 +1,138 @@
+# Deploy CoinBucket to the staging environment (FND-008).
+#
+# Status: the build/push jobs are real and can run today; the migrate/deploy jobs are documented
+# placeholders that must be pointed at the actual staging host before use.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   STAGING_HOST              hostname of the staging VM / app service
+#   STAGING_SSH_USER          ssh user (placeholder path assumes SSH)
+#   STAGING_SSH_KEY           private key for the ssh user (placeholder path)
+#   STAGING_DATABASE          Npgsql connection string for the staging TimescaleDB
+#   STAGING_REDIS             Redis connection string for staging
+#   STAGING_JWT_SIGNING_KEY   JWT signing key for staging
+#
+# The `migrate` and `deploy` jobs also use the GitHub Environment `staging` so they can be gated
+# with required reviewers / protected environments.
+#
+# Auto-deploy on push to main is intentionally NOT enabled until staging exists. To enable later,
+# uncomment the `push` trigger below (it will still be gated by the `staging` environment):
+
+name: Deploy staging
+
+on:
+  workflow_dispatch:
+  # push:
+  #   branches: [main]
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  REGISTRY: ghcr.io
+  API_IMAGE: ${{ github.repository }}/coinbucket-api
+  WEB_IMAGE: ${{ github.repository }}/coinbucket-web
+
+jobs:
+  images:
+    name: Build and push images
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      api_image: ${{ steps.meta_api.outputs.tags }}
+      web_image: ${{ steps.meta_web.outputs.tags }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: API image metadata (sha-pinned tag)
+        id: meta_api
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.API_IMAGE }}
+          tags: |
+            type=raw,value=staging-{{sha}}
+            type=raw,value=staging
+
+      - name: Build and push API image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          file: backend/src/Api/CoinBucket.Api/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta_api.outputs.tags }}
+          cache-from: type=gha,scope=api
+          cache-to: type=gha,scope=api,mode=max
+
+      - name: Web image metadata (sha-pinned tag)
+        id: meta_web
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.WEB_IMAGE }}
+          tags: |
+            type=raw,value=staging-{{sha}}
+            type=raw,value=staging
+
+      - name: Build and push web image
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          file: frontend/Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta_web.outputs.tags }}
+          cache-from: type=gha,scope=web
+          cache-to: type=gha,scope=web,mode=max
+
+  migrate:
+    name: Run database migrations (gated)
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: staging # gate: requires environment protection rules to be configured
+    steps:
+      - name: Run EF Core migrations on staging database
+        run: |
+          echo "PLACEHOLDER: apply migrations before the new app version rolls out."
+          echo "Recommended: run the API image published in this build once with migrations enabled, e.g."
+          echo "  ssh \$STAGING_SSH_USER@\$STAGING_SSH_HOST \\"
+          echo "    'docker run --rm ${{ needs.images.outputs.api_image }} \\"
+          echo "      -e ConnectionStrings__Database="\$STAGING_DATABASE" \\"
+          echo "      -e Database__MigrateOnStartup=true'"
+          echo "The API applies every module's migrations at startup when Database__MigrateOnStartup=true."
+          echo "Until the staging host exists, this step is a no-op (see header of this workflow)."
+
+  deploy:
+    name: Deploy app to staging (placeholder)
+    needs: [images, migrate]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - name: Deploy API and web containers
+        run: |
+          echo "PLACEHOLDER: deploy ${{ needs.images.outputs.api_image }} and ${{ needs.images.outputs.web_image }}."
+          echo "Example (SSH to a VM):"
+          echo "  ssh \$STAGING_SSH_USER@\$STAGING_SSH_HOST 'docker pull <image> && systemctl restart coinbucket-api'"
+          echo "Example (Azure Web App):"
+          echo "  az webapp config container set --name coinbucket-api-staging --resource-group <rg> \\"
+          echo "    --image ${{ needs.images.outputs.api_image }}"
+          echo "Required runtime env: ConnectionStrings__Database, ConnectionStrings__Redis, Jwt__SigningKey."
+          echo "Until the staging host exists, this step is a no-op (see header of this workflow)."
+
+      - name: Smoke test
+        run: |
+          echo "PLACEHOLDER: curl -fsS https://staging.example.com/health/ready"

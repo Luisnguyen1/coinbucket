@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -31,6 +32,7 @@ export const Route = createFileRoute('/coins/$slug')({
 })
 
 function CoinPage() {
+  const { t } = useTranslation()
   const { slug } = Route.useParams()
   const [interval, setCandleInterval] = useState<CandleInterval>('1h')
   const { isAuthenticated } = useAuth()
@@ -43,11 +45,11 @@ function CoinPage() {
     return (
       <div className="flex flex-col items-center gap-4 py-20 text-center">
         <h1 className="text-2xl font-semibold">
-          {notFound ? 'Coin not found' : 'Something went wrong'}
+          {notFound ? t('market.coin.notFound') : t('market.coin.error')}
         </h1>
         <p className="text-sm text-muted-foreground">{coin.error.message}</p>
         <Link to="/" className={buttonVariants({ variant: 'outline' })}>
-          Back to markets
+          {t('common.backToMarkets')}
         </Link>
       </div>
     )
@@ -70,7 +72,7 @@ function CoinPage() {
         to="/"
         className="inline-flex w-fit items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
       >
-        <ArrowLeft className="size-4" /> Markets
+        <ArrowLeft aria-hidden className="size-4" /> {t('nav.markets')}
       </Link>
 
       <div className="flex flex-wrap items-end justify-between gap-4">
@@ -84,7 +86,7 @@ function CoinPage() {
               {isAuthenticated && <WatchButton coin={data} watched={watchedSlugs.has(data.slug)} />}
             </div>
             <div className="flex items-baseline gap-3">
-              <LivePrice value={data.priceUsd} className="-ml-1 text-3xl font-semibold" />
+              <LivePrice valueUsd={data.price} className="-ml-1 text-3xl font-semibold" />
               <PriceChange value={data.change24hPct} />
             </div>
           </div>
@@ -94,8 +96,8 @@ function CoinPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader className="flex-row items-center justify-between">
-            <CardTitle>Price chart</CardTitle>
-            <div className="flex gap-1" role="group" aria-label="Candle interval">
+            <CardTitle>{t('market.coin.chartTitle')}</CardTitle>
+            <div className="flex gap-1" role="group" aria-label={t('market.coin.intervalLabel')}>
               {INTERVALS.map((i) => (
                 <Button
                   key={i}
@@ -111,10 +113,12 @@ function CoinPage() {
           </CardHeader>
           <CardContent className={cn(candles.isFetching && 'opacity-70 transition-opacity')}>
             {candles.isError ? (
-              <p className="py-20 text-center text-sm text-muted-foreground">Chart unavailable.</p>
+              <p className="py-20 text-center text-sm text-muted-foreground">
+                {t('market.coin.chartUnavailable')}
+              </p>
             ) : candles.data && candles.data.length === 0 ? (
               <p className="py-20 text-center text-sm text-muted-foreground">
-                Not enough price history yet.
+                {t('market.coin.noHistory')}
               </p>
             ) : candles.data ? (
               <CandleChart candles={candles.data} />
@@ -126,7 +130,7 @@ function CoinPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Statistics</CardTitle>
+            <CardTitle>{t('market.coin.statsTitle')}</CardTitle>
           </CardHeader>
           <CardContent>
             <CoinStats coin={data} />

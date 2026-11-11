@@ -1,66 +1,141 @@
-const EMPTY = '—'
+import { useMemo } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import {
+  convertFromUsd,
+  currentFxRates,
+  useCurrencyStore,
+  useDisplayCurrency,
+  type DisplayCurrency,
+} from './currency'
+import { localeOf } from './i18n'
+
+export const EMPTY = '—'
 
 type Nullable<T> = T | null | undefined
-
-const usdCompact = new Intl.NumberFormat('en-US', {
-  style: 'currency',
-  currency: 'USD',
-  notation: 'compact',
-  minimumFractionDigits: 0,
-  maximumFractionDigits: 2,
-})
-
-const numberCompact = new Intl.NumberFormat('en-US', {
-  notation: 'compact',
-  maximumFractionDigits: 2,
-})
+type Locale = 'vi-VN' | 'en-US'
 
 /**
- * Formats a USD price with precision that adapts to magnitude:
- * $67,123.45 · $1.0002 · $0.00001234
+ * Formatting engine. Pure functions take explicit currency/locale; components use
+ * `useFormat()` so every price, market cap and volume re-renders when the active
+ * language or display currency changes. All monetary inputs are USD amounts.
  */
-export function formatUsd(value: Nullable<number>): string {
+
+/** Formats an amount (already in `currency`) with precision adapted to magnitude. */
+export function formatPrice(
+  value: Nullable<number>,
+  currency: DisplayCurrency = 'USD',
+  locale: Locale = 'en-US',
+): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
   const abs = Math.abs(value)
-  const options: Intl.NumberFormatOptions =
-    abs >= 1
-      ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-      : abs === 0
-        ? { minimumFractionDigits: 2, maximumFractionDigits: 2 }
-        : { minimumSignificantDigits: 2, maximumSignificantDigits: 4 }
-  return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', ...options }).format(
+  const options: Intl.NumberFormatOptions = { style: 'currency', currency }
+  if (currency === 'VND') {
+    // Vietnamese đồng has no practical sub-unit: dot thousands, zero decimals ("1.500.000 ₫").
+    options.maximumFractionDigits = 0
+  } else if (abs >= 1 || abs === 0) {
+    options.minimumFractionDigits = 2
+    options.maximumFractionDigits = 2
+  } else {
+    options.minimumSignificantDigits = 2
+    options.maximumSignificantDigits = 4
+  }
+  return new Intl.NumberFormat(locale, options).format(value)
+}
+
+/** Abbreviates a monetary amount: $1.23T · €456.7M · 1,32 NT ₫ (vi-VN CLDR). */
+export function formatCompactCurrency(
+  value: Nullable<number>,
+  currency: DisplayCurrency = 'USD',
+  locale: Locale = 'en-US',
+): string {
+  if (value == null || !Number.isFinite(value)) return EMPTY
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency,
+    notation: 'compact',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(value)
+}
+
+/** Abbreviates counts and supplies: 19.7M / 19,7 Tr — never currency-aware. */
+export function formatCompactNumber(value: Nullable<number>, locale: Locale = 'en-US'): string {
+  if (value == null || !Number.isFinite(value)) return EMPTY
+  return new Intl.NumberFormat(locale, { notation: 'compact', maximumFractionDigits: 2 }).format(
     value,
   )
 }
 
-/** $1.23T, $456.7B, $12.3M */
-export function formatCompactUsd(value: Nullable<number>): string {
-  if (value == null || !Number.isFinite(value)) return EMPTY
-  return usdCompact.format(value)
-}
-
-/** 19.7M, 21M — for supplies and counts. */
-export function formatCompactNumber(value: Nullable<number>): string {
-  if (value == null || !Number.isFinite(value)) return EMPTY
-  return numberCompact.format(value)
-}
-
-/** Signed percentage: +2.35%, -0.40%, 0.00% */
+/**
+ * Signed percentage: +2.35%, -0.40%, 0.00%.
+ * Dot decimals in both languages — the deliberate house convention (see DESIGN.md).
+ */
 export function formatPercent(value: Nullable<number>, fractionDigits = 2): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
   const sign = value > 0 ? '+' : ''
   return `${sign}${value.toFixed(fractionDigits)}%`
 }
 
-export function formatDate(value: Nullable<string>): string {
+export function formatDate(value: Nullable<string>, locale: Locale = 'en-US'): string {
   if (!value) return EMPTY
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return EMPTY
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })
+  return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+}
+
+/** Locale-aware exact integer with grouping: 2,468 / 2.468. */
+export function formatNumber(value: Nullable<number>, locale: Locale = 'en-US'): string {
+  if (value == null || !Number.isFinite(value)) return EMPTY
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
 }
 
 /** Direction of a change, used for coloring. */
 export function trendOf(value: Nullable<number>): 'up' | 'down' | 'flat' {
   if (value == null || value === 0 || !Number.isFinite(value)) return 'flat'
   return value > 0 ? 'up' : 'down'
+}
+
+/** Locale-bound, currency-bound formatters for components. Inputs are USD amounts. */
+export type Formatters = {
+  /** Exact price: $67,123.45 · 1.765.346.735 ₫ */
+  price: (valueUsd: Nullable<number>) => string
+  /** Abbreviated money: $1.32T · 34,72 NT ₫ */
+  compactCurrency: (valueUsd: Nullable<number>) => string
+  /** Abbreviated counts/supplies: 19.7M */
+  compactNumber: (value: Nullable<number>) => string
+  /** Exact grouped integer: 2,468 */
+  number: (value: Nullable<number>) => string
+  /** Signed percent: +2.35% */
+  percent: (value: Nullable<number>, fractionDigits?: number) => string
+  /** Locale date: Nov 5, 2026 / 5 thg 11, 2026 */
+  date: (value: Nullable<string>) => string
+}
+
+export function useFormat(): Formatters {
+  const currency = useDisplayCurrency()
+  // Live FX rates replace the bundled snapshot via setFxRates, which bumps fxVersion to
+  // re-render this hook; the fresh `rates` object then invalidates the memo below.
+  useCurrencyStore((s) => s.fxVersion)
+  const rates = currentFxRates()
+  const { i18n } = useTranslation()
+  const locale = localeOf(i18n.language)
+
+  return useMemo(() => {
+    const money = (valueUsd: number) => convertFromUsd(valueUsd, currency, rates)
+    return {
+      price: (valueUsd) =>
+        valueUsd == null || !Number.isFinite(valueUsd)
+          ? EMPTY
+          : formatPrice(money(valueUsd), currency, locale),
+      compactCurrency: (valueUsd) =>
+        valueUsd == null || !Number.isFinite(valueUsd)
+          ? EMPTY
+          : formatCompactCurrency(money(valueUsd), currency, locale),
+      compactNumber: (value) => formatCompactNumber(value, locale),
+      number: (value) => formatNumber(value, locale),
+      percent: (value, fractionDigits) => formatPercent(value, fractionDigits),
+      date: (value) => formatDate(value, locale),
+    }
+  }, [currency, locale, rates])
 }

@@ -9,10 +9,10 @@ export function mergeTicker<T extends CoinSummary>(coin: T, ticker: Ticker | und
   if (!ticker) return coin
   return {
     ...coin,
-    priceUsd: ticker.priceUsd,
+    price: ticker.priceUsd,
     change24hPct: ticker.change24hPct,
-    volume24hUsd: ticker.volume24hUsd,
-    marketCapUsd: ticker.marketCapUsd,
+    volume24h: ticker.volume24hUsd,
+    marketCap: ticker.marketCapUsd,
     lastUpdatedAt: ticker.timestamp,
   }
 }

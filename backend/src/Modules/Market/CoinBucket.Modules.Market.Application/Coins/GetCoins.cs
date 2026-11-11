@@ -9,8 +9,14 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace CoinBucket.Modules.Market.Application.Coins;
 
-public sealed record GetCoinsQuery(int Page = 1, int PageSize = 50, string? Sort = null, string? Search = null)
-    : IQuery<PagedResult<CoinSummaryDto>>;
+public sealed record GetCoinsQuery(
+    int Page = 1,
+    int PageSize = 50,
+    string? Sort = null,
+    string? Search = null,
+    string? Category = null,
+    string Currency = "USD"
+) : IQuery<PagedResult<CoinSummaryDto>>;
 
 public static class CoinSort
 {
@@ -41,13 +47,14 @@ internal sealed class GetCoinsValidator : AbstractValidator<GetCoinsQuery>
         RuleFor(q => q.Page).GreaterThanOrEqualTo(1);
         RuleFor(q => q.PageSize).InclusiveBetween(1, 250);
         RuleFor(q => q.Search).MaximumLength(64);
+        RuleFor(q => q.Category).MaximumLength(64);
         RuleFor(q => q.Sort)
             .Must(s => s is null || CoinSort.All.Contains(s))
             .WithMessage($"Sort must be one of: {string.Join(", ", CoinSort.All)}.");
     }
 }
 
-internal sealed class GetCoinsHandler(IMarketDbContext db, HybridCache cache)
+internal sealed class GetCoinsHandler(IMarketDbContext db, HybridCache cache, IFxService fx)
     : IQueryHandler<GetCoinsQuery, PagedResult<CoinSummaryDto>>
 {
     private static readonly HybridCacheEntryOptions CacheOptions = new() { Expiration = TimeSpan.FromMinutes(5) };
@@ -60,15 +67,33 @@ internal sealed class GetCoinsHandler(IMarketDbContext db, HybridCache cache)
     {
         var sort = query.Sort?.ToLowerInvariant() ?? CoinSort.Rank;
         var search = query.Search?.Trim().ToLowerInvariant();
-        var key = $"market:coins:{query.Page}:{query.PageSize}:{sort}:{search}";
+        var category = query.Category?.Trim().ToLowerInvariant();
+        // Only USD responses are cached; other currencies convert the cached USD payload (no cache fan-out).
+        var key = $"market:coins:{query.Page}:{query.PageSize}:{sort}:{search}:{category}";
 
-        return await cache.GetOrCreateAsync(
+        var page = await cache.GetOrCreateAsync(
             key,
-            ct => LoadAsync(query.Page, query.PageSize, sort, search, ct),
+            ct => LoadAsync(query.Page, query.PageSize, sort, search, category, ct),
             CacheOptions,
             CacheTags,
             cancellationToken
         );
+        if (page is null)
+        {
+            return Result.Success(new PagedResult<CoinSummaryDto>([], query.Page, query.PageSize, 0));
+        }
+
+        var rate = await fx.GetRateAsync(query.Currency, cancellationToken);
+        if (rate.IsFailure)
+        {
+            return rate.Error;
+        }
+
+        var items =
+            rate.Value == 1
+                ? page.Items
+                : page.Items.Select(c => c.ConvertTo(rate.Value, query.Currency.ToUpperInvariant())).ToList();
+        return new PagedResult<CoinSummaryDto>(items, page.Page, page.PageSize, page.TotalCount);
     }
 
     private async ValueTask<PagedResult<CoinSummaryDto>> LoadAsync(
@@ -76,6 +101,7 @@ internal sealed class GetCoinsHandler(IMarketDbContext db, HybridCache cache)
         int pageSize,
         string sort,
         string? search,
+        string? category,
         CancellationToken cancellationToken
     )
     {
@@ -84,6 +110,16 @@ internal sealed class GetCoinsHandler(IMarketDbContext db, HybridCache cache)
         if (!string.IsNullOrEmpty(search))
         {
             coins = coins.Where(c => c.Name.ToLower().Contains(search) || c.Symbol.ToLower().Contains(search));
+        }
+
+        if (!string.IsNullOrEmpty(category))
+        {
+            coins = coins.Where(c =>
+                db.CoinCategoryLinks.Any(l =>
+                    l.CoinId == c.Id
+                    && db.CoinCategories.Any(cat => cat.Id == l.CategoryId && cat.ExternalId == category)
+                )
+            );
         }
 
         var total = await coins.CountAsync(cancellationToken);

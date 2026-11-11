@@ -15,6 +15,14 @@ public sealed class MarketDbContext(DbContextOptions<MarketDbContext> options) :
 
     public DbSet<WatchlistItem> WatchlistItems => Set<WatchlistItem>();
 
+    public DbSet<CoinCategory> CoinCategories => Set<CoinCategory>();
+
+    public DbSet<CoinCategoryLink> CoinCategoryLinks => Set<CoinCategoryLink>();
+
+    public DbSet<CoinViewCount> CoinViewCounts => Set<CoinViewCount>();
+
+    public DbSet<FxRate> FxRates => Set<FxRate>();
+
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         // Crypto amounts need many decimal places; see docs/adr/0005-money-and-ledger.md.
         configurationBuilder.Properties<decimal>().HavePrecision(38, 18);
@@ -51,6 +59,40 @@ public sealed class MarketDbContext(DbContextOptions<MarketDbContext> options) :
             item.ToTable("watchlist_items");
             item.HasKey(w => new { w.UserId, w.CoinId });
             item.HasOne<Coin>().WithMany().HasForeignKey(w => w.CoinId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        modelBuilder.Entity<CoinCategory>(category =>
+        {
+            category.ToTable("coin_categories");
+            category.HasKey(c => c.Id);
+            category.Property(c => c.ExternalId).HasMaxLength(128).IsRequired();
+            category.Property(c => c.Name).HasMaxLength(128).IsRequired();
+            category.HasIndex(c => c.ExternalId).IsUnique();
+        });
+
+        modelBuilder.Entity<CoinCategoryLink>(link =>
+        {
+            link.ToTable("coin_category_links");
+            link.HasKey(l => new { l.CoinId, l.CategoryId });
+            link.HasOne<Coin>().WithMany().HasForeignKey(l => l.CoinId).OnDelete(DeleteBehavior.Cascade);
+            link.HasOne<CoinCategory>().WithMany().HasForeignKey(l => l.CategoryId).OnDelete(DeleteBehavior.Cascade);
+            link.HasIndex(l => l.CategoryId);
+        });
+
+        // Hourly page-view counters powering the trending highlight (LST-003).
+        modelBuilder.Entity<CoinViewCount>(view =>
+        {
+            view.ToTable("coin_view_counts");
+            view.HasKey(v => new { v.CoinId, v.Hour });
+            view.HasOne<Coin>().WithMany().HasForeignKey(v => v.CoinId).OnDelete(DeleteBehavior.Cascade);
+            view.HasIndex(v => v.Hour);
+        });
+
+        modelBuilder.Entity<FxRate>(rate =>
+        {
+            rate.ToTable("fx_rates");
+            rate.HasKey(r => r.Currency);
+            rate.Property(r => r.Currency).HasMaxLength(3).IsRequired();
         });
     }
 }

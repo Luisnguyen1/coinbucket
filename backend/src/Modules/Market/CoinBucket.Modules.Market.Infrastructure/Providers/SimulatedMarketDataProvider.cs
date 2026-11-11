@@ -40,6 +40,42 @@ internal sealed class SimulatedMarketDataProvider(TimeProvider timeProvider) : I
         s => (s.StartPrice, s.StartPrice)
     );
 
+    // Deterministic mock catalog (LST-004): fixed categories, each seed coin mapped explicitly so the
+    // assignment never changes between runs/tests.
+    private static readonly (string Id, string Name)[] Categories =
+    [
+        ("layer-1", "Layer 1"),
+        ("layer-2", "Layer 2"),
+        ("stablecoins", "Stablecoins"),
+        ("meme", "Meme"),
+        ("defi", "DeFi"),
+        ("ai", "Artificial Intelligence"),
+    ];
+
+    private static readonly Dictionary<string, string[]> CoinCategories = new()
+    {
+        ["bitcoin"] = ["layer-1"],
+        ["ethereum"] = ["layer-1", "defi", "layer-2"],
+        ["tether"] = ["stablecoins"],
+        ["binancecoin"] = ["layer-1"],
+        ["solana"] = ["layer-1"],
+        ["usd-coin"] = ["stablecoins"],
+        ["ripple"] = ["layer-1"],
+        ["dogecoin"] = ["meme"],
+        ["tron"] = ["layer-1"],
+        ["toncoin"] = ["layer-1"],
+        ["cardano"] = ["layer-1"],
+        ["avalanche-2"] = ["layer-1"],
+        ["shiba-inu"] = ["meme"],
+        ["chainlink"] = ["defi", "ai"],
+        ["polkadot"] = ["layer-1", "layer-2"],
+        ["bitcoin-cash"] = ["layer-1"],
+        ["near"] = ["layer-1", "ai"],
+        ["litecoin"] = ["layer-1"],
+        ["uniswap"] = ["defi"],
+        ["stellar"] = ["layer-1"],
+    };
+
     public TimeSpan HistoryRequestDelay => TimeSpan.Zero;
 
     public Task<IReadOnlyList<ProviderCoinQuote>> GetTopCoinsAsync(int count, CancellationToken cancellationToken)
@@ -104,13 +140,14 @@ internal sealed class SimulatedMarketDataProvider(TimeProvider timeProvider) : I
                 return Task.FromResult<IReadOnlyList<PricePoint>>([]);
             }
 
-            // Walk backwards from the current price in 15-minute steps.
-            var step = TimeSpan.FromMinutes(15);
+            // Walk backwards from the current price in hourly steps: plausible 1h-granularity history that
+            // matches what backfill (>= 30 days of hourly prices) needs without blowing up the tick table.
+            var step = TimeSpan.FromHours(1);
             var time = timeProvider.GetUtcNow() - step;
             var price = state.Price;
             var points = new List<PricePoint>();
 
-            for (var i = 0; i < days * 24 * 4; i++, time -= step)
+            for (var i = 0; i < days * 24; i++, time -= step)
             {
                 price = Step(price, seed.Volatility);
                 points.Add(new PricePoint(time, price));
@@ -119,6 +156,18 @@ internal sealed class SimulatedMarketDataProvider(TimeProvider timeProvider) : I
             points.Reverse();
             return Task.FromResult<IReadOnlyList<PricePoint>>(points);
         }
+    }
+
+    public Task<IReadOnlyList<ProviderCategory>> GetCategoriesAsync(CancellationToken cancellationToken)
+    {
+        IReadOnlyList<ProviderCategory> categories = [.. Categories.Select(c => new ProviderCategory(c.Id, c.Name))];
+        return Task.FromResult(categories);
+    }
+
+    public Task<IReadOnlyList<string>> GetCoinCategoryIdsAsync(string externalId, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<string> ids = CoinCategories.GetValueOrDefault(externalId.ToLowerInvariant(), ["layer-1"]);
+        return Task.FromResult(ids);
     }
 
     private decimal Step(decimal price, double volatility)

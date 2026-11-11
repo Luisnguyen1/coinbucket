@@ -21,6 +21,7 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
         {
             user.ToTable("users");
             user.Property(u => u.DisplayName).HasMaxLength(64).IsRequired();
+            user.Property(u => u.TimeZone).HasMaxLength(64).IsRequired();
         });
         builder.Entity<IdentityRole<Guid>>().ToTable("roles");
         builder.Entity<IdentityUserRole<Guid>>().ToTable("user_roles");

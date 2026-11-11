@@ -69,12 +69,15 @@ public sealed partial class MarketDataSyncService(
     }
 
     /// <summary>
-    /// Fills price history for top coins that have less than a day of ticks, so charts are useful right away.
-    /// Only inserts points older than the coin's earliest existing tick.
+    /// Backfills price history for coins that have no tick older than <paramref name="days"/> days, so charts
+    /// are useful right away. Resumable: only points older than the coin's earliest existing tick are inserted,
+    /// so an interrupted pass continues where it stopped on the next run. Rate-limit aware: pauses
+    /// <see cref="IMarketDataProvider.HistoryRequestDelay"/> between provider requests. A failing coin is
+    /// logged and skipped; it is retried on the next pass.
     /// </summary>
-    public async Task BackfillHistoryAsync(int maxCoins, int days, CancellationToken cancellationToken)
+    public async Task<int> BackfillHistoryAsync(int maxCoins, int days, CancellationToken cancellationToken)
     {
-        var cutoff = timeProvider.GetUtcNow().AddDays(-1);
+        var cutoff = timeProvider.GetUtcNow().AddDays(-days);
         var candidates = await db
             .Coins.AsNoTracking()
             .OrderBy(c => c.Rank == null)
@@ -84,28 +87,54 @@ public sealed partial class MarketDataSyncService(
             .Select(c => new { c.Id, c.ExternalId })
             .ToListAsync(cancellationToken);
 
+        var inserted = 0;
         foreach (var coin in candidates)
         {
-            var points = await provider.GetPriceHistoryAsync(coin.ExternalId, days, cancellationToken);
-            var earliest = await db
-                .PriceTicks.Where(t => t.CoinId == coin.Id)
-                .MinAsync(t => (DateTimeOffset?)t.Time, cancellationToken);
-
-            var ticks = points
-                .Where(p => earliest is null || p.Time < earliest)
-                .DistinctBy(p => p.Time)
-                .Select(p => new PriceTick(coin.Id, p.Time, p.PriceUsd, null))
-                .ToList();
-
-            if (ticks.Count > 0)
+            try
             {
-                db.PriceTicks.AddRange(ticks);
-                await db.SaveChangesAsync(cancellationToken);
-                LogBackfilled(logger, ticks.Count, coin.ExternalId);
+                inserted += await BackfillCoinAsync(coin.Id, coin.ExternalId, days, cancellationToken);
+            }
+            catch (OperationCanceledException)
+            {
+                throw;
+            }
+            catch (Exception ex)
+            {
+                LogBackfillFailed(logger, ex, coin.ExternalId);
             }
 
             await Task.Delay(provider.HistoryRequestDelay, timeProvider, cancellationToken);
         }
+
+        return inserted;
+    }
+
+    private async Task<int> BackfillCoinAsync(
+        Guid coinId,
+        string externalId,
+        int days,
+        CancellationToken cancellationToken
+    )
+    {
+        var points = await provider.GetPriceHistoryAsync(externalId, days, cancellationToken);
+        var earliest = await db
+            .PriceTicks.Where(t => t.CoinId == coinId)
+            .MinAsync(t => (DateTimeOffset?)t.Time, cancellationToken);
+
+        var ticks = points
+            .Where(p => earliest is null || p.Time < earliest)
+            .DistinctBy(p => p.Time)
+            .Select(p => new PriceTick(coinId, p.Time, p.PriceUsd, null))
+            .ToList();
+
+        if (ticks.Count > 0)
+        {
+            db.PriceTicks.AddRange(ticks);
+            await db.SaveChangesAsync(cancellationToken);
+            LogBackfilled(logger, ticks.Count, externalId);
+        }
+
+        return ticks.Count;
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Synced {Count} coins from the market data provider")]
@@ -113,4 +142,7 @@ public sealed partial class MarketDataSyncService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Backfilled {Count} price ticks for {Coin}")]
     private static partial void LogBackfilled(ILogger logger, int count, string coin);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Backfill failed for {Coin}; will retry on the next pass")]
+    private static partial void LogBackfillFailed(ILogger logger, Exception exception, string coin);
 }

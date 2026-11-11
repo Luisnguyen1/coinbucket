@@ -26,4 +26,15 @@ public static class IdentityErrors
     );
 
     public static readonly Error UserNotFound = Error.NotFound("Identity.UserNotFound", "The user was not found.");
+
+    /// <summary>Expired, already-used or malformed verification / reset token. Deliberately generic.</summary>
+    public static readonly Error InvalidToken = Error.Failure(
+        "Identity.InvalidToken",
+        "The link is invalid or has expired. Please request a new one."
+    );
+
+    public static readonly Error ProfileUpdateFailed = Error.Failure(
+        "Identity.ProfileUpdateFailed",
+        "The profile could not be updated. Please retry."
+    );
 }

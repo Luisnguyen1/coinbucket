@@ -1,7 +1,9 @@
-import { queryOptions } from '@tanstack/react-query'
+import { useEffect } from 'react'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/lib/api/client'
-import type { CandleInterval, CoinSort } from '@/lib/api/types'
+import { setFxRates } from '@/lib/currency'
+import type { CandleInterval, CoinSort, FxSnapshot } from '@/lib/api/types'
 
 export type CoinListParams = {
   page: number
@@ -19,6 +21,7 @@ export const marketKeys = {
   candles: (slug: string, interval: CandleInterval) =>
     [...marketKeys.all, 'candles', slug, interval] as const,
   global: () => [...marketKeys.all, 'global'] as const,
+  fx: () => [...marketKeys.all, 'fx'] as const,
   watchlist: () => [...marketKeys.all, 'watchlist'] as const,
 }
 
@@ -55,11 +58,35 @@ export const marketQueries = {
       queryFn: () => unwrap(api.GET('/api/market/global')),
       refetchInterval: 60_000,
     }),
+  fx: () =>
+    queryOptions({
+      queryKey: marketKeys.fx(),
+      // The generator cannot type the decimal rates dictionary; FxSnapshot narrows it.
+      queryFn: (): Promise<FxSnapshot> => unwrap(api.GET('/api/market/fx')),
+      staleTime: 10 * 60_000,
+      refetchInterval: 15 * 60_000,
+    }),
   watchlist: () =>
     queryOptions({
       queryKey: marketKeys.watchlist(),
       queryFn: () => unwrap(api.GET('/api/market/watchlist')),
     }),
+}
+
+/**
+ * Live FX rates for the display-currency layer. Mounts once (root layout) and hydrates
+ * `setFxRates` whenever a snapshot arrives; on failure nothing happens and the bundled
+ * snapshot in `@/lib/currency` keeps converting.
+ */
+export function useFxRates() {
+  const query = useQuery(marketQueries.fx())
+
+  useEffect(() => {
+    const snapshot = query.data
+    if (snapshot) setFxRates(snapshot.rates, snapshot.updatedAt)
+  }, [query.data])
+
+  return query
 }
 
 export const watchlistApi = {

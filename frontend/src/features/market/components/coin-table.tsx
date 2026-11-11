@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
 import {
@@ -11,7 +12,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { CoinSort, CoinSummary } from '@/lib/api/types'
-import { formatCompactUsd } from '@/lib/format'
+import { useFormat } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { CoinIcon } from './coin-icon'
@@ -59,6 +60,8 @@ type CoinTableProps = {
 }
 
 export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }: CoinTableProps) {
+  const { t } = useTranslation()
+  const { compactCurrency } = useFormat()
   const showWatch = watchedSlugs !== undefined
 
   const header = (column: SortableColumn, label: string, className?: string) => {
@@ -89,13 +92,21 @@ export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }
     <Table>
       <TableHeader>
         <TableRow className="hover:bg-transparent">
-          {showWatch && <TableHead className="w-10" aria-label="Watchlist" />}
+          {showWatch && <TableHead className="w-10" aria-label={t('market.table.watchColumn')} />}
           {header('rank', '#', 'w-12')}
-          <TableHead>Name</TableHead>
-          {header('price', 'Price', 'text-right [&>button]:ml-auto')}
-          {header('change', '24h %', 'text-right [&>button]:ml-auto')}
-          {header('marketCap', 'Market cap', 'hidden text-right md:table-cell [&>button]:ml-auto')}
-          {header('volume', 'Volume (24h)', 'hidden text-right lg:table-cell [&>button]:ml-auto')}
+          <TableHead>{t('market.columns.name')}</TableHead>
+          {header('price', t('market.columns.price'), 'text-right [&>button]:ml-auto')}
+          {header('change', t('market.columns.change24h'), 'text-right [&>button]:ml-auto')}
+          {header(
+            'marketCap',
+            t('market.columns.marketCap'),
+            'hidden text-right md:table-cell [&>button]:ml-auto',
+          )}
+          {header(
+            'volume',
+            t('market.columns.volume24h'),
+            'hidden text-right lg:table-cell [&>button]:ml-auto',
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -121,7 +132,7 @@ export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }
                   <Link
                     to="/coins/$slug"
                     params={{ slug: coin.slug }}
-                    className="flex items-center gap-2 font-medium group-hover:text-primary"
+                    className="flex items-center gap-2 font-medium group-hover:text-link"
                   >
                     <CoinIcon src={coin.imageUrl} symbol={coin.symbol} />
                     <span>{coin.name}</span>
@@ -129,16 +140,16 @@ export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }
                   </Link>
                 </TableCell>
                 <TableCell className="text-right">
-                  <LivePrice value={coin.priceUsd} />
+                  <LivePrice valueUsd={coin.price} />
                 </TableCell>
                 <TableCell className="text-right">
                   <PriceChange value={coin.change24hPct} />
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums md:table-cell">
-                  {formatCompactUsd(coin.marketCapUsd)}
+                  {compactCurrency(coin.marketCap)}
                 </TableCell>
                 <TableCell className="hidden text-right tabular-nums lg:table-cell">
-                  {formatCompactUsd(coin.volume24hUsd)}
+                  {compactCurrency(coin.volume24h)}
                 </TableCell>
               </TableRow>
             ))}
@@ -148,7 +159,7 @@ export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }
               colSpan={showWatch ? 7 : 6}
               className="py-10 text-center text-muted-foreground"
             >
-              No coins found.
+              {t('market.table.empty')}
             </TableCell>
           </TableRow>
         )}

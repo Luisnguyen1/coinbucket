@@ -1,6 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
+import type { TFunction } from 'i18next'
+import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -10,16 +13,20 @@ import { applyServerErrors } from '@/lib/forms'
 import { useLogin } from '../hooks/use-auth'
 import { FormField } from './form-field'
 
-const schema = z.object({
-  email: z.email('Enter a valid email'),
-  password: z.string().min(1, 'Password is required'),
-})
+// Validation messages are strings from the active language; the schema is rebuilt on switch.
+const makeSchema = (t: TFunction) =>
+  z.object({
+    email: z.email(t('auth.errors.emailInvalid')),
+    password: z.string().min(1, t('auth.errors.passwordRequired')),
+  })
 
-type LoginValues = z.infer<typeof schema>
+type LoginValues = { email: string; password: string }
 
 export function LoginForm({ redirectTo }: { redirectTo?: string }) {
+  const { t } = useTranslation()
   const navigate = useNavigate()
   const login = useLogin()
+  const schema = useMemo(() => makeSchema(t), [t])
   const {
     register,
     handleSubmit,
@@ -32,21 +39,21 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       await login.mutateAsync(values)
       await navigate({ to: redirectTo ?? '/' })
     } catch (error) {
-      applyServerErrors(error, setError, ['email', 'password'])
+      applyServerErrors(error, setError, ['email', 'password'], t('auth.errors.network'))
     }
   })
 
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
-        <CardTitle className="text-xl">Log in</CardTitle>
-        <CardDescription>Welcome back to CoinBucket.</CardDescription>
+        <CardTitle className="text-xl">{t('auth.login.title')}</CardTitle>
+        <CardDescription>{t('auth.login.description')}</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>
           <FormField
             id="email"
-            label="Email"
+            label={t('auth.fields.email')}
             type="email"
             autoComplete="email"
             error={errors.email?.message}
@@ -54,7 +61,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           />
           <FormField
             id="password"
-            label="Password"
+            label={t('auth.fields.password')}
             type="password"
             autoComplete="current-password"
             error={errors.password?.message}
@@ -66,12 +73,12 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
             </p>
           )}
           <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? 'Logging in…' : 'Log in'}
+            {isSubmitting ? t('auth.login.submitting') : t('auth.login.submit')}
           </Button>
           <p className="text-center text-sm text-muted-foreground">
-            No account?{' '}
-            <Link to="/register" className="text-primary hover:underline">
-              Create one
+            {t('auth.login.noAccount')}{' '}
+            <Link to="/register" className="text-link hover:underline">
+              {t('auth.login.createOne')}
             </Link>
           </p>
         </form>

@@ -67,9 +67,22 @@ src/
   batches into the query cache via `applyTickers` — components just read queries.
 - **Forms:** zod schema + react-hook-form; map API validation errors with `applyServerErrors`.
 - **Styling:** Tailwind utilities + design tokens in `src/index.css` (`text-up`/`text-down` for
-  price moves). Dark theme is the default.
+  price moves; `text-link` when the brand amber renders as text). Dark theme is the default.
+  The full system (palette anchors, elevation, density) is documented in the repo-root `DESIGN.md`.
+- **i18n:** every user-facing string goes through `react-i18next`. Dictionaries live in
+  `src/lib/i18n/{vi,en}.json` — Vietnamese is default and the key-shape source of truth; keys are
+  feature-prefixed (`common.*`, `nav.*`, `footer.*`, `market.*`, `watchlist.*`, `auth.*`) and typed
+  (typos fail typecheck; a parity test enforces identical key sets). Language persists at
+  `cb:lang`. In components: `const { t } = useTranslation()`; validation messages via a zod schema
+  factory rebuilt from `t`.
+- **Display currency & formatting:** all money flows through `useFormat()` (`src/lib/format.ts`);
+  inputs are USD amounts and it converts + formats per the active currency (USD default, VND + EUR;
+  persisted at `cb:currency`, see `useDisplayCurrency()`). VND formats per vi-VN CLDR (dot
+  thousands, zero decimals). Reference FX rates are a labeled static snapshot until a live FX
+  endpoint exists. Percentages keep dot decimals in both languages (house convention).
 - **Tests** sit next to the code (`*.test.ts(x)`). Use `renderWithProviders` for components that
-  use router links or queries.
+  use router links, queries or `useTranslation()` — it wraps a deterministic `en` i18n instance.
+  Await `findBy*` queries (the memory router commits async).
 
 ## How to…
 

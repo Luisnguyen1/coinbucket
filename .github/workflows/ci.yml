@@ -114,18 +114,100 @@ jobs:
       - run: npm run test
       - run: npm run build
 
+  # FND-007: fail if the generated frontend API client (frontend/src/lib/api/schema.d.ts) is out of
+  # date with the backend OpenAPI document. Boots the API with the offline Simulated market provider
+  # against service containers (TimescaleDB + Redis, migrations applied at startup in Development).
+  api-client:
+    name: Frontend API client freshness
+    needs: changes
+    if: needs.changes.outputs.backend == 'true' || needs.changes.outputs.frontend == 'true' || github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: timescale/timescaledb:latest-pg17
+        env:
+          POSTGRES_DB: coinbucket
+          POSTGRES_USER: coinbucket
+          POSTGRES_PASSWORD: coinbucket
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U coinbucket -d coinbucket"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      DOTNET_NOLOGO: true
+      DOTNET_CLI_TELEMETRY_OPTOUT: true
+      NUGET_PACKAGES: ${{ github.workspace }}/.nuget/packages
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Cache NuGet packages
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.NUGET_PACKAGES }}
+          key: nuget-${{ runner.os }}-${{ hashFiles('backend/**/*.csproj', 'backend/Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ runner.os }}-
+
+      - name: Start API (Simulated provider)
+        run: ASPNETCORE_URLS=http://localhost:5080 dotnet run --project backend/src/Api/CoinBucket.Api --launch-profile simulated > api.log 2>&1 &
+
+      - name: Wait for /health (up to 120s)
+        run: |
+          for i in $(seq 1 60); do
+            if curl -fsS http://localhost:5080/health > /dev/null; then echo "API healthy"; exit 0; fi
+            sleep 2
+          done
+          echo "::error::API did not become healthy within 120s; last API log lines follow"
+          tail -n 100 api.log
+          exit 1
+
+      - name: Regenerate typed API client
+        run: |
+          cd frontend
+          npm ci
+          npm run gen:api
+
+      - name: Fail if the generated client is out of date
+        run: git diff --exit-code -- frontend/src/lib/api/schema.d.ts
+
+      - name: Stop API
+        if: always()
+        run: pkill -f CoinBucket.Api || true
+
   # Single stable check to mark as "required" in branch protection.
   # It passes when every job that ran succeeded and skipped jobs are ignored.
   ci-success:
     name: CI success
     if: always()
-    needs: [changes, backend, frontend]
+    needs: [changes, backend, frontend, api-client]
     runs-on: ubuntu-latest
     steps:
       - name: Verify job results
         run: |
-          echo "backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }}"
+          echo "backend=${{ needs.backend.result }} frontend=${{ needs.frontend.result }} api-client=${{ needs['api-client'].result }}"
           if [[ "${{ needs.changes.result }}" != "success" ]]; then exit 1; fi
-          for r in "${{ needs.backend.result }}" "${{ needs.frontend.result }}"; do
+          for r in "${{ needs.backend.result }}" "${{ needs.frontend.result }}" "${{ needs['api-client'].result }}"; do
             if [[ "$r" == "failure" || "$r" == "cancelled" ]]; then exit 1; fi
           done

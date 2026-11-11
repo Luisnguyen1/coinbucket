@@ -1,6 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { Search } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Card } from '@/components/ui/card'
@@ -38,6 +39,7 @@ export const Route = createFileRoute('/')({
 })
 
 function MarketsPage() {
+  const { t } = useTranslation()
   const { page, sort, q } = Route.useSearch()
   const navigate = Route.useNavigate()
   const { isAuthenticated } = useAuth()
@@ -63,10 +65,8 @@ function MarketsPage() {
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Cryptocurrency prices</h1>
-        <p className="text-sm text-muted-foreground">
-          Live prices by market cap, updated in real time.
-        </p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t('market.title')}</h1>
+        <p className="text-sm text-muted-foreground">{t('market.subtitle')}</p>
       </div>
 
       <GlobalStatsBar />
@@ -74,12 +74,15 @@ function MarketsPage() {
       <Card className="gap-3 py-3">
         <div className="flex items-center justify-between gap-3 px-3">
           <div className="relative w-full max-w-xs">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Search
+              aria-hidden
+              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+            />
             <Input
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
-              placeholder="Search coins…"
-              aria-label="Search coins"
+              placeholder={t('market.search.placeholder')}
+              aria-label={t('market.search.label')}
               className="pl-8"
             />
           </div>
@@ -87,7 +90,7 @@ function MarketsPage() {
 
         {isError ? (
           <p className="px-3 py-10 text-center text-sm text-destructive">
-            Could not load coins: {error.message}
+            {t('market.loadError', { message: error.message })}
           </p>
         ) : (
           <CoinTable

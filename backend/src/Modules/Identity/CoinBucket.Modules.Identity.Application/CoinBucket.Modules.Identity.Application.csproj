@@ -4,4 +4,7 @@
     <ProjectReference Include="..\CoinBucket.Modules.Identity.Domain\CoinBucket.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Modules.Identity.UnitTests" />
+  </ItemGroup>
 </Project>

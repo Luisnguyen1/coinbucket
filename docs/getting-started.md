@@ -28,6 +28,10 @@ docker compose ps        # wait until every service is "healthy"
 | PostgreSQL 17 + TimescaleDB | `localhost:5432`, database `coinbucket` | see `docker-compose.yml` (dev-only defaults) |
 | Redis | `localhost:6379` | none (dev) |
 | Aspire Dashboard (logs, traces, metrics) | http://localhost:18888 | none (dev, anonymous) |
+| Mailpit (dev SMTP catch-all + web UI) | SMTP `localhost:1025`, UI http://localhost:8025 | none (dev) |
+
+Emails sent while developing (verification, password reset) go to Mailpit instead of the internet: point your SMTP
+settings at `localhost:1025` and read the messages in the web UI at http://localhost:8025.
 
 ## 2. Run the backend
 

@@ -3,9 +3,10 @@ using CoinBucket.Modules.Identity.Domain.Users;
 
 namespace CoinBucket.Modules.Identity.Application.Auth;
 
-public sealed record UserDto(Guid Id, string Email, string DisplayName)
+/// <summary>The signed-in user as returned by register/login/refresh/me. EmailConfirmed lets the frontend nudge unverified users (ACC-003).</summary>
+public sealed record UserDto(Guid Id, string Email, string DisplayName, bool EmailConfirmed)
 {
-    public static UserDto From(User user) => new(user.Id, user.Email!, user.DisplayName);
+    public static UserDto From(User user) => new(user.Id, user.Email!, user.DisplayName, user.EmailConfirmed);
 }
 
 /// <summary>Result of a successful sign-in or refresh. The refresh token is delivered as an httpOnly cookie, never in the body.</summary>

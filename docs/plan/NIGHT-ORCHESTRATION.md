@@ -1,0 +1,154 @@
+# Night Orchestration — CoinBucket Full Implementation
+
+> **STATE FILE.** The main agent (orchestrator) updates this after every wave. Sub-agents read it for
+> context. If you are a future context window of the orchestrator: resume from "Current state" below,
+> do not re-plan from scratch.
+
+## Mission
+
+Implement the full CoinBucket backlog (github.com/Luisnguyen1/coinbucket issues, 187 open issues,
+phases P1–P5) on top of the existing modular monolith. Bar: Binance/CoinMarketCap production level.
+Vietnamese is the primary UI language, English secondary. UI follows the impeccable skill
+(Operate mode for app UI; craft-floor rules; no slop). Reuse libraries; nothing from scratch that
+doesn't need it. Orchestrator spawns sub-agents in waves and integrates/commits between waves.
+
+## Ground rules for ALL sub-agents (include in every brief)
+
+1. Work directly in the repo at `C:\Users\Van Manh HPC-01\Desktop\coinbucket`. **Never run any git
+   command** (orchestrator commits centrally). No branches, no PRs.
+2. Read `AGENTS.md` first — architecture rules are enforced by tests. Read relevant repo skills:
+   `.claude/skills/new-module`, `new-endpoint`, `ef-migration`, `new-frontend-feature`.
+3. **Shared-file ownership:** do NOT edit `backend/CoinBucket.slnx`, `backend/Directory.Packages.props`,
+   `backend/src/Api/CoinBucket.Api/Program.cs`, `frontend/package.json`, or root `docker-compose.yml`.
+   If you need a new NuGet package → check `backend/Directory.Packages.props` (orchestrator pre-added
+   a set); if missing, note it in your final report instead of editing. If you create a new module,
+   leave slnx/Program.cs wiring to the orchestrator (list exactly what to add in your report).
+   Exception: `dotnet sln add` IS allowed for brand-new module projects (run it once at the very end).
+4. Verify with targeted builds: `dotnet build <specific.csproj>` or
+   `dotnet test backend/tests/CoinBucket.Modules.<M>.UnitTests`. Full-solution builds and
+   integration tests are run by the orchestrator at wave end. Frontend: `npm run typecheck`,
+   `npm run test`, and `npx tsr generate` before typecheck if you added routes.
+5. Conventions: sealed internal handlers, Result/Error pattern, FluentValidation, TimeProvider,
+   Guid.CreateVersion7(), decimal(38,18) for money, snake_case DB, AsNoTracking reads,
+   source-generated LoggerMessage, warnings-as-errors, CSharpier 120 cols. `dotnet csharpier format <files>`.
+6. i18n: ALL user-facing frontend strings go through i18n (VI is source language, EN translation).
+   Backend emails/notifications: VI + EN templates.
+7. Amounts in trading/ledger APIs are JSON **strings** (ADR-0005).
+
+## Wave plan
+
+- **Wave 1 — P1 completion** (parallel agents):
+  - A1 FE-Foundation: i18n infra (i18next, VI default + EN), design system (dark crypto theme,
+    Be Vietnam Pro font, tokens in index.css, shadcn components), app shell (header/footer/lang +
+    currency switchers, connection status), retrofit existing routes with i18n. Files:
+    `frontend/src/{lib/i18n*,components/ui/**,components/layout/**,routes/**,features/**` (text only).
+  - A2 BE-Market: MKT-004 backfill, MKT-005 leader election (Redis lock), MKT-006 retention +
+    continuous aggregates, LST-003 gainers/losers/trending, LST-004 categories, LST-006 sparkline
+    endpoint, LST-007 FX rates endpoint, RT-002 hub groups. Module: `backend/src/Modules/Market`.
+  - A3 BE-Identity: ACC-003 email abstraction (MailKit + Mailpit dev) + verification, ACC-004
+    password reset, ACC-005 lockout hardening + audit events, ACC-006 profile/preferences (incl.
+    preferred currency + language persisted). Module: `backend/src/Modules/Identity`.
+  - A4 BE-OBS/Infra: OBS-001 Serilog enrichment + OTel spans coverage (EF, HttpClient, Redis,
+    SignalR), FND-007 CI gen:api check + regenerate types now, FND-008 Dockerfiles (API + frontend,
+    multi-stage non-root) + staging deploy workflow + Mailpit in compose (compose edit: A4 owns it
+    in this wave). No Program.cs edits beyond observability defaults? → NO: report needed wiring.
+- **Wave 2 — P2**: B1 BE-SEC (SEC-001 TOTP, SEC-002 sessions, SEC-003 login history, SEC-004
+  anti-phish, SEC-005 API keys HMAC, SEC-006 HIBP, SEC-007 passkeys), B2 BE-KYC+AUD (KYC module +
+  simulated provider, limits, audit log module append-only hash-chained, GDPR export), B3 BE-NTF
+  (notifications module, email templates VI/EN, in-app center + SignalR, prefs), B4 FE-P2 (security
+  center, sessions, API keys page, KYC flow, notifications bell, admin shell + user mgmt + audit
+  viewer; runs after B1–B3 finish).
+- **Wave 3 — P3**: C1 BE-LED (double-entry ledger module, balances, idempotency infra, adjustments,
+  integrity), C2 BE-TRD-core (in-memory matching engine, scaled int, price-time, GTC/IOC/FOK/
+  post-only/market, STP, price bands, stop-limit, benchmarks + property tests), then C3 BE-TRD-host
+  (engine host Channels, command log + snapshot recovery, order API, cancel/amend, settlement,
+  fees/VIP, projections), C4 BE-MDX (/hubs/exchange depth/trades/candles/ticker), C5 FE-TUI (trading
+  terminal), C6 BE-API (public /api/v1 REST+WS, HMAC, rate limits) + ADX.
+- **Wave 4 — P4/P5 + polish**: D1 BE-CUS (wallet module, simulated custody provider, deposits/
+  withdrawals flows + approvals), D2 BE-GRW (price alerts, portfolio, referral, convert), D3 FE-P4
+  (wallet UI, alerts, portfolio, convert), D4 polish pass (impeccable audit + browser visual QA of
+  all pages, landing page taste pass, SEO LST-008, i18n completeness audit).
+
+## Current state
+
+- [x] Setup COMPLETE: .NET 10 SDK 10.0.404 installed user-scoped (NOT on PATH — every agent brief
+      must include `export PATH="/c/Users/Van Manh HPC-01/AppData/Local/Microsoft/dotnet:$PATH"`).
+- [x] Baseline green: vuln bumps (MessagePack→3.1.12 direct override, SignalR.StackExchangeRedis→10.0.15)
+      fixed NU1902/1903; full solution builds 0 errors. Infra containers up (postgres/redis/aspire).
+- [x] Frontend deps pre-installed (30 deps incl. i18next, radix-ui, sonner, cmdk, motion, decimal.js,
+      date-fns, @tanstack/react-virtual, tw-animate-css).
+- [x] NuGet pre-added to Directory.Packages.props: MailKit 5.0.0, Otp.NET 1.4.1, QRCoder 1.8.1,
+      Fido2.AspNet 4.3.2, BenchmarkDotNet 0.15.8, FsCheck.Xunit 3.6.0, StackExchange.Redis 3.4.31,
+      MessagePack 3.1.12.
+- [x] Competitor brief: docs/plan/competitor-brief.md (Binance palette anchors, VI green-up/red-down,
+      4-zone terminal, VND formatting, production-alive signals).
+- [x] Wave 1 LAUNCHED (4 agents in background):
+  - A1 FE-Foundation (agent id fe1a5726): i18n vi/en + design system + shell + retrofit. Owns frontend/**.
+  - A2 BE-Market (agent id efb5a688): MKT-004/005/006, LST-003/004/006/007, RT-002. Owns Modules/Market.
+  - A3 BE-Identity (agent id 09e1f9cd): ACC-003/004/005/006 + IIdentityApi contract. Owns Modules/Identity.
+  - A4 BE-OBS/Infra (agent id e5bc740b): OBS-001, FND-007/008, Mailpit in compose, runbooks. Owns
+    Api/Extensions/Observability.cs, workflows, Dockerfiles, compose.
+- [ ] Wave 1 integration when agents report: full build + arch/unit tests + integration tests
+      (Docker up), wire any Program.cs/slnx needs, csharpier, commit.
+
+## Agent-reported orchestrator TODO (collect from reports)
+
+(integrate here: Program.cs wiring needed, slnx adds, ApiDefaults changes, missing packages)
+
+## Wave log
+
+### Wave 1 agent reports
+
+**A3 BE-Identity — DONE (Identity builds 0 warn; 40/40 unit; arch 15/15; 3 integration test files written not run)**
+- ACC-003: IEmailSender+MailKitEmailSender (MailKit 5: TextFormat from MimeKit.Text); EmailTemplates
+  VI-first bilingual; register sends verify email; emailConfirmed in UserDto everywhere. No hard block.
+- ACC-004: forgot always-202-identical; reset = 200 no-tokens re-login; revokes all families; 30min
+  token lifespan; single-use via UpdateSecurityStampAsync.
+- ACC-005: Login replicates CheckPasswordSignInAsync semantics via UserManager (SignInManager banned
+  in Application); lockout [LoggerMessage] evt 1101; LoginCommand.RemoteIp; new auth POSTs rate-limited.
+- ACC-006: DisplayName/PreferredCurrency/Language/Theme/TimeZone on User; GET|PUT /api/auth/profile.
+  Migration `AddUserProfilePreferences` (slnx: Identity.UnitTests added by agent).
+- Contract: IIdentityApi.GetUserPreferencesAsync → UserPreferencesDto(PreferredCurrency, Language,
+  Theme, TimeZone) lowercase strings.
+- Config defaults: Email:Smtp:* (localhost:1025), Email:FrontendBaseUrl.
+- **Orchestrator TODO from A3**: (a) ApiDefaults: split RateLimitPolicies.Auth — mail endpoints
+  (forgot/resend) stricter (~3/min/IP) vs login/register (~10/min). (b) FE gen:api + use emailConfirmed.
+  (c) Mailpit (done by A4 ✓).
+
+**A4 BE-OBS/Infra — DONE (build 0/0, CSharpier clean)**
+- OBS-001: Observability.cs — ASP.NET/HttpClient/Npgsql/runtime spans+metrics via OTLP; TraceContextEnricher
+  (TraceId/SpanId in every log); SensitiveDataMaskingEnricher (emails masked, password/token/secret/etc
+  redacted). /health/ready verified.
+- FND-007: ci.yml new job `api-client` (service containers + simulated API + gen:api + git diff guard).
+  **schema.d.ts regenerated CHANGED (+750/−36): currency fields renamed priceUsd→price etc. FE components
+  (coin-table, global-stats-bar, coins.$slug) FAIL typecheck → INTEGRATION TASK: migrate FE to new schema.**
+- FND-008: Api Dockerfile (non-root, healthcheck) + frontend Dockerfile (nginx-unprivileged, SPA+gzip) +
+  deploy-staging.yml (GHCR, gated migrate→deploy, secrets documented: STAGING_HOST/SSH_USER/SSH_KEY/
+  DATABASE/REDIS/JWT_SIGNING_KEY).
+- Compose: Mailpit added (1025 smtp / 8025 ui). docs/runbooks/ 4 stubs.
+- **Orchestrator TODO from A4**: (1) Redis spans: add OpenTelemetry.Instrumentation.StackExchangeRedis to
+  Directory.Packages.props + Api csproj + IConnectionMultiplexer registration (steps in docs/runbooks/README.md;
+  SE.Redis transitive is 2.7.27, 3.4.31 pin unused). (2) FE schema migration (above). (3) A2 WIP bug:
+  ApplyRetentionAsync `INTERVAL '@p0 days'` → PostgresException 22007 (fix: make_interval(days=>@p0) or literal;
+  check if A2 self-fixed at integration).
+
+**A1 FE-Foundation — DONE (all checks green: lint/typecheck/25 tests/build; impeccable detect zero findings)**
+- PRODUCT.md + DESIGN.md at repo root (assumptions labeled). Tokens Binance-anchored oklch, Be Vietnam Pro
+  (static weights 400–700 via @fontsource/be-vietnam-pro — package.json +1 dep, authorized), themed
+  selection/caret/scrollbars, flash 500ms w/ reduced-motion guard.
+- i18n: src/lib/i18n/ (index.ts, vi.json SOURCE OF TRUTH, en.json, typed d.ts, key-parity test).
+  Detector localStorage 'cb:lang' → navigator → 'vi'. Conventions documented in frontend/README.md
+  (keys common.|nav.|footer.|market.|watchlist.|auth., money via useFormat(), tests via
+  renderWithProviders with awaited findBy*).
+- Currency: src/lib/currency.ts + useFormat()/useDisplayCurrency() — **STATIC FX_RATES snapshot
+  ('2026-11', 26,300₫) → FOLLOW-UP: wire to live /api/market/fx once A2 Market agent lands** (also
+  currency query param exists on A2's endpoints; FE conversion client-side via rates is acceptable).
+- Shell: header lang+currency switchers + mobile hamburger; footer; Toaster in __root; skip-link.
+- Fixed phantom @tanstack/router-devtools import → react-router-devtools.
+- New ui component: dropdown-menu. Recommended: browser visual pass (deferred to integration — main agent).
+
+### Baseline (start of night)
+- Backend: NOT YET BUILT on this machine (no SDK at session start — installing).
+- Frontend: deps installing; `npm run build` not yet run this session.
+- Git: main @ e935815, working tree has untracked .agents/.claude/skills-lock.json (do not commit
+  those unless user wants; they were pre-existing).

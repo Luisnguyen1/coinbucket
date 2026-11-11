@@ -3,11 +3,14 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Market.Application;
 using CoinBucket.Modules.Market.Application.Abstractions;
 using CoinBucket.Modules.Market.Infrastructure.Database;
+using CoinBucket.Modules.Market.Infrastructure.Locking;
 using CoinBucket.Modules.Market.Infrastructure.Providers;
 using CoinBucket.Modules.Market.Infrastructure.RealTime;
 using CoinBucket.Modules.Market.Infrastructure.Workers;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using StackExchange.Redis;
 
 namespace CoinBucket.Modules.Market.Infrastructure;
 
@@ -16,13 +19,60 @@ public static class MarketModule
     public static IServiceCollection AddMarketModule(this IServiceCollection services, IConfiguration configuration)
     {
         var section = configuration.GetSection(MarketDataOptions.SectionName);
-        services.AddOptions<MarketDataOptions>().Bind(section).ValidateDataAnnotations().ValidateOnStart();
+        services
+            .AddOptions<MarketDataOptions>()
+            .Bind(section)
+            .ValidateDataAnnotations()
+            .Validate(o => o.Fx.Currencies.Length > 0, "MarketData:Fx:Currencies must contain at least USD.")
+            .Validate(
+                o => o.Leadership.RenewSeconds < o.Leadership.LeaseSeconds,
+                "Leadership renewal must be more frequent than the lease."
+            )
+            .ValidateOnStart();
         var options = section.Get<MarketDataOptions>() ?? new MarketDataOptions();
+
+        services
+            .AddOptions<MarketReadsOptions>()
+            .Bind(configuration.GetSection(MarketReadsOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
 
         services.AddModuleDbContext<MarketDbContext>(configuration, MarketDbContext.Schema);
         services.AddScoped<IMarketDbContext>(sp => sp.GetRequiredService<MarketDbContext>());
         services.AddScoped<ICandleReader, TimescaleCandleReader>();
+        services.AddScoped<ISparklineReader, TimescaleSparklineReader>();
+        services.AddScoped<TimescaleMaintenance>();
         services.AddSingleton<ITickerPublisher, SignalRTickerPublisher>();
+
+        // Redis lock for single-instance ingestion (MKT-005). Reuses the multiplexer registered by the API's
+        // AddStackExchangeRedisCache; if none exists, register one on the shared Redis connection string.
+        services.TryAddSingleton<IConnectionMultiplexer>(sp =>
+            ConnectionMultiplexer.Connect(
+                new ConfigurationOptions
+                {
+                    AbortOnConnectFail = false,
+                    EndPoints = { sp.GetRequiredService<IConfiguration>().GetConnectionString("Redis")! },
+                }
+            )
+        );
+        services.AddSingleton<RedisDistributedLock>();
+
+        // FX: live provider in CoinGecko mode, fixed offline rates when Simulated; fixed is also the fallback.
+        services.AddSingleton<FixedFxRateProvider>();
+        if (options.Provider == MarketDataProviderKind.Simulated)
+        {
+            services.AddSingleton<IFxRateProvider>(sp => sp.GetRequiredService<FixedFxRateProvider>());
+        }
+        else
+        {
+            services
+                .AddHttpClient<IFxRateProvider, ErApiFxRateProvider>(client =>
+                {
+                    client.BaseAddress = new Uri(options.Fx.ErApiBaseUrl);
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
+                })
+                .AddStandardResilienceHandler();
+        }
 
         switch (options.Provider)
         {
@@ -45,6 +95,7 @@ public static class MarketModule
         }
 
         services.AddHostedService<MarketDataSyncWorker>();
+        services.AddHostedService<FxRateSyncWorker>();
 
         services.AddMarketApplication();
         services.AddEndpoints(typeof(MarketModule).Assembly);

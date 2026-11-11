@@ -42,6 +42,17 @@ services:
       - "18888:18888"
       - "4317:18889"
 
+  # SMTP catch-all for local email testing (Identity module, ACC-003+).
+  # Apps send mail to localhost:1025; read the messages at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    volumes:
+      - mailpit-data:/data
+
 volumes:
   postgres-data:
   redis-data:
+  mailpit-data:

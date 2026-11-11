@@ -1,11 +1,11 @@
-import type { ReactNode } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { formatCompactUsd } from '@/lib/format'
+import { useFormat } from '@/lib/format'
 
 import { useGlobalStats } from '../hooks/use-market-queries'
 
-function Stat({ label, value }: { label: string; value: ReactNode }) {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-col gap-1 rounded-lg border bg-card px-4 py-3">
       <span className="text-xs text-muted-foreground">{label}</span>
@@ -15,6 +15,8 @@ function Stat({ label, value }: { label: string; value: ReactNode }) {
 }
 
 export function GlobalStatsBar() {
+  const { t } = useTranslation()
+  const { compactCurrency, number } = useFormat()
   const { data, isLoading, isError } = useGlobalStats()
 
   if (isLoading) {
@@ -31,13 +33,13 @@ export function GlobalStatsBar() {
 
   return (
     <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-      <Stat label="Market cap" value={formatCompactUsd(data.totalMarketCapUsd)} />
-      <Stat label="24h volume" value={formatCompactUsd(data.totalVolume24hUsd)} />
+      <Stat label={t('market.stats.marketCap')} value={compactCurrency(data.totalMarketCap)} />
+      <Stat label={t('market.stats.volume24h')} value={compactCurrency(data.totalVolume24h)} />
       <Stat
-        label="BTC dominance"
+        label={t('market.stats.btcDominance')}
         value={data.btcDominancePct == null ? '—' : `${data.btcDominancePct.toFixed(1)}%`}
       />
-      <Stat label="Coins tracked" value={data.activeCoins.toLocaleString('en-US')} />
+      <Stat label={t('market.stats.coinsTracked')} value={number(data.activeCoins)} />
     </div>
   )
 }

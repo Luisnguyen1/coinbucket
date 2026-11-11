@@ -73,6 +73,33 @@ internal sealed class CoinGeckoMarketDataProvider(HttpClient httpClient) : IMark
             .ToList();
     }
 
+    public async Task<IReadOnlyList<ProviderCategory>> GetCategoriesAsync(CancellationToken cancellationToken)
+    {
+        var categories =
+            await httpClient.GetFromJsonAsync<List<CoinGeckoCategoryList>>(
+                "coins/categories/list",
+                JsonOptions,
+                cancellationToken
+            ) ?? [];
+
+        return categories
+            .Select(c => new ProviderCategory(c.CategoryId, c.Name))
+            .Where(c => !string.IsNullOrWhiteSpace(c.ExternalId))
+            .ToList();
+    }
+
+    public async Task<IReadOnlyList<string>> GetCoinCategoryIdsAsync(
+        string externalId,
+        CancellationToken cancellationToken
+    )
+    {
+        var url =
+            $"coins/{Uri.EscapeDataString(externalId)}"
+            + "?localization=false&tickers=false&market_data=false&community_data=false&developer_data=false&sparkline=false";
+        var coin = await httpClient.GetFromJsonAsync<CoinGeckoCoinDetail>(url, JsonOptions, cancellationToken);
+        return coin?.Categories ?? [];
+    }
+
     private static decimal? ToDecimal(double? value) =>
         value is { } v && double.IsFinite(v) && Math.Abs(v) < MaxStorableValue ? (decimal)v : null;
 
@@ -96,4 +123,11 @@ internal sealed class CoinGeckoMarketDataProvider(HttpClient httpClient) : IMark
     );
 
     private sealed record CoinGeckoMarketChart(double[][] Prices);
+
+    private sealed record CoinGeckoCategoryList(
+        [property: JsonPropertyName("category_id")] string CategoryId,
+        string Name
+    );
+
+    private sealed record CoinGeckoCoinDetail(string[]? Categories);
 }

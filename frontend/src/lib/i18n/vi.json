@@ -1,0 +1,127 @@
+{
+  "common": {
+    "skipToContent": "Bỏ qua nội dung",
+    "backToMarkets": "Về thị trường",
+    "pageNotFound": "Không tìm thấy trang",
+    "language": "Ngôn ngữ",
+    "currency": "Đơn vị tiền tệ",
+    "liveFeed": "Nguồn cấp giá trực tiếp",
+    "switchToLightTheme": "Chuyển sang giao diện sáng",
+    "switchToDarkTheme": "Chuyển sang giao diện tối"
+  },
+  "nav": {
+    "primary": "Điều hướng chính",
+    "markets": "Thị trường",
+    "watchlist": "Danh sách theo dõi",
+    "login": "Đăng nhập",
+    "register": "Đăng ký",
+    "logout": "Đăng xuất",
+    "openMenu": "Mở menu",
+    "closeMenu": "Đóng menu",
+    "status": {
+      "connecting": "Đang kết nối",
+      "live": "Trực tiếp",
+      "reconnecting": "Kết nối lại",
+      "offline": "Mất kết nối"
+    }
+  },
+  "footer": {
+    "product": "Sản phẩm",
+    "disclaimer": "Dữ liệu thị trường chỉ mang tính thông tin, không phải lời khuyên đầu tư.",
+    "copyright": "© {{year}} CoinBucket — Bảo lưu mọi quyền."
+  },
+  "market": {
+    "title": "Giá tiền mã hóa",
+    "subtitle": "Giá trực tiếp theo vốn hóa thị trường, cập nhật liên tục.",
+    "search": {
+      "placeholder": "Tìm kiếm đồng tiền…",
+      "label": "Tìm kiếm đồng tiền"
+    },
+    "columns": {
+      "name": "Tên",
+      "price": "Giá",
+      "change24h": "Thay đổi 24h",
+      "marketCap": "Vốn hóa thị trường",
+      "volume24h": "Khối lượng 24h"
+    },
+    "table": {
+      "watchColumn": "Theo dõi",
+      "empty": "Không tìm thấy đồng tiền nào."
+    },
+    "loadError": "Không tải được dữ liệu thị trường: {{message}}",
+    "stats": {
+      "marketCap": "Vốn hóa thị trường",
+      "volume24h": "Khối lượng 24h",
+      "btcDominance": "Tỷ trọng BTC",
+      "coinsTracked": "Số đồng tiền"
+    },
+    "pagination": {
+      "showing": "Hiển thị {{from}}–{{to}} trong {{total}}",
+      "prev": "Trước",
+      "next": "Sau"
+    },
+    "coin": {
+      "chartTitle": "Biểu đồ giá",
+      "intervalLabel": "Khung nến",
+      "statsTitle": "Thống kê",
+      "chartUnavailable": "Không tải được biểu đồ.",
+      "noHistory": "Chưa đủ dữ liệu lịch sử giá.",
+      "notFound": "Không tìm thấy đồng tiền.",
+      "error": "Đã xảy ra lỗi."
+    },
+    "coinStats": {
+      "marketCap": "Vốn hóa thị trường",
+      "volume24h": "Khối lượng (24h)",
+      "high24h": "Cao nhất 24h",
+      "low24h": "Thấp nhất 24h",
+      "circulatingSupply": "Lượng cung lưu hành",
+      "totalSupply": "Tổng cung",
+      "maxSupply": "Cung tối đa",
+      "ath": "Đỉnh lịch sử"
+    },
+    "watch": {
+      "add": "Thêm {{name}} vào danh sách theo dõi",
+      "remove": "Xóa {{name}} khỏi danh sách theo dõi"
+    }
+  },
+  "watchlist": {
+    "title": "Danh sách theo dõi",
+    "subtitle": "Các đồng tiền bạn đang theo dõi.",
+    "empty": "Danh sách theo dõi của bạn đang trống. Hãy gắn sao các đồng tiền ở trang thị trường để theo dõi tại đây.",
+    "browse": "Xem thị trường",
+    "loadError": "Không tải được danh sách theo dõi: {{message}}"
+  },
+  "auth": {
+    "unverified": "Chưa xác thực",
+    "login": {
+      "title": "Đăng nhập",
+      "description": "Chào mừng trở lại CoinBucket.",
+      "submit": "Đăng nhập",
+      "submitting": "Đang đăng nhập…",
+      "noAccount": "Chưa có tài khoản?",
+      "createOne": "Đăng ký ngay"
+    },
+    "register": {
+      "title": "Tạo tài khoản",
+      "description": "Theo dõi thị trường và xây dựng danh sách theo dõi của bạn.",
+      "submit": "Tạo tài khoản",
+      "submitting": "Đang tạo tài khoản…",
+      "hasAccount": "Đã có tài khoản?"
+    },
+    "fields": {
+      "email": "Email",
+      "password": "Mật khẩu",
+      "displayName": "Tên hiển thị",
+      "confirmPassword": "Xác nhận mật khẩu"
+    },
+    "errors": {
+      "emailInvalid": "Email không hợp lệ.",
+      "passwordRequired": "Vui lòng nhập mật khẩu.",
+      "displayNameMin": "Tối thiểu 2 ký tự.",
+      "displayNameMax": "Tối đa 50 ký tự.",
+      "passwordMin": "Tối thiểu 8 ký tự.",
+      "passwordsNoMatch": "Mật khẩu xác nhận không khớp.",
+      "network": "Lỗi kết nối. Vui lòng thử lại."
+    }
+  }
+}

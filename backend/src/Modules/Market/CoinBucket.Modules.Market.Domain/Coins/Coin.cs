@@ -72,6 +72,11 @@ public sealed class Coin : Entity<Guid>
 
     public DateTimeOffset LastUpdatedAt { get; private set; }
 
+    /// <summary>When category assignments were last synced from the provider. Null = never synced.</summary>
+    public DateTimeOffset? CategoriesSyncedAt { get; private set; }
+
+    public void MarkCategoriesSynced(DateTimeOffset now) => CategoriesSyncedAt = now;
+
     public static Coin Create(string externalId, string symbol, string name, CoinMarketData data, DateTimeOffset now)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(externalId);

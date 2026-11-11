@@ -6,27 +6,57 @@ using Microsoft.Extensions.Caching.Hybrid;
 
 namespace CoinBucket.Modules.Market.Application.Global;
 
+/// <summary>Monetary fields are in <see cref="Currency"/> (default USD); see the FX feature (LST-007).</summary>
 public sealed record GlobalStatsDto(
-    decimal TotalMarketCapUsd,
-    decimal TotalVolume24hUsd,
+    decimal TotalMarketCap,
+    decimal TotalVolume24h,
     decimal? BtcDominancePct,
     int ActiveCoins,
-    DateTimeOffset? UpdatedAt
-);
+    DateTimeOffset? UpdatedAt,
+    string Currency = "USD"
+)
+{
+    public GlobalStatsDto ConvertTo(decimal ratePerUsd, string currency) =>
+        this with
+        {
+            TotalMarketCap = TotalMarketCap * ratePerUsd,
+            TotalVolume24h = TotalVolume24h * ratePerUsd,
+            Currency = currency,
+        };
+}
 
-public sealed record GetGlobalStatsQuery : IQuery<GlobalStatsDto>;
+public sealed record GetGlobalStatsQuery(string Currency = "USD") : IQuery<GlobalStatsDto>;
 
 /// <summary>
 /// Aggregates over the coins we track (top N from the provider), so totals approximate the whole market.
 /// Backlog: source true global figures from the provider's /global endpoint.
 /// </summary>
-internal sealed class GetGlobalStatsHandler(IMarketDbContext db, HybridCache cache)
+internal sealed class GetGlobalStatsHandler(IMarketDbContext db, HybridCache cache, IFxService fx)
     : IQueryHandler<GetGlobalStatsQuery, GlobalStatsDto>
 {
     private static readonly string[] CacheTags = [MarketCacheTags.Market];
 
-    public async Task<Result<GlobalStatsDto>> Handle(GetGlobalStatsQuery query, CancellationToken cancellationToken) =>
-        await cache.GetOrCreateAsync("market:global", LoadAsync, tags: CacheTags, cancellationToken: cancellationToken);
+    public async Task<Result<GlobalStatsDto>> Handle(GetGlobalStatsQuery query, CancellationToken cancellationToken)
+    {
+        var stats = await cache.GetOrCreateAsync(
+            "market:global",
+            LoadAsync,
+            tags: CacheTags,
+            cancellationToken: cancellationToken
+        );
+        if (stats is null)
+        {
+            return Result.Success(new GlobalStatsDto(0, 0, null, 0, null));
+        }
+
+        var rate = await fx.GetRateAsync(query.Currency, cancellationToken);
+        if (rate.IsFailure)
+        {
+            return rate.Error;
+        }
+
+        return rate.Value == 1 ? stats : stats.ConvertTo(rate.Value, query.Currency.ToUpperInvariant());
+    }
 
     private async ValueTask<GlobalStatsDto> LoadAsync(CancellationToken cancellationToken)
     {
