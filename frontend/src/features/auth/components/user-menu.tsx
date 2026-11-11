@@ -30,7 +30,13 @@ export function UserMenu() {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="hidden text-sm text-muted-foreground sm:inline">{user.displayName}</span>
+      <Link
+        to="/account/profile"
+        className="hidden rounded-md px-1.5 py-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:inline"
+        title={t('auth.account')}
+      >
+        {user.displayName}
+      </Link>
       {user.emailConfirmed ? null : (
         <span
           title={t('auth.unverified')}

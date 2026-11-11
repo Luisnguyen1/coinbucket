@@ -38,12 +38,44 @@ export type TwoFactorLoginRequest = Schemas['TwoFactorLoginRequest']
 /** Login step 1 returns either a full session or a 2FA challenge ticket. */
 export type LoginResult = AuthResponse | TwoFactorChallenge
 
+/** Admin portal (back-office) DTOs. */
+export type AuditEntry = Schemas['AuditEntryDto']
+export type AuditChainVerification = Schemas['AuditChainVerificationDto']
+export type KycReview = Schemas['KycReviewDto']
+export type KycLimit = Schemas['KycLimitDto']
+export type KycLimitItem = Schemas['KycLimitItem']
+
+/** Account area (security settings, KYC, notifications, privacy). */
+export type Session = Schemas['SessionDto']
+export type LoginAttempt = Schemas['LoginAttemptDto']
+export type TwoFactorSetupResponse = Schemas['TwoFactorSetupResponse']
+export type TwoFactorEnabledResponse = Schemas['TwoFactorEnabledResponse']
+export type ApiKey = Schemas['ApiKeyDto']
+export type ApiKeyCreated = Schemas['ApiKeyCreatedDto']
+export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
+/** Allowed `scopes` values of POST /api/auth/api-keys (see docs/api-keys.md). */
+export type ApiKeyScope = 'read' | 'trade' | 'withdraw'
+export type KycProfile = Schemas['KycProfileDto']
+/** KYC status wire form (`KycOutcomeProcessor.ToWireForm` in the backend). */
+export type KycStatus = 'none' | 'pending' | 'in_review' | 'approved' | 'rejected' | 'expired'
+export type NotificationCategory = Schemas['NotificationCategory']
+export type AppNotification = Schemas['NotificationDto']
+export type NotificationPreferences = Schemas['NotificationPreferencesDto']
+export type NotificationPreferenceItem = Schemas['NotificationPreferenceItem']
+export type UserProfile = Schemas['UserProfileDto']
+export type UpdateProfileRequest = Schemas['UpdateProfileRequest']
+export type UserDataExport = Schemas['UserDataExportDto']
+export type ClosedAccountResponse = Schemas['ClosedAccountResponse']
+
 export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
   return (result as TwoFactorChallenge).twoFactorRequired === true
 }
-/** Validation problems extend ProblemDetails with field errors; other problems simply omit `errors`. */
+/**
+ * Validation problems extend ProblemDetails with field errors; the backend also stamps a
+ * stable dotted error code (`code`) into the extensions of every problem it produces.
+ */
 export type ProblemDetails = Schemas['ProblemDetails'] &
-  Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>>
+  Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>> & { code?: string }
 
 /**
  * SignalR `TickerUpdated` payload item (hub messages are not part of the OpenAPI document).

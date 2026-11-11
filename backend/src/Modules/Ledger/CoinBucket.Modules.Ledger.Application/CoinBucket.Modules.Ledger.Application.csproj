@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Ledger.Domain\CoinBucket.Modules.Ledger.Domain.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Ledger.Contracts\CoinBucket.Modules.Ledger.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Modules.Ledger.UnitTests" />
+  </ItemGroup>
+</Project>

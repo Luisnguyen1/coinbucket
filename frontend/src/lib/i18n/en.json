@@ -131,6 +131,421 @@
       "back": "Back",
       "invalidCode": "The code is invalid or expired.",
       "codeInvalid": "Invalid code"
+    },
+    "account": "Your account"
+  },
+  "account": {
+    "title": "Account",
+    "subtitle": "Manage your security, notifications and personal settings.",
+    "nav": {
+      "label": "Account navigation",
+      "heading": "Settings",
+      "security": "Security",
+      "apiKeys": "API keys",
+      "kyc": "Identity (KYC)",
+      "notifications": "Notifications",
+      "profile": "Profile",
+      "privacy": "Privacy"
+    },
+    "common": {
+      "save": "Save changes",
+      "saving": "Saving…",
+      "cancel": "Cancel",
+      "continue": "Continue",
+      "continuing": "Working…",
+      "verify": "Verify",
+      "verifying": "Verifying…",
+      "working": "Working…",
+      "creating": "Creating…",
+      "submitting": "Submitting…",
+      "copy": "Copy",
+      "copiedLabel": "Copied {{label}}",
+      "actions": "Actions",
+      "loadError": "Could not load data: {{message}}",
+      "pageOf": "Page {{page}} of {{total}}",
+      "prevPage": "Prev",
+      "nextPage": "Next",
+      "copyLabel": "Copy {{label}}"
+    },
+    "verifyEmail": {
+      "title": "Verify your email",
+      "description": "Check {{email}} and follow the instructions to unlock everything on your account.",
+      "resend": "Resend email",
+      "sending": "Sending…",
+      "resendIn": "Resend in {{seconds}}s",
+      "resent": "Verification email resent.",
+      "resendFailed": "Could not send the email. Please try again in a few minutes."
+    },
+    "security": {
+      "title": "Security",
+      "description": "Protect your account with two-factor authentication, session control and an anti-phishing code.",
+      "twoFactor": {
+        "title": "Two-factor authentication (2FA)",
+        "description": "A second layer of sign-in protection using an authenticator app (TOTP).",
+        "status": "Status:",
+        "enabled": "On",
+        "disabled": "Off",
+        "enableAction": "Enable 2FA",
+        "disableAction": "Disable 2FA",
+        "passwordRequired": "Enter your password.",
+        "codeInvalid": "Invalid code.",
+        "qrAlt": "QR code to scan with an authenticator app",
+        "qrHelp": "Scan the QR code with an authenticator app (Google Authenticator, Authy…), then enter the 6-digit code to finish.",
+        "manualUri": "Can't scan? Enter the setup key manually:",
+        "verifyAction": "Verify code",
+        "recoveryTitle": "Recovery codes",
+        "recoveryWarning": "These codes are shown only once. Copy or download them and keep them somewhere safe — each code works one time when you can't use your authenticator app.",
+        "copyAllCodes": "Copy all",
+        "downloadCodes": "Download (.txt)",
+        "savedCodes": "I've saved these codes",
+        "enabledToast": "Two-factor authentication enabled.",
+        "disabledToast": "Two-factor authentication disabled.",
+        "alreadyEnabled": "2FA is already enabled on this account.",
+        "invalidCode": "The code is invalid or expired.",
+        "disableTitle": "Disable two-factor authentication?",
+        "disableDescription": "Enter your password and a current code to turn 2FA off. Your account will be protected by password only."
+      },
+      "sessions": {
+        "title": "Active sessions",
+        "description": "Devices currently signed in to your account.",
+        "device": "Device",
+        "ip": "IP address",
+        "lastUsed": "Last active",
+        "current": "This device",
+        "unknownDevice": "Unknown device",
+        "revoke": "Sign out",
+        "revokeOne": "Sign out {{device}}",
+        "revokeAll": "Sign out all",
+        "revokeAllTitle": "Sign out all devices?",
+        "revokeAllDescription": "Every session — including the one you're using now — will end and you will be signed out of the site.",
+        "revokedToast": "Device signed out.",
+        "allRevokedToast": "All devices signed out.",
+        "revokeFailed": "Could not sign out the session. Please try again.",
+        "empty": "No active sessions.",
+        "hint": "If you don't recognize a device, sign it out and change your password immediately."
+      },
+      "loginHistory": {
+        "title": "Login history",
+        "description": "Recent sign-in attempts on your account.",
+        "time": "Time",
+        "device": "Device",
+        "ip": "IP address",
+        "result": "Result",
+        "success": "Success",
+        "failure": "Failed",
+        "empty": "No sign-ins recorded yet."
+      },
+      "antiPhishing": {
+        "title": "Anti-phishing code",
+        "description": "This code appears in every official CoinBucket email. An email without it may be a spoof.",
+        "codeLabel": "Anti-phishing code",
+        "save": "Save code",
+        "savedToast": "Anti-phishing code saved. It will appear in future emails.",
+        "lengthHint": "{{min}} to {{max}} characters.",
+        "codeLength": "The code must be {{min}} to {{max}} characters."
+      }
+    },
+    "apiKeys": {
+      "pageTitle": "API keys",
+      "pageDescription": "Create and manage keys for connecting to the CoinBucket API.",
+      "title": "API keys",
+      "description": "Revoked keys stop working immediately.",
+      "empty": "You have no API keys yet. Create your first key to start using the API.",
+      "requires2Fa": "2FA required",
+      "neverUsed": "Never used",
+      "statusActive": "Active",
+      "statusRevoked": "Revoked",
+      "revoke": "Revoke",
+      "revokeTitle": "Revoke key “{{label}}”?",
+      "revokeDescription": "The key stops working immediately and cannot be restored. Applications using it will lose access.",
+      "revokedToast": "API key revoked.",
+      "revokeFailed": "Could not revoke the key. Please try again.",
+      "columns": {
+        "label": "Key",
+        "scopes": "Scopes",
+        "created": "Created",
+        "lastUsed": "Last used",
+        "status": "Status"
+      },
+      "scopes": {
+        "read": "Read — market and account data",
+        "trade": "Trade — place and cancel orders",
+        "withdraw": "Withdraw — move assets (IP whitelist required)"
+      },
+      "create": {
+        "title": "Create API key",
+        "description": "The key works immediately after creation. The secret is shown exactly once.",
+        "labelLabel": "Key label",
+        "labelMin": "At least 2 characters.",
+        "labelMax": "At most 50 characters.",
+        "scopeRequired": "Select at least one scope.",
+        "scopesLabel": "Scopes",
+        "withdrawHint": "Requires at least 1 IP address in the whitelist.",
+        "withdrawNeedsIp": "The withdraw scope requires at least 1 IP address in the whitelist.",
+        "ipLabel": "IP whitelist (one per line)",
+        "ipHint": "Leave empty to allow any IP. For the withdraw scope, add at least 1 IP.",
+        "requires2FaLabel": "Require 2FA when using this key",
+        "submit": "Create key"
+      },
+      "secret": {
+        "title": "Save your secret now",
+        "description": "The secret is shown this one time only — once you close this dialog it cannot be retrieved.",
+        "warningTitle": "Cannot be shown again",
+        "warningBody": "If you lose the secret, you must revoke this key and create a new one.",
+        "keyId": "Key ID (sent as the X-API-KEY header)",
+        "secret": "Secret (used to sign HMAC-SHA256)",
+        "acknowledge": "I have stored the secret somewhere safe.",
+        "done": "Done"
+      },
+      "signing": {
+        "title": "Request signing guide (HMAC-SHA256)",
+        "description": "Send three headers: X-API-KEY (the key id), X-TIMESTAMP (milliseconds) and X-SIGNATURE (lowercase hex of the HMAC-SHA256 over the canonical string below).",
+        "canonical": "Canonical string",
+        "example": "Example (GET, empty body)",
+        "reference": "Full details live in the project's docs/api-keys.md."
+      }
+    },
+    "kyc": {
+      "pageTitle": "Identity (KYC)",
+      "pageDescription": "Verify your identity to unlock higher limits.",
+      "title": "Verification status",
+      "description": "Your current identity verification state.",
+      "currentTier": "Current tier:",
+      "tierName": "Tier {{tier}}",
+      "submittedAt": "Submitted: {{time}}",
+      "decidedAt": "Decided: {{time}}",
+      "rejectedDefaultReason": "The submission did not meet verification requirements.",
+      "rejectedGuidance": "Check your details and submit again.",
+      "expiredGuidance": "Your verification has lapsed. Re-submit to keep your limits.",
+      "submittedToast": "KYC submitted. We'll notify you when there's a decision.",
+      "submitFailed": "Could not submit. Please try again.",
+      "status": {
+        "none": "Not submitted",
+        "pending": "Verifying",
+        "in_review": "Manual review",
+        "approved": "Approved",
+        "rejected": "Rejected",
+        "expired": "Expired"
+      },
+      "submit": {
+        "title": "Submit for verification",
+        "description": "Three steps, free of charge:",
+        "step1": "Choose the tier you want and submit the request.",
+        "step2": "The provider verifies it (currently a simulated environment — no real documents are requested).",
+        "step3": "Receive the decision as an in-app notification.",
+        "tierLabel": "Choose a tier",
+        "action": "Submit",
+        "busy": "A submission is already in flight — you cannot submit another one right now."
+      },
+      "tiers": {
+        "title": "Verification tiers",
+        "description": "Each tier unlocks more of what the exchange offers.",
+        "tier": "Tier",
+        "verifies": "What it verifies",
+        "level0": "Email-verified account — market data and watchlist.",
+        "level1": "Identity document + selfie (liveness check).",
+        "level2": "Proof of address and source of funds."
+      }
+    },
+    "notifications": {
+      "pageTitle": "Notifications",
+      "pageDescription": "In-app notifications and how you receive them.",
+      "title": "Your notifications",
+      "description": "Unread notifications are shown first.",
+      "empty": "No notifications yet. Security and account updates will appear here.",
+      "markRead": "Mark as read",
+      "markAllRead": "Mark all as read",
+      "markedAllToast": "All notifications marked as read.",
+      "viewAll": "View all",
+      "bellLabel": "Notifications ({{count}} unread)",
+      "bellHeading": "Notifications",
+      "bellEmpty": "No new notifications.",
+      "category": {
+        "security": "Security",
+        "account": "Account",
+        "trading": "Trading",
+        "marketing": "Marketing"
+      },
+      "prefsTitle": "Notification preferences",
+      "prefsDescription": "Choose the delivery channel for each category.",
+      "prefsCategory": "Category",
+      "prefsEmail": "Email",
+      "prefsInApp": "In-app",
+      "lockedTooltip": "Security notifications are always on to keep your account safe.",
+      "prefsSaveFailed": "Could not save your preferences. Please try again."
+    },
+    "profile": {
+      "title": "Profile",
+      "description": "Your display information and experience preferences.",
+      "savedToast": "Profile saved.",
+      "emailReadOnly": "The email address cannot be changed after sign-up.",
+      "languageHint": "Applies to the whole site immediately.",
+      "theme": "Theme",
+      "themeSystem": "Match operating system",
+      "timeZone": "Time zone",
+      "reset": "Reset"
+    },
+    "privacy": {
+      "pageTitle": "Privacy",
+      "pageDescription": "Download your data or close your account.",
+      "export": {
+        "title": "Export your data",
+        "description": "Download a copy of the data CoinBucket holds about you: profile, settings and the audit trail.",
+        "action": "Download data",
+        "format": "A JSON file, generated at the moment you download.",
+        "doneToast": "Your data has been downloaded.",
+        "failedToast": "Could not export your data. Please try again."
+      },
+      "close": {
+        "title": "Close account",
+        "description": "This action cannot be undone. Make sure you have withdrawn all funds first.",
+        "warningTitle": "Read carefully before continuing",
+        "warningBody1": "The account is permanently deactivated; this email address cannot be used to register again.",
+        "warningBody2": "Transaction data is anonymized and retained as required by law, but access to the account is revoked immediately.",
+        "confirmLabel": "Type “{{text}}” exactly to confirm",
+        "confirmHint": "Case-sensitive.",
+        "action": "Close my account",
+        "failed": "Could not close the account. Check your password and try again.",
+        "closedToast": "Your account has been closed. Goodbye, and thank you."
+      }
+    }
+  },
+  "admin": {
+    "nav": {
+      "label": "Admin",
+      "dashboard": "Dashboard",
+      "users": "Users",
+      "kyc": "KYC",
+      "audit": "Audit",
+      "limits": "Limits",
+      "collapse": "Collapse sidebar",
+      "expand": "Expand sidebar",
+      "openMenu": "Open admin menu",
+      "closeMenu": "Close admin menu",
+      "backToApp": "Back to app"
+    },
+    "common": {
+      "noPermissionTitle": "No permission",
+      "noPermissionBody": "Your account does not have admin access to this area. If you believe this is a mistake, contact your CoinBucket system administrator.",
+      "loadError": "Could not load data: {{message}}",
+      "retry": "Retry",
+      "refresh": "Refresh",
+      "cancel": "Cancel",
+      "close": "Close",
+      "tier": "Tier {{tier}}"
+    },
+    "status": {
+      "valid": "Valid",
+      "invalid": "Invalid",
+      "open": "Open",
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "dashboard": {
+      "title": "Dashboard",
+      "subtitle": "CoinBucket operations status.",
+      "auditTitle": "Audit chain",
+      "entryCount": "Entries",
+      "headHash": "Head hash",
+      "kycTitle": "KYC queue",
+      "viewQueue": "View queue",
+      "viewAudit": "View log"
+    },
+    "audit": {
+      "title": "Audit",
+      "subtitle": "Hash-chained action log, searchable by filter.",
+      "chainValid": "Audit chain valid",
+      "chainInvalid": "Audit chain INVALID",
+      "chainBrokenAt": "Broken at entry {{id}}",
+      "chainHeadHash": "Head hash",
+      "chainEntries": "{{count}} entries",
+      "filters": {
+        "actor": "Actor id",
+        "subjectType": "Subject type",
+        "subjectId": "Subject id",
+        "action": "Action (prefix)",
+        "from": "From",
+        "to": "To",
+        "apply": "Apply",
+        "reset": "Clear filters",
+        "invalidRange": "“From” must be on or before “To”."
+      },
+      "columns": {
+        "time": "Time",
+        "actor": "Actor",
+        "action": "Action",
+        "subject": "Subject",
+        "ip": "IP",
+        "hash": "Hash"
+      },
+      "empty": "No entries match these filters.",
+      "export": "Export CSV",
+      "exporting": "Exporting…",
+      "exportError": "Could not export CSV: {{message}}"
+    },
+    "kyc": {
+      "queue": {
+        "title": "KYC review",
+        "subtitle": "Applications escalated by the provider for a manual decision.",
+        "statusAll": "All",
+        "columns": {
+          "user": "User",
+          "tier": "Tier",
+          "status": "Status",
+          "submittedAt": "Submitted at",
+          "decidedBy": "Decided by",
+          "note": "Note"
+        },
+        "empty": "No applications.",
+        "decide": "Decide"
+      },
+      "decision": {
+        "title": "KYC decision",
+        "approve": "Approve",
+        "reject": "Reject",
+        "reason": "Reason",
+        "reasonOptional": "optional",
+        "reasonRequiredHint": "required",
+        "reasonPlaceholder": "Reason shown to the user on rejection…",
+        "reasonRequired": "A reason is required to reject.",
+        "reasonMin": "Reason must be at least {{min}} characters.",
+        "reasonMax": "Reason must be at most {{max}} characters.",
+        "submit": "Record decision",
+        "submitting": "Recording…",
+        "success": "KYC decision recorded.",
+        "errors": {
+          "own": "You cannot decide your own application.",
+          "alreadyDecided": "This application has already been decided.",
+          "notFound": "This application was not found.",
+          "stale": "The application changed state; refresh the queue.",
+          "fallback": "Could not record the decision: {{message}}"
+        }
+      },
+      "limits": {
+        "title": "KYC tier limits",
+        "subtitle": "USD caps per action; 0 blocks the action for that tier.",
+        "action": "Action",
+        "daily": "Daily (USD)",
+        "monthly": "Monthly (USD)",
+        "actions": {
+          "trade": "Trade",
+          "deposit": "Deposit",
+          "withdraw": "Withdraw"
+        },
+        "save": "Save limits",
+        "saving": "Saving…",
+        "saved": "Limits saved.",
+        "invalid": "Enter a number greater than or equal to 0.",
+        "saveError": "Could not save limits: {{message}}",
+        "empty": "No limits configured yet."
+      }
+    },
+    "users": {
+      "title": "Users",
+      "subtitle": "Look up accounts, KYC status and activity.",
+      "searchLabel": "Search users",
+      "apiPending": "API not yet available",
+      "body": "User search ships in an upcoming phase. The interface below is ready to wire as soon as the API is published."
     }
   }
 }

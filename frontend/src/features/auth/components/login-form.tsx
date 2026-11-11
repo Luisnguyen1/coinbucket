@@ -23,7 +23,10 @@ const makeSchema = (t: TFunction) =>
 
 const makeCodeSchema = (t: TFunction) =>
   z.object({
-    code: z.string().min(6, t('auth.twoFactor.codeInvalid')).max(20, t('auth.twoFactor.codeInvalid')),
+    code: z
+      .string()
+      .min(6, t('auth.twoFactor.codeInvalid'))
+      .max(20, t('auth.twoFactor.codeInvalid')),
   })
 
 type LoginValues = { email: string; password: string }
@@ -65,12 +68,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
       setTicket(null)
       await navigate({ to: redirectTo ?? '/' })
     } catch (error) {
-      applyServerErrors(
-        error,
-        codeForm.setError,
-        ['code'],
-        t('auth.twoFactor.invalidCode'),
-      )
+      applyServerErrors(error, codeForm.setError, ['code'], t('auth.twoFactor.invalidCode'))
     }
   })
 

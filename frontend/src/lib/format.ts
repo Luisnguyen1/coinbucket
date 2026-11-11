@@ -84,6 +84,14 @@ export function formatDate(value: Nullable<string>, locale: Locale = 'en-US'): s
   return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
+/** Locale date + 24h time: Nov 5, 2026, 14:32 / 5 thg 11, 2026 14:32. */
+export function formatDateTime(value: Nullable<string>, locale: Locale = 'en-US'): string {
+  if (!value) return EMPTY
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return EMPTY
+  return `${formatDate(value, locale)} ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })}`
+}
+
 /** Locale-aware exact integer with grouping: 2,468 / 2.468. */
 export function formatNumber(value: Nullable<number>, locale: Locale = 'en-US'): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
@@ -110,6 +118,8 @@ export type Formatters = {
   percent: (value: Nullable<number>, fractionDigits?: number) => string
   /** Locale date: Nov 5, 2026 / 5 thg 11, 2026 */
   date: (value: Nullable<string>) => string
+  /** Locale date + 24h time: Nov 5, 2026, 14:32 */
+  dateTime: (value: Nullable<string>) => string
 }
 
 export function useFormat(): Formatters {
@@ -136,6 +146,7 @@ export function useFormat(): Formatters {
       number: (value) => formatNumber(value, locale),
       percent: (value, fractionDigits) => formatPercent(value, fractionDigits),
       date: (value) => formatDate(value, locale),
+      dateTime: (value) => formatDateTime(value, locale),
     }
   }, [currency, locale, rates])
 }

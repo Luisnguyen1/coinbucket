@@ -3,6 +3,7 @@ import { Coins, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { NotificationsBell } from '@/features/account/components/notifications-bell'
 import { UserMenu } from '@/features/auth/components/user-menu'
 import type { HubStatus } from '@/features/market/hooks/use-market-hub'
 import { cn } from '@/lib/utils'
@@ -80,6 +81,7 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
             <CurrencySwitcher />
             <LanguageSwitcher />
             <ThemeToggle />
+            <NotificationsBell />
           </div>
           <div className="hidden sm:block">
             <UserMenu />
@@ -126,6 +128,7 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
                 <CurrencySwitcher />
                 <LanguageSwitcher />
                 <ThemeToggle />
+                <NotificationsBell />
               </div>
             </div>
             <UserMenu />

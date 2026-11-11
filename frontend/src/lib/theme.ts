@@ -1,15 +1,30 @@
 import { create } from 'zustand'
 
 export type Theme = 'dark' | 'light'
+/** The user-facing preference: explicit dark/light or follow the OS (`system`). */
+export type ThemePreference = Theme | 'system'
 
 const STORAGE_KEY = 'cb-theme'
 
-function readStoredTheme(): Theme {
+function isTheme(value: string | null): value is ThemePreference {
+  return value === 'dark' || value === 'light' || value === 'system'
+}
+
+function readStoredPreference(): ThemePreference {
   try {
-    return localStorage.getItem(STORAGE_KEY) === 'light' ? 'light' : 'dark'
+    const stored = localStorage.getItem(STORAGE_KEY)
+    return isTheme(stored) ? stored : 'dark'
   } catch {
     return 'dark'
   }
+}
+
+function systemPrefersDark(): boolean {
+  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+}
+
+function resolveTheme(preference: ThemePreference): Theme {
+  return preference === 'system' ? (systemPrefersDark() ? 'dark' : 'light') : preference
 }
 
 function applyTheme(theme: Theme) {
@@ -18,25 +33,44 @@ function applyTheme(theme: Theme) {
 }
 
 type ThemeState = {
+  /** What the user picked (persisted). */
+  preference: ThemePreference
+  /** What is rendered — `system` resolved against the OS setting. */
   theme: Theme
+  setPreference: (preference: ThemePreference) => void
   toggle: () => void
 }
 
 /** Theme preference only (never auth data) is persisted to localStorage. */
 export const useThemeStore = create<ThemeState>((set, get) => {
-  const initial = readStoredTheme()
-  applyTheme(initial)
+  const initial = readStoredPreference()
+  applyTheme(resolveTheme(initial))
   return {
-    theme: initial,
-    toggle: () => {
-      const next: Theme = get().theme === 'dark' ? 'light' : 'dark'
-      applyTheme(next)
+    preference: initial,
+    theme: resolveTheme(initial),
+    setPreference: (preference) => {
+      const theme = resolveTheme(preference)
+      applyTheme(theme)
       try {
-        localStorage.setItem(STORAGE_KEY, next)
+        localStorage.setItem(STORAGE_KEY, preference)
       } catch {
         // storage unavailable (private mode) — theme still applies for this session
       }
-      set({ theme: next })
+      set({ preference, theme })
+    },
+    // The header toggle stays a binary switch: it always lands on an explicit theme.
+    toggle: () => {
+      const next: Theme = get().theme === 'dark' ? 'light' : 'dark'
+      get().setPreference(next)
     },
   }
 })
+
+// Follow the OS while the preference is `system` (no React involvement needed).
+if (typeof window !== 'undefined' && window.matchMedia) {
+  const media = window.matchMedia('(prefers-color-scheme: dark)')
+  media.addEventListener('change', () => {
+    const { preference, setPreference } = useThemeStore.getState()
+    if (preference === 'system') setPreference('system') // re-resolve and re-apply
+  })
+}

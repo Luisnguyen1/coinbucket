@@ -1,0 +1,188 @@
+import { useNavigate } from '@tanstack/react-router'
+import { MonitorSmartphone } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
+
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Skeleton } from '@/components/ui/skeleton'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
+import { useLogout } from '@/features/auth/hooks/use-auth'
+import { ApiError } from '@/lib/api/client'
+import { useFormat } from '@/lib/format'
+
+import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-security'
+
+/** Active sessions: device, IP, last used, current badge; revoke one or all. */
+export function SessionsCard() {
+  const { t } = useTranslation()
+  const { dateTime } = useFormat()
+  const sessions = useSessions()
+  const revoke = useRevokeSession()
+  const revokeAll = useRevokeAllSessions()
+  const logout = useLogout()
+  const navigate = useNavigate()
+
+  // Revoking the current session (alone or as part of "revoke all") also kills this browser's
+  // refresh cookie, so the local session is dropped and the user is signed out here.
+  const handleSessionGone = () => {
+    logout.mutate(undefined, { onSettled: () => void navigate({ to: '/' }) })
+    toast.success(t('account.security.sessions.allRevokedToast'))
+  }
+
+  const onRevokeOne = (id: string, isCurrent: boolean) => {
+    revoke.mutate(id, {
+      onSuccess: () => {
+        if (isCurrent) {
+          handleSessionGone()
+        } else {
+          toast.success(t('account.security.sessions.revokedToast'))
+        }
+      },
+      onError: (error) =>
+        toast.error(
+          error instanceof ApiError ? error.message : t('account.security.sessions.revokeFailed'),
+        ),
+    })
+  }
+
+  return (
+    <Card>
+      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
+        <div className="flex flex-col gap-1.5">
+          <CardTitle>{t('account.security.sessions.title')}</CardTitle>
+          <CardDescription>{t('account.security.sessions.description')}</CardDescription>
+        </div>
+        <AlertDialog>
+          <AlertDialogTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={sessions.isLoading || (sessions.data?.length ?? 0) === 0}
+            >
+              {t('account.security.sessions.revokeAll')}
+            </Button>
+          </AlertDialogTrigger>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t('account.security.sessions.revokeAllTitle')}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t('account.security.sessions.revokeAllDescription')}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t('account.common.cancel')}</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() =>
+                  revokeAll.mutate(undefined, {
+                    onSuccess: handleSessionGone,
+                    onError: () => toast.error(t('account.security.sessions.revokeFailed')),
+                  })
+                }
+              >
+                {t('account.security.sessions.revokeAll')}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </CardHeader>
+      <CardContent>
+        {sessions.isError ? (
+          <p className="py-6 text-center text-sm text-destructive">
+            {t('account.common.loadError', { message: sessions.error.message })}
+          </p>
+        ) : !sessions.data ? (
+          <div className="flex flex-col gap-2">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-11 w-full" />
+            ))}
+          </div>
+        ) : sessions.data.length === 0 ? (
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <span
+              aria-hidden
+              className="flex size-11 items-center justify-center rounded-full bg-muted"
+            >
+              <MonitorSmartphone className="size-5 text-muted-foreground" />
+            </span>
+            <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+              {t('account.security.sessions.empty')}
+            </p>
+          </div>
+        ) : (
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t('account.security.sessions.device')}</TableHead>
+                <TableHead>{t('account.security.sessions.ip')}</TableHead>
+                <TableHead>{t('account.security.sessions.lastUsed')}</TableHead>
+                <TableHead className="text-right">{t('account.common.actions')}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {sessions.data.map((session) => (
+                <TableRow key={session.id}>
+                  <TableCell>
+                    <div className="flex flex-col">
+                      <span className="font-medium">
+                        {session.deviceName ?? t('account.security.sessions.unknownDevice')}
+                        {session.isCurrent && (
+                          <Badge variant="secondary" className="ml-2 align-middle">
+                            {t('account.security.sessions.current')}
+                          </Badge>
+                        )}
+                      </span>
+                      <span className="text-xs text-muted-foreground">
+                        {[session.browser, session.os].filter(Boolean).join(' · ') || '—'}
+                      </span>
+                    </div>
+                  </TableCell>
+                  <TableCell className="tabular-nums">{session.ip ?? '—'}</TableCell>
+                  <TableCell className="text-muted-foreground tabular-nums">
+                    {dateTime(session.lastUsedAt)}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="text-destructive hover:text-destructive"
+                      disabled={revoke.isPending && revoke.variables === session.id}
+                      aria-label={t('account.security.sessions.revokeOne', {
+                        device: session.deviceName ?? t('account.security.sessions.unknownDevice'),
+                      })}
+                      onClick={() => onRevokeOne(session.id, session.isCurrent)}
+                    >
+                      {revoke.isPending && revoke.variables === session.id
+                        ? t('account.common.working')
+                        : t('account.security.sessions.revoke')}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        )}
+        <p className="mt-3 text-xs text-muted-foreground">{t('account.security.sessions.hint')}</p>
+      </CardContent>
+    </Card>
+  )
+}

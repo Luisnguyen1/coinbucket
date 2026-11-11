@@ -83,6 +83,24 @@ public static class IdentityModule
                         ClockSkew = TimeSpan.FromSeconds(30),
                         NameClaimType = JwtRegisteredClaimNames.Name,
                     };
+                    // SignalR's WebSockets transport cannot set headers, so the browser client sends
+                    // the access token as a query string on the negotiate/upgrade requests.
+                    bearer.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            var accessToken = context.Request.Query["access_token"];
+                            if (
+                                !string.IsNullOrEmpty(accessToken)
+                                && context.HttpContext.Request.Path.StartsWithSegments("/hubs")
+                            )
+                            {
+                                context.Token = accessToken;
+                            }
+
+                            return Task.CompletedTask;
+                        },
+                    };
                 }
             );
 

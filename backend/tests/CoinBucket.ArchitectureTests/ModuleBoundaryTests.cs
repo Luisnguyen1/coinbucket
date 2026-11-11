@@ -10,7 +10,16 @@ public class ModuleBoundaryTests
 {
     private const string Root = "CoinBucket.Modules";
 
-    private static readonly string[] ModuleNames = ["Identity", "Market", "Kyc", "Audit", "Notifications"];
+    private static readonly string[] ModuleNames =
+    [
+        "Identity",
+        "Market",
+        "Kyc",
+        "Audit",
+        "Notifications",
+        "Trading",
+        "Ledger",
+    ];
 
     public static readonly TheoryData<string> Modules = new(ModuleNames);
 

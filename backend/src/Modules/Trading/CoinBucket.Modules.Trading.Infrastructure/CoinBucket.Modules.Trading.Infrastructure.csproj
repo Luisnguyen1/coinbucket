@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" PrivateAssets="all" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Infrastructure\CoinBucket.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Trading.Application\CoinBucket.Modules.Trading.Application.csproj" />
+  </ItemGroup>
+</Project>

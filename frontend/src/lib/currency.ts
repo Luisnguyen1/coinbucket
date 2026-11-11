@@ -71,6 +71,8 @@ function isDisplayCurrency(value: string | null): value is DisplayCurrency {
   return value !== null && (DISPLAY_CURRENCIES as readonly string[]).includes(value)
 }
 
+export { isDisplayCurrency }
+
 function readStoredCurrency(): DisplayCurrency {
   try {
     const stored = localStorage.getItem(CURRENCY_STORAGE_KEY)

@@ -1,0 +1,145 @@
+// Validating benchmarks:
+// ***** BenchmarkRunner: Start   *****
+// ***** Found 1 benchmark(s) in total *****
+// ***** Building 1 exe(s) in Parallel: Start   *****
+// start dotnet  restore --nodeReuse:false /p:UseSharedCompilation=false /p:Deterministic=true /p:Optimize=true /p:ArtifactsPath="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1/" /p:OutDir="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\bin\Release\net10.0/" /p:OutputPath="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\bin\Release\net10.0/" /p:PublishDir="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\publish/" in C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1
+// command took 2.14 sec and exited with 0
+// start dotnet  build -c Release --no-restore --nodeReuse:false /p:UseSharedCompilation=false /p:Deterministic=true /p:Optimize=true /p:ArtifactsPath="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1/" /p:OutDir="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\bin\Release\net10.0/" /p:OutputPath="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\bin\Release\net10.0/" /p:PublishDir="C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\publish/" --output "C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\bin\Release\net10.0/" in C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1
+// command took 17.47 sec and exited with 0
+// ***** Done, took 00:00:19 (19.79 sec)   *****
+// Found 1 benchmarks:
+//   MatchingEngineBenchmarks.CrossTradeChurn: Job-NTRUNJ(IterationCount=5, WarmupCount=3)
+
+Setup power plan (GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c FriendlyName: High performance)
+// **************************
+// Benchmark: MatchingEngineBenchmarks.CrossTradeChurn: Job-NTRUNJ(IterationCount=5, WarmupCount=3)
+// *** Execute ***
+// Launch: 1 / 1
+// Execute: dotnet CoinBucket.Engine.Benchmarks-1.dll --anonymousPipes 2304 2300 --benchmarkName CoinBucket.Engine.Benchmarks.MatchingEngineBenchmarks.CrossTradeChurn --job "IterationCount=5, WarmupCount=3" --benchmarkId 0 in C:\Users\Van Manh HPC-01\Desktop\coinbucket\backend\tests\CoinBucket.Engine.Benchmarks\bin\Release\net10.0\CoinBucket.Engine.Benchmarks-1\bin\Release\net10.0
+// BeforeAnythingElse
+
+// Benchmark Process Environment Information:
+// BenchmarkDotNet v0.15.8
+// Runtime=.NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+// GC=Concurrent Workstation
+// HardwareIntrinsics=AVX2+BMI1+BMI2+F16C+FMA+LZCNT+MOVBE,AVX,SSE3+SSSE3+SSE4.1+SSE4.2+POPCNT,X86Base+SSE+SSE2,AES+PCLMUL VectorSize=256
+// Job: Job-NTRUNJ(IterationCount=5, WarmupCount=3)
+
+OverheadJitting  1: 10000 op, 1091600.00 ns, 109.1600 ns/op
+WorkloadJitting  1: 10000 op, 28792500.00 ns, 2.8793 us/op
+
+OverheadJitting  2: 160000 op, 600900.00 ns, 3.7556 ns/op
+WorkloadJitting  2: 160000 op, 277611200.00 ns, 1.7351 us/op
+
+WorkloadPilot    1: 160000 op, 144003700.00 ns, 900.0231 ns/op
+WorkloadPilot    2: 320000 op, 285241300.00 ns, 891.3791 ns/op
+WorkloadPilot    3: 640000 op, 532570800.00 ns, 832.1419 ns/op
+
+OverheadWarmup   1: 640000 op, 3300.00 ns, 0.0052 ns/op
+OverheadWarmup   2: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadWarmup   3: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadWarmup   4: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadWarmup   5: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadWarmup   6: 640000 op, 700.00 ns, 0.0011 ns/op
+
+OverheadActual   1: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   2: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   3: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   4: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   5: 640000 op, 700.00 ns, 0.0011 ns/op
+OverheadActual   6: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   7: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   8: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual   9: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual  10: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual  11: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual  12: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual  13: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual  14: 640000 op, 800.00 ns, 0.0013 ns/op
+OverheadActual  15: 640000 op, 800.00 ns, 0.0013 ns/op
+
+WorkloadWarmup   1: 640000 op, 585158800.00 ns, 914.3106 ns/op
+WorkloadWarmup   2: 640000 op, 570992700.00 ns, 892.1761 ns/op
+WorkloadWarmup   3: 640000 op, 501237000.00 ns, 783.1828 ns/op
+
+// BeforeActualRun
+WorkloadActual   1: 640000 op, 503952200.00 ns, 787.4253 ns/op
+WorkloadActual   2: 640000 op, 520750100.00 ns, 813.6720 ns/op
+WorkloadActual   3: 640000 op, 499385800.00 ns, 780.2903 ns/op
+WorkloadActual   4: 640000 op, 521704100.00 ns, 815.1627 ns/op
+WorkloadActual   5: 640000 op, 496442800.00 ns, 775.6919 ns/op
+
+// AfterActualRun
+WorkloadResult   1: 640000 op, 503951400.00 ns, 787.4241 ns/op
+WorkloadResult   2: 640000 op, 520749300.00 ns, 813.6708 ns/op
+WorkloadResult   3: 640000 op, 499385000.00 ns, 780.2891 ns/op
+WorkloadResult   4: 640000 op, 521703300.00 ns, 815.1614 ns/op
+WorkloadResult   5: 640000 op, 496442000.00 ns, 775.6906 ns/op
+// GC:  16 0 0 389120000 640000
+// Threading:  0 0 640000
+
+// AfterAll
+// Benchmark Process 1724 has exited with code 0.
+
+Mean = 794.447 ns, StdErr = 8.367 ns (1.05%), N = 5, StdDev = 18.710 ns
+Min = 775.691 ns, Q1 = 780.289 ns, Median = 787.424 ns, Q3 = 813.671 ns, Max = 815.161 ns
+IQR = 33.382 ns, LowerFence = 730.216 ns, UpperFence = 863.743 ns
+ConfidenceInterval = [722.403 ns; 866.492 ns] (CI 99.9%), Margin = 72.044 ns (9.07% of Mean)
+Skewness = 0.19, Kurtosis = 0.79, MValue = 2
+
+// ** Remained 0 (0.0 %) benchmark(s) to run. Estimated finish 2026-11-12 3:28 (0h 0m from now) **
+Successfully reverted power plan (GUID: 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c FriendlyName: High performance)
+// ***** BenchmarkRunner: Finish  *****
+
+// * Export *
+  BenchmarkDotNet.Artifacts\results\CoinBucket.Engine.Benchmarks.MatchingEngineBenchmarks-report.csv
+  BenchmarkDotNet.Artifacts\results\CoinBucket.Engine.Benchmarks.MatchingEngineBenchmarks-report-github.md
+  BenchmarkDotNet.Artifacts\results\CoinBucket.Engine.Benchmarks.MatchingEngineBenchmarks-report.html
+
+// * Detailed results *
+MatchingEngineBenchmarks.CrossTradeChurn: Job-NTRUNJ(IterationCount=5, WarmupCount=3)
+Runtime = .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3; GC = Concurrent Workstation
+Mean = 794.447 ns, StdErr = 8.367 ns (1.05%), N = 5, StdDev = 18.710 ns
+Min = 775.691 ns, Q1 = 780.289 ns, Median = 787.424 ns, Q3 = 813.671 ns, Max = 815.161 ns
+IQR = 33.382 ns, LowerFence = 730.216 ns, UpperFence = 863.743 ns
+ConfidenceInterval = [722.403 ns; 866.492 ns] (CI 99.9%), Margin = 72.044 ns (9.07% of Mean)
+Skewness = 0.19, Kurtosis = 0.79, MValue = 2
+-------------------- Histogram --------------------
+[767.197 ns ; 795.918 ns) | @@@
+[795.918 ns ; 829.522 ns) | @@
+---------------------------------------------------
+
+// * Summary *
+
+BenchmarkDotNet v0.15.8, Windows 10 (10.0.19045.6466/22H2/2022Update)
+Intel Xeon CPU E5-2686 v4 2.30GHz, 2 CPU, 72 logical and 36 physical cores
+.NET SDK 10.0.404
+  [Host]     : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+  Job-NTRUNJ : .NET 10.0.15 (10.0.15, 10.0.1526.53008), X64 RyuJIT x86-64-v3
+
+IterationCount=5  WarmupCount=3  
+
+| Method          | Mean     | Error    | StdDev   | Ratio | RatioSD | Gen0   | Allocated | Alloc Ratio |
+|---------------- |---------:|---------:|---------:|------:|--------:|-------:|----------:|------------:|
+| CrossTradeChurn | 794.4 ns | 72.04 ns | 18.71 ns |  1.00 |    0.03 | 0.0250 |     608 B |        1.00 |
+
+// * Legends *
+  Mean        : Arithmetic mean of all measurements
+  Error       : Half of 99.9% confidence interval
+  StdDev      : Standard deviation of all measurements
+  Ratio       : Mean of the ratio distribution ([Current]/[Baseline])
+  RatioSD     : Standard deviation of the ratio distribution ([Current]/[Baseline])
+  Gen0        : GC Generation 0 collects per 1000 operations
+  Allocated   : Allocated memory per single operation (managed only, inclusive, 1KB = 1024B)
+  Alloc Ratio : Allocated memory ratio distribution ([Current]/[Baseline])
+  1 ns        : 1 Nanosecond (0.000000001 sec)
+
+// * Diagnostic Output - MemoryDiagnoser *
+
+
+// ***** BenchmarkRunner: End *****
+Run time: 00:00:07 (7.18 sec), executed benchmarks: 1
+
+Global total time: 00:00:27 (27.78 sec), executed benchmarks: 1
+// * Artifacts cleanup *
+Artifacts cleanup is finished

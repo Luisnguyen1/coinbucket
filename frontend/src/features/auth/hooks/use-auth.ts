@@ -9,7 +9,26 @@ import { useAuthStore } from '../store'
 export function useAuth() {
   const status = useAuthStore((s) => s.status)
   const user = useAuthStore((s) => s.user)
-  return { status, user, isAuthenticated: status === 'authenticated' }
+  const twoFactorEnabled = useAuthStore((s) => s.twoFactorEnabled)
+  return { status, user, isAuthenticated: status === 'authenticated', twoFactorEnabled }
+}
+
+/** Whether the account has TOTP 2FA enabled (learned at login; `null` after silent restore). */
+export function useTwoFactorEnabled(): boolean | null {
+  return useAuthStore((s) => s.twoFactorEnabled)
+}
+
+/** Records a 2FA enable/disable from the account security page. */
+export function useSetTwoFactorEnabled() {
+  return useAuthStore((s) => s.setTwoFactorEnabled)
+}
+
+/**
+ * Live access-token getter for transports that must read it per request instead of per mount
+ * (SignalR's `accessTokenFactory`): always resolves to the freshest in-memory token.
+ */
+export function getAccessToken(): string | null {
+  return useAuthStore.getState().accessToken
 }
 
 export function useLogin() {
@@ -18,8 +37,11 @@ export function useLogin() {
     mutationFn: (body: LoginRequest) => authApi.login(body),
     onSuccess: (result) => {
       // A 2FA challenge carries a ticket instead of a session; the login form collects the code.
+      // Either way the handshake tells us whether the account has 2FA enabled.
       if (!isTwoFactorChallenge(result)) {
-        setSession(result)
+        setSession(result, false)
+      } else {
+        useAuthStore.getState().setTwoFactorEnabled(true)
       }
     },
   })
@@ -30,7 +52,7 @@ export function useLoginTwoFactor() {
   const setSession = useAuthStore((s) => s.setSession)
   return useMutation({
     mutationFn: (body: TwoFactorLoginRequest) => authApi.loginTwoFactor(body),
-    onSuccess: setSession,
+    onSuccess: (result) => setSession(result, true),
   })
 }
 

@@ -10,14 +10,38 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteRouteImport } from './routes/account/route'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
+import { Route as AccountIndexRouteImport } from './routes/account/index'
+import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
+import { Route as AccountKycRouteImport } from './routes/account/kyc'
+import { Route as AccountNotificationsRouteImport } from './routes/account/notifications'
+import { Route as AccountPrivacyRouteImport } from './routes/account/privacy'
+import { Route as AccountProfileRouteImport } from './routes/account/profile'
+import { Route as AccountSecurityRouteImport } from './routes/account/security'
+import { Route as AdminIndexRouteImport } from './routes/admin/index'
+import { Route as AdminAuditRouteImport } from './routes/admin/audit'
+import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as CoinsSlugRouteImport } from './routes/coins.$slug'
+import { Route as AdminKycIndexRouteImport } from './routes/admin/kyc/index'
+import { Route as AdminKycLimitsRouteImport } from './routes/admin/kyc/limits'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AccountRouteRoute = AccountRouteRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -35,44 +59,202 @@ const WatchlistRoute = WatchlistRouteImport.update({
   path: '/watchlist',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AccountIndexRoute = AccountIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountApiKeysRoute = AccountApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountKycRoute = AccountKycRouteImport.update({
+  id: '/kyc',
+  path: '/kyc',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountNotificationsRoute = AccountNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountPrivacyRoute = AccountPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountProfileRoute = AccountProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountSecurityRoute = AccountSecurityRouteImport.update({
+  id: '/security',
+  path: '/security',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AdminIndexRoute = AdminIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminAuditRoute = AdminAuditRouteImport.update({
+  id: '/audit',
+  path: '/audit',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminUsersRoute = AdminUsersRouteImport.update({
+  id: '/users',
+  path: '/users',
+  getParentRoute: () => AdminRoute,
+} as any)
 const CoinsSlugRoute = CoinsSlugRouteImport.update({
   id: '/coins/$slug',
   path: '/coins/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AdminKycIndexRoute = AdminKycIndexRouteImport.update({
+  id: '/kyc/',
+  path: '/kyc/',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminKycLimitsRoute = AdminKycLimitsRouteImport.update({
+  id: '/kyc/limits',
+  path: '/kyc/limits',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/watchlist': typeof WatchlistRoute
+  '/account/api-keys': typeof AccountApiKeysRoute
+  '/account/kyc': typeof AccountKycRoute
+  '/account/notifications': typeof AccountNotificationsRoute
+  '/account/privacy': typeof AccountPrivacyRoute
+  '/account/profile': typeof AccountProfileRoute
+  '/account/security': typeof AccountSecurityRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/users': typeof AdminUsersRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/account/': typeof AccountIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/kyc/': typeof AdminKycIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/watchlist': typeof WatchlistRoute
+  '/account/api-keys': typeof AccountApiKeysRoute
+  '/account/kyc': typeof AccountKycRoute
+  '/account/notifications': typeof AccountNotificationsRoute
+  '/account/privacy': typeof AccountPrivacyRoute
+  '/account/profile': typeof AccountProfileRoute
+  '/account/security': typeof AccountSecurityRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/users': typeof AdminUsersRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/account': typeof AccountIndexRoute
+  '/admin': typeof AdminIndexRoute
+  '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/kyc': typeof AdminKycIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/account': typeof AccountRouteRouteWithChildren
+  '/admin': typeof AdminRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/watchlist': typeof WatchlistRoute
+  '/account/api-keys': typeof AccountApiKeysRoute
+  '/account/kyc': typeof AccountKycRoute
+  '/account/notifications': typeof AccountNotificationsRoute
+  '/account/privacy': typeof AccountPrivacyRoute
+  '/account/profile': typeof AccountProfileRoute
+  '/account/security': typeof AccountSecurityRoute
+  '/admin/audit': typeof AdminAuditRoute
+  '/admin/users': typeof AdminUsersRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/account/': typeof AccountIndexRoute
+  '/admin/': typeof AdminIndexRoute
+  '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/kyc/': typeof AdminKycIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/register' | '/watchlist' | '/coins/$slug'
+  fullPaths:
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/login'
+    | '/register'
+    | '/watchlist'
+    | '/account/api-keys'
+    | '/account/kyc'
+    | '/account/notifications'
+    | '/account/privacy'
+    | '/account/profile'
+    | '/account/security'
+    | '/admin/audit'
+    | '/admin/users'
+    | '/coins/$slug'
+    | '/account/'
+    | '/admin/'
+    | '/admin/kyc/limits'
+    | '/admin/kyc/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/register' | '/watchlist' | '/coins/$slug'
-  id: '__root__' | '/' | '/login' | '/register' | '/watchlist' | '/coins/$slug'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/watchlist'
+    | '/account/api-keys'
+    | '/account/kyc'
+    | '/account/notifications'
+    | '/account/privacy'
+    | '/account/profile'
+    | '/account/security'
+    | '/admin/audit'
+    | '/admin/users'
+    | '/coins/$slug'
+    | '/account'
+    | '/admin'
+    | '/admin/kyc/limits'
+    | '/admin/kyc'
+  id:
+    | '__root__'
+    | '/'
+    | '/account'
+    | '/admin'
+    | '/login'
+    | '/register'
+    | '/watchlist'
+    | '/account/api-keys'
+    | '/account/kyc'
+    | '/account/notifications'
+    | '/account/privacy'
+    | '/account/profile'
+    | '/account/security'
+    | '/admin/audit'
+    | '/admin/users'
+    | '/coins/$slug'
+    | '/account/'
+    | '/admin/'
+    | '/admin/kyc/limits'
+    | '/admin/kyc/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AccountRouteRoute: typeof AccountRouteRouteWithChildren
+  AdminRoute: typeof AdminRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   WatchlistRoute: typeof WatchlistRoute
@@ -86,6 +268,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/account': {
+      id: '/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AccountRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -109,6 +305,76 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof WatchlistRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/account/': {
+      id: '/account/'
+      path: '/'
+      fullPath: '/account/'
+      preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/api-keys': {
+      id: '/account/api-keys'
+      path: '/api-keys'
+      fullPath: '/account/api-keys'
+      preLoaderRoute: typeof AccountApiKeysRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/kyc': {
+      id: '/account/kyc'
+      path: '/kyc'
+      fullPath: '/account/kyc'
+      preLoaderRoute: typeof AccountKycRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/notifications': {
+      id: '/account/notifications'
+      path: '/notifications'
+      fullPath: '/account/notifications'
+      preLoaderRoute: typeof AccountNotificationsRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/privacy': {
+      id: '/account/privacy'
+      path: '/privacy'
+      fullPath: '/account/privacy'
+      preLoaderRoute: typeof AccountPrivacyRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/profile': {
+      id: '/account/profile'
+      path: '/profile'
+      fullPath: '/account/profile'
+      preLoaderRoute: typeof AccountProfileRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/security': {
+      id: '/account/security'
+      path: '/security'
+      fullPath: '/account/security'
+      preLoaderRoute: typeof AccountSecurityRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/admin/': {
+      id: '/admin/'
+      path: '/'
+      fullPath: '/admin/'
+      preLoaderRoute: typeof AdminIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/audit': {
+      id: '/admin/audit'
+      path: '/audit'
+      fullPath: '/admin/audit'
+      preLoaderRoute: typeof AdminAuditRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/users': {
+      id: '/admin/users'
+      path: '/users'
+      fullPath: '/admin/users'
+      preLoaderRoute: typeof AdminUsersRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/coins/$slug': {
       id: '/coins/$slug'
       path: '/coins/$slug'
@@ -116,11 +382,69 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoinsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/admin/kyc/': {
+      id: '/admin/kyc/'
+      path: '/kyc'
+      fullPath: '/admin/kyc/'
+      preLoaderRoute: typeof AdminKycIndexRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/kyc/limits': {
+      id: '/admin/kyc/limits'
+      path: '/kyc/limits'
+      fullPath: '/admin/kyc/limits'
+      preLoaderRoute: typeof AdminKycLimitsRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
+interface AccountRouteRouteChildren {
+  AccountApiKeysRoute: typeof AccountApiKeysRoute
+  AccountKycRoute: typeof AccountKycRoute
+  AccountNotificationsRoute: typeof AccountNotificationsRoute
+  AccountPrivacyRoute: typeof AccountPrivacyRoute
+  AccountProfileRoute: typeof AccountProfileRoute
+  AccountSecurityRoute: typeof AccountSecurityRoute
+  AccountIndexRoute: typeof AccountIndexRoute
+}
+
+const AccountRouteRouteChildren: AccountRouteRouteChildren = {
+  AccountApiKeysRoute: AccountApiKeysRoute,
+  AccountKycRoute: AccountKycRoute,
+  AccountNotificationsRoute: AccountNotificationsRoute,
+  AccountPrivacyRoute: AccountPrivacyRoute,
+  AccountProfileRoute: AccountProfileRoute,
+  AccountSecurityRoute: AccountSecurityRoute,
+  AccountIndexRoute: AccountIndexRoute,
+}
+
+const AccountRouteRouteWithChildren = AccountRouteRoute._addFileChildren(
+  AccountRouteRouteChildren,
+)
+
+interface AdminRouteChildren {
+  AdminAuditRoute: typeof AdminAuditRoute
+  AdminUsersRoute: typeof AdminUsersRoute
+  AdminIndexRoute: typeof AdminIndexRoute
+  AdminKycLimitsRoute: typeof AdminKycLimitsRoute
+  AdminKycIndexRoute: typeof AdminKycIndexRoute
+}
+
+const AdminRouteChildren: AdminRouteChildren = {
+  AdminAuditRoute: AdminAuditRoute,
+  AdminUsersRoute: AdminUsersRoute,
+  AdminIndexRoute: AdminIndexRoute,
+  AdminKycLimitsRoute: AdminKycLimitsRoute,
+  AdminKycIndexRoute: AdminKycIndexRoute,
+}
+
+const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AccountRouteRoute: AccountRouteRouteWithChildren,
+  AdminRoute: AdminRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   WatchlistRoute: WatchlistRoute,

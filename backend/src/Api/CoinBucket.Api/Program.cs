@@ -9,10 +9,14 @@ using CoinBucket.Modules.Identity.Infrastructure;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
 using CoinBucket.Modules.Kyc.Infrastructure;
 using CoinBucket.Modules.Kyc.Infrastructure.Database;
+using CoinBucket.Modules.Ledger.Infrastructure;
+using CoinBucket.Modules.Ledger.Infrastructure.Database;
 using CoinBucket.Modules.Market.Infrastructure;
 using CoinBucket.Modules.Market.Infrastructure.Database;
 using CoinBucket.Modules.Notifications.Infrastructure;
 using CoinBucket.Modules.Notifications.Infrastructure.Database;
+using CoinBucket.Modules.Trading.Infrastructure;
+using CoinBucket.Modules.Trading.Infrastructure.Database;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -28,6 +32,8 @@ builder.Services.AddMarketModule(builder.Configuration);
 builder.Services.AddKycModule(builder.Configuration);
 builder.Services.AddAuditModule(builder.Configuration);
 builder.Services.AddNotificationsModule(builder.Configuration);
+builder.Services.AddTradingModule(builder.Configuration);
+builder.Services.AddLedgerModule(builder.Configuration);
 
 builder.Services.AddHandlerDecorators();
 
@@ -62,6 +68,8 @@ if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
     await app.MigrateDatabaseAsync<KycDbContext>();
     await app.MigrateDatabaseAsync<AuditDbContext>();
     await app.MigrateDatabaseAsync<NotificationsDbContext>();
+    await app.MigrateDatabaseAsync<TradingDbContext>();
+    await app.MigrateDatabaseAsync<LedgerDbContext>();
 }
 
 await app.RunAsync();

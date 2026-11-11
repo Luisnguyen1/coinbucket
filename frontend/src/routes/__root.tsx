@@ -8,6 +8,7 @@ import { Toaster } from 'sonner'
 import { Footer } from '@/components/layout/footer'
 import { Header } from '@/components/layout/header'
 import { buttonVariants } from '@/components/ui/button'
+import { NotificationsBridge } from '@/features/account/components/notifications-bridge'
 import { useFxRates } from '@/features/market/api/market-api'
 import { useMarketHub } from '@/features/market/hooks/use-market-hub'
 import { useThemeStore } from '@/lib/theme'
@@ -39,6 +40,8 @@ function RootLayout() {
         {t('common.skipToContent')}
       </a>
       <Header hubStatus={hubStatus} />
+      {/* Per-user notification hub (unread badge + live list refresh) while signed in. */}
+      <NotificationsBridge />
       <main id="main-content" className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">
         <Outlet />
       </main>

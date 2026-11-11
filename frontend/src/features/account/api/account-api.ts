@@ -1,0 +1,121 @@
+import { api, unwrap } from '@/lib/api/client'
+import type {
+  ApiKey,
+  ApiKeyCreated,
+  ApiKeyCreateRequest,
+  AppNotification,
+  ClosedAccountResponse,
+  KycProfile,
+  LoginAttempt,
+  NotificationPreferences,
+  NotificationPreferenceItem,
+  PagedResult,
+  Session,
+  TwoFactorEnabledResponse,
+  TwoFactorSetupResponse,
+  UserProfile,
+  UpdateProfileRequest,
+  UserDataExport,
+} from '@/lib/api/types'
+
+/**
+ * Account area API. All endpoints live under /api/auth, /api/kyc, /api/notifications and
+ * /api/account and require an authenticated session (the typed client attaches the bearer).
+ */
+
+/** TanStack Query key factory — every account query and mutation invalidates through these. */
+export const accountKeys = {
+  all: ['account'] as const,
+  profile: () => [...accountKeys.all, 'profile'] as const,
+  sessions: () => [...accountKeys.all, 'sessions'] as const,
+  loginHistory: (page: number, pageSize: number) =>
+    [...accountKeys.all, 'login-history', page, pageSize] as const,
+  apiKeys: () => [...accountKeys.all, 'api-keys'] as const,
+  kyc: () => [...accountKeys.all, 'kyc'] as const,
+  notifications: {
+    all: () => [...accountKeys.all, 'notifications'] as const,
+    list: (page: number, pageSize: number, unreadFirst: boolean) =>
+      [...accountKeys.notifications.all(), 'list', page, pageSize, unreadFirst] as const,
+    unreadCount: () => [...accountKeys.notifications.all(), 'unread-count'] as const,
+    preferences: () => [...accountKeys.notifications.all(), 'preferences'] as const,
+  },
+}
+
+export const twoFactorApi = {
+  setup: (password: string) =>
+    unwrap(
+      api.POST('/api/auth/2fa/setup', { body: { password } }),
+    ) as Promise<TwoFactorSetupResponse>,
+  enable: (password: string, code: string) =>
+    unwrap(
+      api.POST('/api/auth/2fa/enable', { body: { password, code } }),
+    ) as Promise<TwoFactorEnabledResponse>,
+  disable: (password: string, code: string) =>
+    unwrap(api.POST('/api/auth/2fa/disable', { body: { password, code } })),
+}
+
+export const securityApi = {
+  sessions: () => unwrap(api.GET('/api/auth/sessions')) as Promise<Session[]>,
+  revokeSession: (id: string) =>
+    unwrap(api.DELETE('/api/auth/sessions/{id}', { params: { path: { id } } })),
+  revokeAllSessions: () => unwrap(api.DELETE('/api/auth/sessions')),
+  loginHistory: (page: number, pageSize: number) =>
+    unwrap(
+      api.GET('/api/auth/login-history', { params: { query: { page, pageSize } } }),
+    ) as Promise<PagedResult<LoginAttempt>>,
+  setAntiPhishingCode: (code: string, password: string) =>
+    unwrap(api.PUT('/api/auth/anti-phishing', { body: { code, password } })),
+}
+
+export const apiKeysApi = {
+  list: () => unwrap(api.GET('/api/auth/api-keys')) as Promise<ApiKey[]>,
+  create: (body: ApiKeyCreateRequest) =>
+    unwrap(api.POST('/api/auth/api-keys', { body })) as Promise<ApiKeyCreated>,
+  revoke: (id: string) =>
+    unwrap(api.DELETE('/api/auth/api-keys/{id}', { params: { path: { id } } })),
+}
+
+export const kycApi = {
+  profile: () => unwrap(api.GET('/api/kyc/me')) as Promise<KycProfile>,
+  submit: (tier: number) =>
+    unwrap(api.POST('/api/kyc/submit', { body: { tier } })) as Promise<KycProfile>,
+}
+
+export const notificationsApi = {
+  list: (page: number, pageSize: number, unreadFirst: boolean) =>
+    unwrap(
+      api.GET('/api/notifications', {
+        params: { query: { page, pageSize, unreadFirst } },
+      }),
+    ) as Promise<PagedResult<AppNotification>>,
+  unreadCount: () =>
+    unwrap(api.GET('/api/notifications/unread-count')) as Promise<{ count: number }>,
+  markRead: (id: string) =>
+    unwrap(api.POST('/api/notifications/{id}/read', { params: { path: { id } } })),
+  markAllRead: () => unwrap(api.POST('/api/notifications/read-all')),
+  preferences: () =>
+    unwrap(api.GET('/api/notifications/preferences')) as Promise<NotificationPreferences>,
+  updatePreferences: (items: NotificationPreferenceItem[]) =>
+    unwrap(
+      api.PUT('/api/notifications/preferences', { body: { items } }),
+    ) as Promise<NotificationPreferences>,
+}
+
+export const profileApi = {
+  get: () => unwrap(api.GET('/api/auth/profile')) as Promise<UserProfile>,
+  update: (body: UpdateProfileRequest) =>
+    unwrap(api.PUT('/api/auth/profile', { body })) as Promise<UserProfile>,
+}
+
+export const privacyApi = {
+  /** Returns the export DTO so the caller can download it as a JSON file. */
+  exportData: () => unwrap(api.GET('/api/account/data-export')) as Promise<UserDataExport>,
+  closeAccount: (password: string, confirmation: string) =>
+    unwrap(
+      api.POST('/api/account/close', { body: { password, confirmation } }),
+    ) as Promise<ClosedAccountResponse>,
+}
+
+export const emailVerificationApi = {
+  resend: (email: string) => unwrap(api.POST('/api/auth/resend-verification', { body: { email } })),
+}

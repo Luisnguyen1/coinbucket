@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
@@ -180,4 +181,26 @@ internal sealed class TwoFactorLoginEndpoint : IEndpoint
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
+}
+
+internal sealed class GetTwoFactorStatusEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapGet(
+                "api/auth/2fa/status",
+                async (
+                    IUserContext user,
+                    IQueryHandler<GetTwoFactorStatusQuery, TwoFactorStatusDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(new GetTwoFactorStatusQuery(user.UserId), cancellationToken);
+                    return result.Match(Results.Ok);
+                }
+            )
+            .WithName("GetTwoFactorStatus")
+            .WithTags(Tags.Auth)
+            .RequireAuthorization()
+            .Produces<TwoFactorStatusDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
 }

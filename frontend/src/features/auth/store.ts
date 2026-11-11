@@ -12,7 +12,15 @@ type AuthState = {
   /** Short-lived JWT, kept in memory only. The refresh token lives in an httpOnly cookie. */
   accessToken: string | null
   user: User | null
-  setSession: (session: AuthResponse) => void
+  /**
+   * Whether TOTP 2FA is enabled, learned from the login handshake (`twoFactorRequired`) and kept
+   * up to date by the account 2FA flows. `null` = unknown (session restored via silent refresh,
+   * where no endpoint exposes the flag); the security page treats that as "off" and self-corrects
+   * from the server's 409 when the account is actually enabled.
+   */
+  twoFactorEnabled: boolean | null
+  setSession: (session: AuthResponse, twoFactorEnabled?: boolean) => void
+  setTwoFactorEnabled: (enabled: boolean) => void
   clearSession: () => void
 }
 
@@ -20,9 +28,21 @@ export const useAuthStore = create<AuthState>((set) => ({
   status: 'initializing',
   accessToken: null,
   user: null,
-  setSession: (session) =>
-    set({ status: 'authenticated', accessToken: session.accessToken, user: session.user }),
-  clearSession: () => set({ status: 'anonymous', accessToken: null, user: null }),
+  twoFactorEnabled: null,
+  setSession: (session, twoFactorEnabled) =>
+    set(
+      twoFactorEnabled === undefined
+        ? { status: 'authenticated', accessToken: session.accessToken, user: session.user }
+        : {
+            status: 'authenticated',
+            accessToken: session.accessToken,
+            user: session.user,
+            twoFactorEnabled,
+          },
+    ),
+  setTwoFactorEnabled: (enabled) => set({ twoFactorEnabled: enabled }),
+  clearSession: () =>
+    set({ status: 'anonymous', accessToken: null, user: null, twoFactorEnabled: null }),
 }))
 
 /** Refresh using the httpOnly cookie; updates the store either way. */

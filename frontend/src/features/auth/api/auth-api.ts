@@ -10,7 +10,8 @@ import type {
 export const authApi = {
   login: async (body: LoginRequest): Promise<LoginResult> =>
     (await unwrap(api.POST('/api/auth/login', { body }))) as LoginResult,
-  loginTwoFactor: (body: TwoFactorLoginRequest) => unwrap(api.POST('/api/auth/login-2fa', { body })),
+  loginTwoFactor: (body: TwoFactorLoginRequest) =>
+    unwrap(api.POST('/api/auth/login-2fa', { body })),
   register: (body: RegisterRequest) => unwrap(api.POST('/api/auth/register', { body })),
   logout: () => unwrap(api.POST('/api/auth/logout')),
   me: () => unwrap(api.GET('/api/auth/me')),

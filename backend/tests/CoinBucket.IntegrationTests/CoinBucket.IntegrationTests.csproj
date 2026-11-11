@@ -16,6 +16,11 @@
     <ProjectReference Include="..\..\src\Api\CoinBucket.Api\CoinBucket.Api.csproj" />
     <!-- Direct access for seeding/inspecting the Notifications schema in its integration tests. -->
     <ProjectReference Include="..\..\src\Modules\Notifications\CoinBucket.Modules.Notifications.Infrastructure\CoinBucket.Modules.Notifications.Infrastructure.csproj" />
+    <!-- Direct access to the Trading engine host for TRD-004 recovery integration tests. -->
+    <ProjectReference Include="..\..\src\Modules\Trading\CoinBucket.Modules.Trading.Infrastructure\CoinBucket.Modules.Trading.Infrastructure.csproj" />
+    <!-- Direct access to the Ledger module for its integration tests (ILedgerApi, migration, integrity runner). -->
+    <ProjectReference Include="..\..\src\Modules\Ledger\CoinBucket.Modules.Ledger.Application\CoinBucket.Modules.Ledger.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Ledger\CoinBucket.Modules.Ledger.Infrastructure\CoinBucket.Modules.Ledger.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

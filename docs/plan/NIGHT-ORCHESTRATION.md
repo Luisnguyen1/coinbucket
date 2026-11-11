@@ -71,31 +71,70 @@ doesn't need it. Orchestrator spawns sub-agents in waves and integrates/commits 
 
 ## Current state
 
-- [x] Setup COMPLETE: .NET 10 SDK 10.0.404 installed user-scoped (NOT on PATH — every agent brief
-      must include `export PATH="/c/Users/Van Manh HPC-01/AppData/Local/Microsoft/dotnet:$PATH"`).
-- [x] Baseline green: vuln bumps (MessagePack→3.1.12 direct override, SignalR.StackExchangeRedis→10.0.15)
-      fixed NU1902/1903; full solution builds 0 errors. Infra containers up (postgres/redis/aspire).
-- [x] Frontend deps pre-installed (30 deps incl. i18next, radix-ui, sonner, cmdk, motion, decimal.js,
-      date-fns, @tanstack/react-virtual, tw-animate-css).
-- [x] NuGet pre-added to Directory.Packages.props: MailKit 5.0.0, Otp.NET 1.4.1, QRCoder 1.8.1,
-      Fido2.AspNet 4.3.2, BenchmarkDotNet 0.15.8, FsCheck.Xunit 3.6.0, StackExchange.Redis 3.4.31,
-      MessagePack 3.1.12.
-- [x] Competitor brief: docs/plan/competitor-brief.md (Binance palette anchors, VI green-up/red-down,
-      4-zone terminal, VND formatting, production-alive signals).
-- [x] Wave 1 LAUNCHED (4 agents in background):
-  - A1 FE-Foundation (agent id fe1a5726): i18n vi/en + design system + shell + retrofit. Owns frontend/**.
-  - A2 BE-Market (agent id efb5a688): MKT-004/005/006, LST-003/004/006/007, RT-002. Owns Modules/Market.
-  - A3 BE-Identity (agent id 09e1f9cd): ACC-003/004/005/006 + IIdentityApi contract. Owns Modules/Identity.
-  - A4 BE-OBS/Infra (agent id e5bc740b): OBS-001, FND-007/008, Mailpit in compose, runbooks. Owns
-    Api/Extensions/Observability.cs, workflows, Dockerfiles, compose.
-- [ ] Wave 1 integration when agents report: full build + arch/unit tests + integration tests
-      (Docker up), wire any Program.cs/slnx needs, csharpier, commit.
-
-## Agent-reported orchestrator TODO (collect from reports)
-
-(integrate here: Program.cs wiring needed, slnx adds, ApiDefaults changes, missing packages)
+- [x] WAVE 1 COMMITTED (P1 complete: market backend, identity/email, i18n+design FE, obs/infra).
+- [x] WAVE 2 COMMITTED (P2 complete: SEC-001..006 [007 passkeys DEFERRED], KYC+AUD+NTF modules,
+      host wiring, roles+claims, 357/357 tests, FE 2FA login flow).
+- [x] Orchestrator integration notes: Timescale retention make_interval fix; prefs default-true fix;
+      nullable query params; InProcessEventBus warns on no-handlers; local API for gen:api runs on
+      :5080 (launch-profile simulated).
+- [ ] WAVE 3 STAGE A RUNNING (4 agents): B4a FE-account (security center, sessions, API keys, KYC
+      flow, notifications bell), B4b FE-admin (admin portal: shell, users, audit viewer, KYC queue,
+      limits), C1 BE-Ledger module (LED-001..005), C2 BE-Trading engine core (TRD-003/004 engine +
+      host + persistence). Trading+Ledger names pre-added to ModuleBoundaryTests.
+- [ ] WAVE 3 STAGE B (after A): C3 BE-Trading API (TRD-001/002/005..009 pairs/orders/settlement/
+      fees/STP/projections + MDX hub + TUI-004-BE), C5 FE-Trading terminal, C6 BE-public API
+      (API-001..003 + ADX). Then Wave 4 (P4/P5 + polish).
 
 ## Wave log
+
+### Wave 3 Stage A reports
+
+**C2 BE-Engine — DONE (45/45 unit: 33 scenarios + seeded property tests; 2.5M cmd/s single pair
+(50x gate); migration 20261111200650_InitialTrading; kill-9 recovery integration test written,
+RUN AFTER ledger integration: dotnet test backend/tests/CoinBucket.IntegrationTests --filter
+FullyQualifiedName~Trading)**
+- WAL per pair (group commit) → apply → events out channel; snapshots 100k/60s/shutdown; replay
+  never re-emits (deterministic trade ids: cmd-timestamp + FNV pair + counter). Host:
+  TradingEngineHost singleton (RegisterPair, CaptureState). TIF GTC/IOC/FOK/PostOnly; STP 4 modes;
+  stop-limit parked + cascade; amend-down keeps FIFO.
+- **Contracts (Trading.Contracts)**: ICommandGateway.SubmitPlace/Cancel/AmendAsync → Result<
+  EngineCommandAck(Pair, Sequence)>; PlaceOrderCommandDto(Pair, UserId, Side, Type, Tif, Quantity,
+  Price?, StopPrice?, STP, OrderId?, ClientOrderId?, CommandId?); IEngineEventSink.HandleAsync(
+  EngineEventBatch(Pair, Sequence, CommandTimestamp, EngineEventDto[])) — register BEFORE
+  AddTradingModule to override NoOp; TradeExecutedDto(TradeId, Price, Quantity, Maker/TakerOrderId,
+  AggressorSide, Maker/TakerUserId) + Accepted/Rejected/Updated/Canceled/Expired/StopTriggered DTOs;
+  PairFilters(Pair, TickSize, StepSize, MinNotional); enums OrderSide/Type/Tif/Status/STP/Reject/
+  CancelReason. Enum values snake_case in API via JsonStringEnumConverter.
+- Deferred: price bands/circuit breaker (TRD-009 remainder — stage B), cancel-by-client-id (API
+  layer), FsCheck core pkg pin (optional; seeded harness equivalent used).
+- Wired by orchestrator: Api csproj + Program.cs (AddTradingModule + TradingDbContext migration),
+  Api builds green.
+
+**C1 BE-Ledger — still running** (engine agent saw mid-edit CS1503 in IntegrationTests — normal).
+
+**B4a FE-account — DONE (lint/typecheck/50 tests/build green; all live endpoints, nothing mocked)**
+- Routes account/{security,api-keys,kyc,notifications,profile,privacy} + shell w/ verification banner.
+- 2FA card (QR+otpauth, recovery codes once, disable), sessions/login-history/anti-phishing cards,
+  API keys (scope rules, secret-once modal, HMAC guide), KYC stepper (real POST /api/kyc/submit),
+  notifications list+prefs (Security locked) + bell wired to /hubs/notifications (accessTokenFactory),
+  profile form (applies language/currency/theme locally), privacy (export, closure danger zone).
+- ui/ added: dialog, alert-dialog, tabs, switch, tooltip, select, checkbox, radio-group, alert,
+  separator. lib: theme system-preference, signalr accessTokenFactory, format.dateTime.
+- **Integration TODO for orchestrator (small)**: (1) JwtBearer: read access_token from query for
+  /hubs/* so SignalR can use WebSockets (one OnMessageReceived line in IdentityModule JwtBearer
+  config); (2) optional GET /api/auth/2fa/status {enabled} so FE can show real flag after refresh
+  (FE currently renders "off" until 409 self-corrects).
+
+**B4b FE-admin — DONE (37/37 tests incl. 12 new; lint/tsc clean in scope)**
+- Routes: admin.tsx (layout+guard), admin/{index,audit,kyc/index,kyc/limits,users}. admin-shell =
+  fixed overlay with body scroll lock (public chrome stays mounted, hidden) — ownership-safe choice.
+- Live: audit verify/search/CSV (BOM), KYC queue+decision dialog (server-code mapped copy), limits
+  matrix editor. Users page = honest "API not yet available" empty state (nothing faked).
+- i18n admin.* additive both langs. Shared minimal additions: 5 DTO aliases + code? on ProblemDetails.
+- **Note**: build fails ONLY in B4a's in-flight files (alert-dialog.tsx radix Alert export issue,
+  account i18n/routes) — re-verify build after B4a lands.
+
+**C1 BE-Ledger / C2 BE-Engine / B4a FE-account — still running.**
 
 ### WAVE 1 — INTEGRATED & COMMITTED (feat(p1) commit, 156 files +11.4k/-566; all suites green)
 
