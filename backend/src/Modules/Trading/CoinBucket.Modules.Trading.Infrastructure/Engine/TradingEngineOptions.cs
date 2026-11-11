@@ -1,3 +1,5 @@
+using System.ComponentModel.DataAnnotations;
+
 namespace CoinBucket.Modules.Trading.Infrastructure.Engine;
 
 /// <summary>
@@ -29,4 +31,52 @@ public sealed class TradingEngineOptions
 
     /// <summary>How long StopAsync waits for loops to drain and final snapshots to land.</summary>
     public int ShutdownTimeoutSeconds { get; set; } = 30;
+
+    // --- TRD-002/009: placement estimation and risk knobs ---
+
+    /// <summary>Buffer added on top of a market buy's walked-book cost when locking quote funds (percent).</summary>
+    [Range(0, 50)]
+    public decimal MarketOrderSlippageBufferPercent { get; set; } = 2m;
+
+    /// <summary>Auto-halt a pair when the last trade price moves more than this percent within 60s (TRD-009).</summary>
+    [Range(1, 100)]
+    public decimal CircuitBreakerPercent { get; set; } = 20m;
+
+    // --- MDX: market data fan-out ---
+
+    /// <summary>Depth/ticker hub push cadence per pair (ms); trades push immediately.</summary>
+    [Range(50, 5000)]
+    public int MarketDataPushIntervalMs { get; set; } = 250;
+
+    /// <summary>Depth levels maintained per pair (top slices served from the cache).</summary>
+    [Range(5, 100)]
+    public int DepthCacheLevels { get; set; } = 100;
+
+    /// <summary>Depth levels pushed per DepthUpdated hub message.</summary>
+    [Range(5, 100)]
+    public int DepthPushLevels { get; set; } = 20;
+
+    // --- Demo market maker (MDX demo data) ---
+
+    /// <summary>
+    /// Enables the demo market maker worker. Null (default) resolves to enabled only in Development;
+    /// set explicitly for other environments. Leader-gated on Redis in multi-instance deployments.
+    /// </summary>
+    public bool? DemoMarketMaker { get; set; }
+
+    /// <summary>Reference prices used before the first trade, as "BTCUSDT=65000" entries (optional).</summary>
+    public string[] DemoSeedPrices { get; set; } = [];
+
+    /// <summary>Base/quote funds credited to the demo bot account at startup (quote units, base units).</summary>
+    public decimal DemoBotQuoteFunds { get; set; } = 1_000_000m;
+
+    public decimal DemoBotBaseFunds { get; set; } = 100m;
+
+    // --- TRD-008: fee tier recomputation ---
+
+    /// <summary>Seconds between 30-day volume tier recomputations (daily = 86400; 0 disables).</summary>
+    public int FeeTierRecalcIntervalSeconds { get; set; } = 86_400;
+
+    /// <summary>Seconds between settlement sweeps of trades left unsettled by a failure.</summary>
+    public int SettlementRetryIntervalSeconds { get; set; } = 30;
 }

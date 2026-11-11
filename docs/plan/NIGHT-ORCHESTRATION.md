@@ -71,21 +71,42 @@ doesn't need it. Orchestrator spawns sub-agents in waves and integrates/commits 
 
 ## Current state
 
-- [x] WAVE 1 COMMITTED (P1 complete: market backend, identity/email, i18n+design FE, obs/infra).
-- [x] WAVE 2 COMMITTED (P2 complete: SEC-001..006 [007 passkeys DEFERRED], KYC+AUD+NTF modules,
-      host wiring, roles+claims, 357/357 tests, FE 2FA login flow).
-- [x] Orchestrator integration notes: Timescale retention make_interval fix; prefs default-true fix;
-      nullable query params; InProcessEventBus warns on no-handlers; local API for gen:api runs on
-      :5080 (launch-profile simulated).
-- [ ] WAVE 3 STAGE A RUNNING (4 agents): B4a FE-account (security center, sessions, API keys, KYC
-      flow, notifications bell), B4b FE-admin (admin portal: shell, users, audit viewer, KYC queue,
-      limits), C1 BE-Ledger module (LED-001..005), C2 BE-Trading engine core (TRD-003/004 engine +
-      host + persistence). Trading+Ledger names pre-added to ModuleBoundaryTests.
-- [ ] WAVE 3 STAGE B (after A): C3 BE-Trading API (TRD-001/002/005..009 pairs/orders/settlement/
-      fees/STP/projections + MDX hub + TUI-004-BE), C5 FE-Trading terminal, C6 BE-public API
-      (API-001..003 + ADX). Then Wave 4 (P4/P5 + polish).
+- [x] WAVE 1 / WAVE 2 / WAVE 3 STAGE A COMMITTED.
+- [x] WAVE 3 STAGE B BACKEND LANDED (C3: zero contract deviations; 82+11 tests; settlement legs +
+  fee tiers seeded; demo bot VERIFIED LIVE on :5080 — real book/ticker/trades; trading-admin role
+  seeded by orchestrator; full build green). Full-suite run in flight during agent launches.
+- [ ] WAVE 4 RUNNING (4 agents): FE-recon (b85f795a: terminal types → real schema; changePercent is
+  PERCENT not fraction; PublicTrade.timestamp ISO; PagedResult shape check), BE-Wallet (06cf2151:
+  simulated custody: networks, deposit addresses + simulated deposits incl. self-serve simulate
+  endpoint, withdrawals + dual approval + broadcast, hourly reconciliation, wallet-admin role),
+  BE-Growth (425418f3: price alerts in Market, portfolio snapshots in Trading, convert quote/execute),
+  BE-PublicApi (55dad30d: /api/v1 Binance-convention endpoints, weights, Redis rate limits, listenKey
+  lifecycle, docs/public-api.md; raw WS deferred+documented). Wallet+PublicApi names pre-added to
+  ModuleBoundaryTests.
+- [ ] After Wave 4: FE wallet/alerts/portfolio/convert pages (D4), admin users search (ADM-002 backend
+  missed — check), stage commits, then FINAL: visual QA via browser, i18n audit, SEO/landing (LST-008),
+  backlog/docs status update, final report.
+- NOTE: local API running on :5080 (simulated, demo bot trading) for schema regen + live checks; kill
+  before heavy builds (file locks) and restart after.
 
 ## Wave log
+
+### Wave 3 Stage B reports
+
+**C5 FE-terminal — DONE (lint/typecheck/86 tests/build green; 562 i18n keys parity)**
+- /trade/$pair 4-zone responsive terminal (cmdk pair palette, flash price, fees hover, volume pane,
+  6 intervals, live candle merge), virtualized book w/ cumulative depth bars + click-to-fill,
+  buy/sell form (tick/step/minNotional via decimal.js, 25-100% sizing, stp advanced, reason-code
+  mapping incl InsufficientFunds required-vs-available), orders strip (open/history/trades tabs,
+  optimistic cancel), /assets (hide-small, est USD), header nav Trade/Assets.
+- Hub: ExchangeFeedStore — pending buffers, ONE commit per rAF (100ms fallback), gap>1 freeze+resync
+  via REST, pair-switch reset+reseed, user events invalidate queries. Idempotency key per gesture.
+- **Integration reconciliation list (at schema regen)**: FE type names in features/trading/api/types.ts
+  (TradingPair/TradingDepth/PairTicker/...), assumptions: changePct FRACTION, PublicTrade.timestamp
+  unix MS vs Candle.time unix SEC, createdAt ISO, PagedResult {items,total}, "stop-limit" dash,
+  reason-code list, hub payload casing; api/http.ts collapses into typed client post-regen.
+
+**C3 BE-trading API — still running.**
 
 ### Wave 3 Stage A reports
 

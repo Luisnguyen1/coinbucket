@@ -120,6 +120,59 @@ public sealed class TradingEngineHost
     }
 
     /// <summary>
+    /// Boots one more pair while the host is already running (TRD-001 admin pair creation). Recovery runs
+    /// like at startup (empty log for a fresh pair), the pair's loop joins the others, and the pair list is
+    /// copy-on-write so concurrent SubmitAsync/CaptureState readers stay safe. Callers must serialize calls
+    /// per symbol. Before <see cref="StartAsync"/> this is just <see cref="RegisterPair"/>.
+    /// </summary>
+    public async Task<bool> TryStartPairAsync(PairConfig config, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(config);
+
+        lock (_gate)
+        {
+            if (_phase == 0)
+            {
+                RegisterPair(config);
+                return true;
+            }
+
+            if (_phase != 1)
+            {
+                return false;
+            }
+
+            if (_pairs.Any(p => string.Equals(p.Config.Symbol, config.Symbol, StringComparison.Ordinal)))
+            {
+                return true;
+            }
+        }
+
+        var engine = await _recovery.RecoverAsync(config, cancellationToken).ConfigureAwait(false);
+        var state = new PairState
+        {
+            Config = config,
+            Engine = engine,
+            Channel = Channel.CreateUnbounded<CommandEnvelope>(new UnboundedChannelOptions { SingleReader = true }),
+            LastSnapshotAt = _time.GetUtcNow(),
+        };
+
+        lock (_gate)
+        {
+            if (_phase != 1)
+            {
+                return false; // shutting down concurrently: the channel never runs; nothing was applied.
+            }
+
+            state.Loop = Task.Run(() => RunPairLoopAsync(state));
+            _pairs = [.. _pairs, state];
+        }
+
+        _log.PairStarted(config.Symbol);
+        return true;
+    }
+
+    /// <summary>
     /// Recovers every pair (snapshot + log replay) and starts its loop. Idempotent-safe: throws if already
     /// started. Called by the hosted service on startup.
     /// </summary>

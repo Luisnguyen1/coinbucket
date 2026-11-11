@@ -43,4 +43,10 @@ public sealed partial class EngineHostLog(ILogger<TradingEngineHost> logger)
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Snapshot saved for {Pair} at sequence {Sequence}")]
     public partial void SnapshotSaved(string pair, long sequence);
+
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "Trading pair {Pair} started at runtime (admin pair creation); loop joined the host"
+    )]
+    public partial void PairStarted(string pair);
 }

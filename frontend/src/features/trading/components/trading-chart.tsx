@@ -1,0 +1,250 @@
+import {
+  CandlestickSeries,
+  ColorType,
+  HistogramSeries,
+  createChart,
+  type IChartApi,
+  type ISeriesApi,
+  type UTCTimestamp,
+} from 'lightweight-charts'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
+
+import { Button } from '@/components/ui/button'
+import { useThemeStore, type Theme } from '@/lib/theme'
+import { cn } from '@/lib/utils'
+
+import type { PublicTrade, TradingCandle, TradingInterval, TradingPair } from '../api/types'
+import { TRADING_INTERVALS, mergeTradeIntoCandles, toChartCandles } from '../lib/candles'
+import { decimalsOfIncrement } from '../lib/math'
+import { useTerminalFormat } from '../lib/format'
+
+// Concrete colors: lightweight-charts cannot read CSS variables/oklch.
+// Hex mirrors of the --up/--down/muted-foreground tokens (see market/candle-chart.tsx).
+const UP = '#0ECB81'
+const DOWN = '#F6465D'
+const UP_VOLUME = 'rgba(14,203,129,0.45)'
+const DOWN_VOLUME = 'rgba(246,70,93,0.45)'
+const PALETTE: Record<Theme, { text: string; grid: string }> = {
+  dark: { text: '#848E9C', grid: 'rgba(255,255,255,0.06)' },
+  light: { text: '#52525b', grid: 'rgba(0,0,0,0.06)' },
+}
+
+type Legend = { time: number; candle: TradingCandle } | null
+
+/**
+ * Terminal chart: candlesticks + volume histogram pane, interval switcher,
+ * crosshair OHLCV legend and a live last-candle merge from the trades feed.
+ */
+export function TradingChart({
+  pair,
+  candles,
+  interval,
+  onIntervalChange,
+  lastTrade,
+}: {
+  pair: TradingPair
+  candles: TradingCandle[] | undefined
+  interval: TradingInterval
+  onIntervalChange: (interval: TradingInterval) => void
+  lastTrade: PublicTrade | null
+}) {
+  const { t } = useTranslation()
+  const fmt = useTerminalFormat()
+  const theme = useThemeStore((s) => s.theme)
+
+  const containerRef = useRef<HTMLDivElement>(null)
+  const chartRef = useRef<IChartApi | null>(null)
+  const candleSeriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
+  const volumeSeriesRef = useRef<ISeriesApi<'Histogram'> | null>(null)
+
+  /** Authoritative candle list (REST seed + live trades merged). */
+  const candlesRef = useRef<TradingCandle[]>([])
+  const [volumeVisible, setVolumeVisible] = useState(true)
+  const [legend, setLegend] = useState<Legend>(null)
+
+  const priceDecimals = decimalsOfIncrement(pair.tickSize)
+
+  // Create the chart once (candles pane 0, volume pane 1).
+  useEffect(() => {
+    const container = containerRef.current
+    if (!container) return
+
+    const chart = createChart(container, {
+      autoSize: true,
+      layout: {
+        background: { type: ColorType.Solid, color: 'transparent' },
+        attributionLogo: false,
+      },
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.08, bottom: 0.08 } },
+      timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false, rightOffset: 4 },
+      crosshair: { mode: 0 },
+    })
+    const candles = chart.addSeries(CandlestickSeries, {
+      upColor: UP,
+      downColor: DOWN,
+      borderVisible: false,
+      wickUpColor: UP,
+      wickDownColor: DOWN,
+    })
+    const volume = chart.addSeries(
+      HistogramSeries,
+      { priceScaleId: 'volume', priceFormat: { type: 'volume' } },
+      1,
+    )
+    volume.priceScale().applyOptions({ scaleMargins: { top: 0.7, bottom: 0 } })
+    chart.panes()[0]?.setStretchFactor(4)
+    chart.panes()[1]?.setStretchFactor(1)
+
+    chart.subscribeCrosshairMove((param) => {
+      const point = param.seriesData.get(candles) as
+        { open: number; high: number; low: number; close: number } | undefined
+      if (!param.time || !point) {
+        setLegend(null)
+        return
+      }
+      // Volume lives on another series; read it from the volume pane map.
+      const volumePoint = param.seriesData.get(volume) as { value: number } | undefined
+      setLegend({
+        time: Number(param.time),
+        candle: {
+          time: Number(param.time),
+          open: String(point.open),
+          high: String(point.high),
+          low: String(point.low),
+          close: String(point.close),
+          volume: volumePoint ? String(volumePoint.value) : '0',
+        },
+      })
+    })
+
+    chartRef.current = chart
+    candleSeriesRef.current = candles
+    volumeSeriesRef.current = volume
+
+    return () => {
+      chart.remove()
+      chartRef.current = null
+      candleSeriesRef.current = null
+      volumeSeriesRef.current = null
+    }
+  }, [])
+
+  // Re-theme without recreating.
+  useEffect(() => {
+    const colors = PALETTE[theme]
+    chartRef.current?.applyOptions({
+      layout: { textColor: colors.text },
+      grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+    })
+  }, [theme])
+
+  // Pair change: precision + fresh data set.
+  useEffect(() => {
+    candleSeriesRef.current?.applyOptions({
+      priceFormat: { type: 'price', precision: priceDecimals, minMove: Number(pair.tickSize) },
+    })
+  }, [pair.tickSize, priceDecimals])
+
+  // REST candles changed (interval switch, refetch): full reload.
+  useEffect(() => {
+    if (!candles || candles.length === 0) return
+    candlesRef.current = candles
+    candleSeriesRef.current?.setData(toChartCandles(candles))
+    volumeSeriesRef.current?.setData(
+      candles.map((c) => ({
+        time: c.time as UTCTimestamp,
+        value: Number(c.volume),
+        color: Number(c.close) >= Number(c.open) ? UP_VOLUME : DOWN_VOLUME,
+      })),
+    )
+    chartRef.current?.timeScale().fitContent()
+  }, [candles])
+
+  // Live trades: merge into the current bucket and push only the last candle.
+  useEffect(() => {
+    if (!lastTrade || candlesRef.current.length === 0) return
+    const merged = mergeTradeIntoCandles(candlesRef.current, lastTrade, interval)
+    if (merged === candlesRef.current) return
+    candlesRef.current = merged
+    const last = merged[merged.length - 1]!
+    candleSeriesRef.current?.update({
+      time: last.time as UTCTimestamp,
+      open: Number(last.open),
+      high: Number(last.high),
+      low: Number(last.low),
+      close: Number(last.close),
+    })
+    volumeSeriesRef.current?.update({
+      time: last.time as UTCTimestamp,
+      value: Number(last.volume),
+      color: Number(last.close) >= Number(last.open) ? UP_VOLUME : DOWN_VOLUME,
+    })
+  }, [lastTrade, interval])
+
+  // Volume pane toggle hides the series and releases its pane space visually.
+  useEffect(() => {
+    volumeSeriesRef.current?.applyOptions({ visible: volumeVisible })
+    chartRef.current?.panes()[1]?.setStretchFactor(volumeVisible ? 1 : 0.001)
+  }, [volumeVisible])
+
+  // Legend fallback: the latest candle derived from props (REST candles + the
+  // live trade), never from refs during render.
+  const shown = useMemo(() => {
+    if (legend) return legend.candle
+    const base = candles ?? []
+    const merged = lastTrade ? mergeTradeIntoCandles(base, lastTrade, interval) : base
+    return merged[merged.length - 1] ?? null
+  }, [legend, candles, lastTrade, interval])
+
+  return (
+    <div className="flex min-h-0 flex-1 flex-col">
+      <div className="flex items-center gap-1 border-b px-2 py-1">
+        <div className="flex gap-0.5" role="group" aria-label={t('trading.chart.intervalLabel')}>
+          {TRADING_INTERVALS.map((i) => (
+            <Button
+              key={i}
+              size="sm"
+              variant={i === interval ? 'secondary' : 'ghost'}
+              className="h-6 px-2 text-xs"
+              aria-pressed={i === interval}
+              onClick={() => onIntervalChange(i)}
+            >
+              {i}
+            </Button>
+          ))}
+        </div>
+        <Button
+          size="sm"
+          variant={volumeVisible ? 'secondary' : 'ghost'}
+          className="ml-auto h-6 px-2 text-xs"
+          aria-pressed={volumeVisible}
+          onClick={() => setVolumeVisible((v) => !v)}
+        >
+          {t('trading.chart.volume')}
+        </Button>
+      </div>
+
+      {/* Crosshair OHLCV legend (falls back to the latest candle). */}
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 px-3 py-1 text-[11px] text-muted-foreground">
+        {(['open', 'high', 'low', 'close'] as const).map((key) => (
+          <span key={key} className="tabular-nums">
+            {t(`trading.chart.${key}`)}{' '}
+            <span className="text-foreground">
+              {shown ? fmt.amount(shown[key], priceDecimals) : '—'}
+            </span>
+          </span>
+        ))}
+        <span className="tabular-nums">
+          {t('trading.chart.volume')}{' '}
+          <span className="text-foreground">{shown ? fmt.compact(shown.volume) : '—'}</span>
+        </span>
+      </div>
+
+      <div
+        ref={containerRef}
+        className={cn('min-h-0 w-full flex-1', !volumeVisible && '[&_.pane:last-child]:h-0')}
+      />
+    </div>
+  )
+}

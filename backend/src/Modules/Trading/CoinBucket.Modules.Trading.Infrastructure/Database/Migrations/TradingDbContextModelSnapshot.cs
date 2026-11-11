@@ -23,6 +23,346 @@ namespace CoinBucket.Modules.Trading.Infrastructure.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.Fees.FeeTier", b =>
+                {
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer")
+                        .HasColumnName("tier");
+
+                    b.Property<int>("MakerBps")
+                        .HasColumnType("integer")
+                        .HasColumnName("maker_bps");
+
+                    b.Property<int>("TakerBps")
+                        .HasColumnType("integer")
+                        .HasColumnName("taker_bps");
+
+                    b.Property<decimal>("VolumeThresholdUsd")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("volume_threshold_usd");
+
+                    b.HasKey("Tier")
+                        .HasName("pk_fee_tiers");
+
+                    b.ToTable("fee_tiers", "trading");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.Fees.UserFeeTier", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<int>("Tier")
+                        .HasColumnType("integer")
+                        .HasColumnName("tier");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<decimal>("Volume30dUsd")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("volume30d_usd");
+
+                    b.HasKey("UserId")
+                        .HasName("pk_user_fee_tiers");
+
+                    b.ToTable("user_fee_tiers", "trading");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.Projections.OrderRecord", b =>
+                {
+                    b.Property<Guid>("OrderId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("order_id");
+
+                    b.Property<string>("CancelReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("cancel_reason");
+
+                    b.Property<string>("ClientOrderId")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
+                        .HasColumnName("client_order_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("FilledNotional")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("filled_notional");
+
+                    b.Property<decimal>("FilledQuantity")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("filled_quantity");
+
+                    b.Property<decimal>("LockedBase")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("locked_base");
+
+                    b.Property<decimal>("LockedQuote")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("locked_quote");
+
+                    b.Property<string>("Pair")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("pair");
+
+                    b.Property<decimal?>("Price")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("price");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("RejectReason")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reject_reason");
+
+                    b.Property<string>("Side")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("side");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("StopPrice")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("stop_price");
+
+                    b.Property<string>("StpMode")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("stp_mode");
+
+                    b.Property<string>("TimeInForce")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("time_in_force");
+
+                    b.Property<DateTimeOffset?>("TriggeredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("triggered_at");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(24)
+                        .HasColumnType("character varying(24)")
+                        .HasColumnName("type");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("OrderId")
+                        .HasName("pk_orders");
+
+                    b.HasIndex("Pair", "Status")
+                        .HasDatabaseName("ix_orders_pair_status");
+
+                    b.HasIndex("UserId", "ClientOrderId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_orders_user_id_client_order_id");
+
+                    b.HasIndex("UserId", "Status")
+                        .HasDatabaseName("ix_orders_user_id_status");
+
+                    b.HasIndex("UserId", "Pair", "UpdatedAt")
+                        .HasDatabaseName("ix_orders_user_id_pair_updated_at");
+
+                    b.ToTable("orders", "trading");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.Projections.TradeExecutionRecord", b =>
+                {
+                    b.Property<Guid>("TradeId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("trade_id");
+
+                    b.Property<string>("AggressorSide")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("aggressor_side");
+
+                    b.Property<DateTimeOffset>("ExecutedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("executed_at");
+
+                    b.Property<decimal>("MakerFee")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("maker_fee");
+
+                    b.Property<string>("MakerFeeAsset")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("maker_fee_asset");
+
+                    b.Property<Guid>("MakerOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maker_order_id");
+
+                    b.Property<Guid>("MakerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("maker_user_id");
+
+                    b.Property<string>("Pair")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("pair");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("price");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("quantity");
+
+                    b.Property<DateTimeOffset?>("SettledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("settled_at");
+
+                    b.Property<decimal>("TakerFee")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("taker_fee");
+
+                    b.Property<string>("TakerFeeAsset")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("taker_fee_asset");
+
+                    b.Property<Guid>("TakerOrderId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("taker_order_id");
+
+                    b.Property<Guid>("TakerUserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("taker_user_id");
+
+                    b.HasKey("TradeId")
+                        .HasName("pk_trade_executions");
+
+                    b.HasIndex("SettledAt")
+                        .HasDatabaseName("ix_trade_executions_settled_at")
+                        .HasFilter("settled_at is null");
+
+                    b.HasIndex("MakerUserId", "ExecutedAt")
+                        .HasDatabaseName("ix_trade_executions_maker_user_id_executed_at");
+
+                    b.HasIndex("Pair", "ExecutedAt")
+                        .HasDatabaseName("ix_trade_executions_pair_executed_at");
+
+                    b.HasIndex("TakerUserId", "ExecutedAt")
+                        .HasDatabaseName("ix_trade_executions_taker_user_id_executed_at");
+
+                    b.ToTable("trade_executions", "trading");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.TradingPairs.TradingPair", b =>
+                {
+                    b.Property<string>("Symbol")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("symbol");
+
+                    b.Property<decimal>("BandPercent")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("band_percent");
+
+                    b.Property<string>("BaseAsset")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("base_asset");
+
+                    b.Property<int>("BasePrecision")
+                        .HasColumnType("integer")
+                        .HasColumnName("base_precision");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<decimal>("MinNotional")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("min_notional");
+
+                    b.Property<string>("QuoteAsset")
+                        .IsRequired()
+                        .HasMaxLength(8)
+                        .HasColumnType("character varying(8)")
+                        .HasColumnName("quote_asset");
+
+                    b.Property<int>("QuotePrecision")
+                        .HasColumnType("integer")
+                        .HasColumnName("quote_precision");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal>("StepSize")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("step_size");
+
+                    b.Property<decimal>("TickSize")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("tick_size");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Symbol")
+                        .HasName("pk_pairs");
+
+                    b.ToTable("pairs", "trading");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Trading.Infrastructure.Database.CommandLogEntry", b =>
                 {
                     b.Property<string>("Pair")

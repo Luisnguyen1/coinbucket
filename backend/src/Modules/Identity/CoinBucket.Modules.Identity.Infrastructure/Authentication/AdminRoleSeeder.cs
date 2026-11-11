@@ -18,7 +18,14 @@ internal sealed partial class AdminRoleSeeder(
     ILogger<AdminRoleSeeder> logger
 ) : IHostedService
 {
-    public static readonly string[] StaffRoles = ["kyc-admin", "audit-admin", "audit-compliance", "ledger-admin"];
+    public static readonly string[] StaffRoles =
+    [
+        "kyc-admin",
+        "audit-admin",
+        "audit-compliance",
+        "ledger-admin",
+        "trading-admin",
+    ];
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {

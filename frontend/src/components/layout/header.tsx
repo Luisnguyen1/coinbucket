@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router'
+import { Link, useRouterState } from '@tanstack/react-router'
 import { Coins, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -45,14 +45,18 @@ function LiveIndicator({ status }: { status: HubStatus }) {
 const NAV_ITEMS = [
   { to: '/', key: 'nav.markets', exact: true },
   { to: '/watchlist', key: 'nav.watchlist', exact: false },
+  { to: '/trade/$pair', params: { pair: 'btcusdt' }, key: 'nav.trade', prefix: '/trade' },
+  { to: '/assets', key: 'nav.assets', prefix: '/assets' },
 ] as const
 
 const navLinkClass =
-  'text-sm text-muted-foreground transition-colors hover:text-foreground [&.active]:font-medium [&.active]:text-foreground'
+  'text-sm text-muted-foreground transition-colors hover:text-foreground [&.active]:font-medium [&.active]:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground'
 
 export function Header({ hubStatus }: { hubStatus: HubStatus }) {
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
+  // "Trade" points at the default pair but must highlight for ANY pair route.
+  const pathname = useRouterState({ select: (state) => state.location.pathname })
 
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur">
@@ -67,8 +71,12 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
             <Link
               key={item.to}
               to={item.to}
+              params={'params' in item ? item.params : undefined}
               className={navLinkClass}
-              activeOptions={{ exact: item.exact }}
+              activeOptions={{ exact: 'exact' in item ? item.exact : false }}
+              aria-current={
+                'prefix' in item && pathname.startsWith(item.prefix) ? 'page' : undefined
+              }
             >
               {t(item.key)}
             </Link>
@@ -114,8 +122,12 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
                 <Link
                   key={item.to}
                   to={item.to}
+                  params={'params' in item ? item.params : undefined}
                   className={cn(navLinkClass, 'border-b py-2.5 last:border-0')}
-                  activeOptions={{ exact: item.exact }}
+                  activeOptions={{ exact: 'exact' in item ? item.exact : false }}
+                  aria-current={
+                    'prefix' in item && pathname.startsWith(item.prefix) ? 'page' : undefined
+                  }
                   onClick={() => setMenuOpen(false)}
                 >
                   {t(item.key)}
