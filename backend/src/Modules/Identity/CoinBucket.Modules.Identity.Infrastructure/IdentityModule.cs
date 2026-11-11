@@ -4,14 +4,20 @@ using CoinBucket.Modules.Identity.Application;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Auth;
 using CoinBucket.Modules.Identity.Application.Email;
+using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
 using CoinBucket.Modules.Identity.Infrastructure.Email;
+using CoinBucket.Modules.Identity.Infrastructure.Endpoints;
+using CoinBucket.Modules.Identity.Infrastructure.Security;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
@@ -58,7 +64,10 @@ public static class IdentityModule
         // Application services inject the plain instance (the Application project avoids Options types).
         services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<EmailOptions>>().Value);
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer()
+            .AddScheme<ApiKeyOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthDefaults.Scheme, _ => { });
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>(
@@ -76,12 +85,99 @@ public static class IdentityModule
                     };
                 }
             );
-        services.AddAuthorization();
+
+        services.AddAuthorization(options =>
+        {
+            // API-key access (SEC-005). The public trading API in a later wave reuses these policies.
+            options.AddPolicy(
+                ApiKeyAuthDefaults.Policy,
+                policy => policy.AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme).RequireAuthenticatedUser()
+            );
+            options.AddPolicy(
+                ApiKeyScopes.Read,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
+                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Read)
+            );
+            options.AddPolicy(
+                ApiKeyScopes.Trade,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
+                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Trade)
+            );
+            options.AddPolicy(
+                ApiKeyScopes.Withdraw,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
+                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Withdraw)
+            );
+            options.AddPolicy(
+                ApiKeyPolicyNames.UserOrApiKey,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthDefaults.Scheme)
+                        .RequireAuthenticatedUser()
+                        .AddRequirements(new ApiKeyReadScopeRequirement())
+            );
+        });
+
+        services.AddSingleton<IAuthorizationHandler, ApiKeyReadScopeAuthorizationHandler>();
+
+        services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
+        services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
+
+        // Recoverable secrets are encrypted per purpose with Data Protection (AES-GCM).
+        services.AddKeyedScoped<ISecretProtector>(
+            SecretPurposes.Totp,
+            (sp, key) =>
+                new DataProtectionSecretProtector(
+                    sp.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+                    (string)key
+                )
+        );
+        services.AddKeyedScoped<ISecretProtector>(
+            SecretPurposes.ApiKey,
+            (sp, key) =>
+                new DataProtectionSecretProtector(
+                    sp.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+                    (string)key
+                )
+        );
+
+        // HIBP range API client: resilience pipeline capped at a 3s total timeout with no retries —
+        // the check must fail open quickly so offline development is never blocked.
+        services
+            .AddHttpClient<IBreachedPasswordChecker, HibpBreachedPasswordChecker>()
+            .ConfigureHttpClient(
+                (sp, client) =>
+                {
+                    var hibp = sp.GetRequiredService<IOptions<HibpOptions>>().Value;
+                    client.BaseAddress = new Uri(hibp.BaseUrl);
+                    client.DefaultRequestHeaders.Add("Accept", "text/plain");
+                }
+            )
+            .AddStandardResilienceHandler(options =>
+            {
+                // Minimum allowed retry count is 1; the 3s total timeout still caps worst-case latency.
+                options.Retry.MaxRetryAttempts = 1;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(3);
+            });
 
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
+        services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<AuthSessionFactory>();
         services.AddScoped<IEmailSender, MailKitEmailSender>();
+
+        // Role claims are enriched per request (fresh revocation) and staff roles are seeded at startup.
+        services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, RolesClaimsTransformation>();
+        services.AddHostedService<AdminRoleSeeder>();
 
         services.AddIdentityApplication();
         services.AddEndpoints(typeof(IdentityModule).Assembly);

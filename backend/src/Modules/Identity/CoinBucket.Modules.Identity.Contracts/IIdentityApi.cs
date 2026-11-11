@@ -14,4 +14,7 @@ public interface IIdentityApi
 {
     /// <summary>The user's preferences, or null when the user does not exist.</summary>
     Task<UserPreferencesDto?> GetUserPreferencesAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Verifies a password against the stored hash. False for unknown users or invalid passwords.</summary>
+    Task<bool> VerifyPasswordAsync(Guid userId, string password, CancellationToken cancellationToken = default);
 }

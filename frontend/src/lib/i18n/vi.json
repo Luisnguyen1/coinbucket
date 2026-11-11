@@ -122,6 +122,15 @@
       "passwordMin": "Tối thiểu 8 ký tự.",
       "passwordsNoMatch": "Mật khẩu xác nhận không khớp.",
       "network": "Lỗi kết nối. Vui lòng thử lại."
+    },
+    "twoFactor": {
+      "title": "Xác thực hai bước",
+      "description": "Nhập mã từ ứng dụng xác thực (TOTP) hoặc mã dự phòng.",
+      "codeLabel": "Mã xác thực",
+      "submit": "Xác nhận",
+      "back": "Quay lại",
+      "invalidCode": "Mã xác thực không đúng hoặc đã hết hạn.",
+      "codeInvalid": "Mã không hợp lệ"
     }
   }
 }

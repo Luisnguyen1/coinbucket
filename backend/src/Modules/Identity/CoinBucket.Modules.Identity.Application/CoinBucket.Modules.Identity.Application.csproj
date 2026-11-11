@@ -1,5 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
+    <PackageReference Include="Otp.NET" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Identity.Domain\CoinBucket.Modules.Identity.Domain.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />

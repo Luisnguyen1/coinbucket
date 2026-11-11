@@ -18,6 +18,27 @@ public sealed record AuthResult(
     UserDto User
 );
 
+/// <summary>Issued instead of a session when the account has 2FA enabled: a short-lived ticket for the second step.</summary>
+public sealed record TwoFactorChallenge(string Ticket, DateTimeOffset ExpiresAt);
+
+/// <summary>The outcome of step 1 of sign-in: either a full session, or a 2FA challenge.</summary>
+public sealed record LoginOutcome
+{
+    public AuthResult? Session { get; }
+
+    public TwoFactorChallenge? TwoFactor { get; }
+
+    private LoginOutcome(AuthResult? session, TwoFactorChallenge? twoFactor)
+    {
+        Session = session;
+        TwoFactor = twoFactor;
+    }
+
+    public static LoginOutcome Complete(AuthResult session) => new(session, null);
+
+    public static LoginOutcome Challenge(TwoFactorChallenge challenge) => new(null, challenge);
+}
+
 /// <summary>Issues an access token + a new refresh token for a user. Callers persist with the repository.</summary>
 public sealed class AuthSessionFactory(
     ITokenService tokenService,
@@ -25,7 +46,7 @@ public sealed class AuthSessionFactory(
     TimeProvider timeProvider
 )
 {
-    public (AuthResult Result, RefreshToken Token) Create(User user)
+    public (AuthResult Result, RefreshToken Token) Create(User user, DeviceMetadata? device = null)
     {
         var accessToken = tokenService.CreateAccessToken(user);
         var refreshValue = tokenService.CreateRefreshToken();
@@ -33,7 +54,8 @@ public sealed class AuthSessionFactory(
             user.Id,
             refreshValue.Hash,
             timeProvider.GetUtcNow(),
-            tokenService.RefreshTokenLifetime
+            tokenService.RefreshTokenLifetime,
+            device
         );
 
         refreshTokens.Add(refreshToken);

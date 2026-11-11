@@ -33,6 +33,14 @@ export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type AuthResponse = Schemas['AuthResponse']
+export type TwoFactorChallenge = Schemas['TwoFactorChallengeResponse']
+export type TwoFactorLoginRequest = Schemas['TwoFactorLoginRequest']
+/** Login step 1 returns either a full session or a 2FA challenge ticket. */
+export type LoginResult = AuthResponse | TwoFactorChallenge
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return (result as TwoFactorChallenge).twoFactorRequired === true
+}
 /** Validation problems extend ProblemDetails with field errors; other problems simply omit `errors`. */
 export type ProblemDetails = Schemas['ProblemDetails'] &
   Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>>

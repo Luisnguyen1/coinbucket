@@ -1,6 +1,7 @@
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Email;
 using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
@@ -24,6 +25,7 @@ internal sealed class RegisterUserValidator : AbstractValidator<RegisterUserComm
 internal sealed class RegisterUserHandler(
     UserManager<User> userManager,
     AccountEmailSender emails,
+    IBreachedPasswordChecker breachedPasswords,
     IEventBus eventBus,
     TimeProvider timeProvider
 ) : ICommandHandler<RegisterUserCommand, UserDto>
@@ -35,6 +37,12 @@ internal sealed class RegisterUserHandler(
         if (await userManager.FindByEmailAsync(email) is not null)
         {
             return IdentityErrors.EmailTaken;
+        }
+
+        // k-anonymity HIBP check (SEC-006). Fails open on network errors so offline dev works.
+        if (await breachedPasswords.IsBreachedAsync(command.Password, cancellationToken))
+        {
+            return IdentityErrors.PasswordBreached;
         }
 
         var now = timeProvider.GetUtcNow();

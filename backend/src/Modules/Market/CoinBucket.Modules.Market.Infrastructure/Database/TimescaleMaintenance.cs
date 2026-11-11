@@ -23,12 +23,14 @@ internal sealed partial class TimescaleMaintenance(MarketDbContext db, ILogger<T
         }
 
         // Replacing the policy on every startup keeps the configured value authoritative (idempotent).
+        // make_interval keeps the day count a real bind parameter; interpolating into `INTERVAL '.. days'`
+        // would emit `INTERVAL '@p0 days'`, which Postgres cannot parse.
         await db.Database.ExecuteSqlAsync(
             $"SELECT remove_retention_policy('market.price_ticks', if_exists => TRUE)",
             cancellationToken
         );
         await db.Database.ExecuteSqlAsync(
-            $"SELECT add_retention_policy('market.price_ticks', INTERVAL '{rawTickRetentionDays} days', if_not_exists => TRUE)",
+            $"SELECT add_retention_policy('market.price_ticks', make_interval(days => {rawTickRetentionDays}), if_not_exists => TRUE)",
             cancellationToken
         );
 

@@ -37,4 +37,55 @@ public static class IdentityErrors
         "Identity.ProfileUpdateFailed",
         "The profile could not be updated. Please retry."
     );
+
+    /// <summary>Re-authentication failed: the supplied password is wrong. Used by security settings endpoints.</summary>
+    public static readonly Error InvalidPassword = Error.Unauthorized(
+        "Identity.InvalidPassword",
+        "The password is incorrect."
+    );
+
+    public static readonly Error PasswordBreached = Error.Failure(
+        "Identity.PasswordBreached",
+        "This password appears in a public data breach. Please choose a different one."
+    );
+
+    public static readonly Error TwoFactorAlreadyEnabled = Error.Conflict(
+        "Identity.TwoFactorAlreadyEnabled",
+        "Two-factor authentication is already enabled."
+    );
+
+    public static readonly Error TwoFactorNotEnabled = Error.Failure(
+        "Identity.TwoFactorNotEnabled",
+        "Two-factor authentication is not enabled for this account."
+    );
+
+    public static readonly Error TwoFactorNotConfigured = Error.Failure(
+        "Identity.TwoFactorNotConfigured",
+        "Two-factor setup has not been started. Call the setup endpoint first."
+    );
+
+    public static readonly Error InvalidTwoFactorCode = Error.Unauthorized(
+        "Identity.InvalidTwoFactorCode",
+        "The two-factor code is invalid or has expired."
+    );
+
+    public static readonly Error InvalidTwoFactorTicket = Error.Unauthorized(
+        "Identity.InvalidTwoFactorTicket",
+        "The two-factor sign-in ticket is invalid or has expired. Please sign in again."
+    );
+
+    public static readonly Error SessionNotFound = Error.NotFound(
+        "Identity.SessionNotFound",
+        "The session was not found."
+    );
+
+    public static readonly Error ApiKeyNotFound = Error.NotFound(
+        "Identity.ApiKeyNotFound",
+        "The API key was not found."
+    );
+
+    public static readonly Error ApiKeyTwoFactorRequired = Error.Failure(
+        "Identity.ApiKeyTwoFactorRequired",
+        "Enable two-factor authentication on your account before creating a key that requires it."
+    );
 }

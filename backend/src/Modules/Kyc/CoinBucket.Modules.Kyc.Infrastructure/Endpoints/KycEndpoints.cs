@@ -1,0 +1,200 @@
+using System.Text.Json;
+using CoinBucket.BuildingBlocks.Application.Abstractions;
+using CoinBucket.BuildingBlocks.Application.Messaging;
+using CoinBucket.BuildingBlocks.Infrastructure;
+using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
+using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using CoinBucket.Modules.Kyc.Application.Abstractions;
+using CoinBucket.Modules.Kyc.Application.Profiles;
+using CoinBucket.Modules.Kyc.Application.Simulate;
+using CoinBucket.Modules.Kyc.Application.Webhooks;
+using CoinBucket.Modules.Kyc.Domain;
+using CoinBucket.Modules.Kyc.Infrastructure.Providers;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
+
+namespace CoinBucket.Modules.Kyc.Infrastructure.Endpoints;
+
+internal static class Tags
+{
+    public const string Kyc = "Kyc";
+    public const string KycAdmin = "Kyc Admin";
+}
+
+internal sealed class GetMyKycProfileEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapGet(
+                "api/kyc/me",
+                async (
+                    IUserContext user,
+                    IQueryHandler<GetMyKycProfileQuery, KycProfileDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(new GetMyKycProfileQuery(user.UserId), cancellationToken);
+                    return result.Match(Results.Ok);
+                }
+            )
+            .WithName("GetMyKycProfile")
+            .WithTags(Tags.Kyc)
+            .RequireAuthorization()
+            .Produces<KycProfileDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+}
+
+internal sealed class SubmitKycEndpoint : IEndpoint
+{
+    public sealed record SubmitKycRequest(int Tier);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/kyc/submit",
+                async (
+                    SubmitKycRequest request,
+                    IUserContext user,
+                    HttpContext http,
+                    ICommandHandler<SubmitKycCommand, KycProfileDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(
+                        new SubmitKycCommand(
+                            user.UserId,
+                            request.Tier,
+                            http.Connection.RemoteIpAddress?.ToString(),
+                            http.Request.Headers.UserAgent.ToString()
+                        ),
+                        cancellationToken
+                    );
+                    return result.Match(profile => Results.Created("/api/kyc/me", profile));
+                }
+            )
+            .WithName("SubmitKyc")
+            .WithTags(Tags.Kyc)
+            .RequireAuthorization()
+            .Produces<KycProfileDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+}
+
+/// <summary>
+/// Provider webhook receiver (KYC-002): HMAC-SHA256 of the raw body in <c>X-Signature</c>, processed
+/// idempotently by event id. Anonymous by design — the signature is the authentication.
+/// </summary>
+internal sealed class KycWebhookEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost("api/kyc/webhook", HandleAsync)
+            .WithName("KycWebhook")
+            .WithTags(Tags.Kyc)
+            .AllowAnonymous()
+            .Produces(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+    private static async Task<IResult> HandleAsync(
+        HttpContext http,
+        IOptions<KycOptions> options,
+        ICommandHandler<HandleKycWebhookCommand> handler,
+        CancellationToken cancellationToken
+    )
+    {
+        var secret = options.Value.WebhookSecret;
+        if (string.IsNullOrEmpty(secret))
+        {
+            return KycErrors.WebhookNotConfigured.ToProblem();
+        }
+
+        using var reader = new StreamReader(http.Request.Body);
+        var body = await reader.ReadToEndAsync(cancellationToken);
+
+        if (
+            !KycWebhookSigner.Verify(
+                secret,
+                System.Text.Encoding.UTF8.GetBytes(body),
+                http.Request.Headers[KycWebhookSigner.SignatureHeader]
+            )
+        )
+        {
+            return KycErrors.WebhookSignatureInvalid.ToProblem();
+        }
+
+        KycWebhookPayload? payload;
+        try
+        {
+            payload = JsonSerializer.Deserialize<KycWebhookPayload>(
+                body,
+                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+            );
+        }
+        catch (JsonException)
+        {
+            return KycErrors.WebhookPayloadInvalid.ToProblem();
+        }
+
+        if (payload is null)
+        {
+            return KycErrors.WebhookPayloadInvalid.ToProblem();
+        }
+
+        var result = await handler.Handle(new HandleKycWebhookCommand(payload), cancellationToken);
+        return result.Match(() => Results.Ok());
+    }
+}
+
+/// <summary>Dev/test-only decision driver for the simulated provider (KYC-002). Runs the real webhook path in-process.</summary>
+internal sealed class SimulateKycDecisionEndpoint : IEndpoint
+{
+    public sealed record SimulateKycDecisionRequest(string ProviderReference, string Outcome, string? Reason);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/kyc/simulate/decision",
+                async (
+                    SimulateKycDecisionRequest request,
+                    IUserContext user,
+                    IOptions<KycOptions> options,
+                    SimulatedKycProvider provider,
+                    ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    // Gated by configuration: only meaningful (and only safe) with the simulated provider.
+                    if (options.Value.Provider != KycProviderKind.Simulated)
+                    {
+                        return KycErrors.ProviderDisabled.ToProblem();
+                    }
+
+                    provider.SetOutcome(
+                        request.ProviderReference,
+                        KycWebhookSigner.ParseOutcome(request.Outcome),
+                        request.Reason
+                    );
+
+                    var result = await handler.Handle(
+                        new SimulateKycDecisionCommand(
+                            user.UserId,
+                            request.ProviderReference,
+                            request.Outcome,
+                            request.Reason
+                        ),
+                        cancellationToken
+                    );
+                    return result.Match(Results.Ok);
+                }
+            )
+            .WithName("SimulateKycDecision")
+            .WithTags(Tags.Kyc)
+            .RequireAuthorization()
+            .Produces<KycProfileDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+}

@@ -9,14 +9,14 @@ public class EmailTemplatesTests
     [Fact]
     public void Subjects_are_prefixed_with_the_brand()
     {
-        EmailTemplates.VerificationEmail("Alice", Link).Subject.ShouldStartWith("[CoinBucket] ");
-        EmailTemplates.PasswordResetEmail("Alice", Link).Subject.ShouldStartWith("[CoinBucket] ");
+        EmailTemplates.VerificationEmail("Alice", Link, null).Subject.ShouldStartWith("[CoinBucket] ");
+        EmailTemplates.PasswordResetEmail("Alice", Link, null).Subject.ShouldStartWith("[CoinBucket] ");
     }
 
     [Fact]
     public void Verification_email_is_bilingual_vietnamese_first_and_contains_the_link()
     {
-        var email = EmailTemplates.VerificationEmail("Alice", Link);
+        var email = EmailTemplates.VerificationEmail("Alice", Link, null);
 
         email.TextBody.ShouldContain("Xin chào Alice");
         email.TextBody.ShouldContain(Link);
@@ -34,7 +34,7 @@ public class EmailTemplatesTests
     [Fact]
     public void Password_reset_email_is_bilingual_and_contains_the_link()
     {
-        var email = EmailTemplates.PasswordResetEmail("Alice", Link);
+        var email = EmailTemplates.PasswordResetEmail("Alice", Link, null);
 
         email.TextBody.ShouldContain("Đặt lại mật khẩu");
         email.TextBody.ShouldContain("reset the password");
@@ -45,7 +45,7 @@ public class EmailTemplatesTests
     [Fact]
     public void Html_body_escapes_the_display_name()
     {
-        var email = EmailTemplates.VerificationEmail("<script>&", Link);
+        var email = EmailTemplates.VerificationEmail("<script>&", Link, null);
 
         email.HtmlBody.ShouldNotContain("<script>");
         email.HtmlBody.ShouldContain("&lt;script&gt;&amp;");

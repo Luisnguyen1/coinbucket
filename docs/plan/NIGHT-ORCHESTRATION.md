@@ -97,6 +97,61 @@ doesn't need it. Orchestrator spawns sub-agents in waves and integrates/commits 
 
 ## Wave log
 
+### WAVE 1 — INTEGRATED & COMMITTED (feat(p1) commit, 156 files +11.4k/-566; all suites green)
+
+Integration work done by orchestrator: Redis OTel spans (pkg 1.20.1-beta.1, parameterless overload +
+shared IConnectionMultiplexer via TryAddSingleton in ApiDefaults), RateLimitPolicies.AuthMail split
+(3/min) + Identity mail endpoints switched, ApiFactory: Mailpit testcontainer + relaxed test limits
+(+ fixed Testcontainers 4.16 API: DotNet.Testcontainers.{Builders,Containers}, ctor takes image,
+no wait strategy), FE schema migration + live FX + emailConfirmed badge (integration agent), FE key
+findings: TickerDto still sends *Usd names over SignalR (mergeTicker maps). 39/39 integration,
+40+52 unit, 15 arch, FE all green.
+
+### Wave 2 — LAUNCHED (3 backend agents parallel; frontend agents follow)
+
+**B2 KYC+AUD — DONE (59+24 unit tests; migrations verified on scratch PG17 — append-only trigger
+rejects UPDATE even for owner; ADR-0008-kyc-provider.md; 10 projects in slnx)**
+- IAuditLog in BuildingBlocks.Application/Abstractions (AuditEntryInput, AuditActorType User/Admin/
+  System); pg_advisory_xact_lock serialization; hash chain + AuditChainVerifier.
+- Endpoints: GET /api/audit (search) + /verify + /export CSV; GET /api/account/data-export;
+  POST /api/account/close {password, confirmation "CLOSE MY ACCOUNT"} → tombstone + event.
+- Kyc: profile tiers/status, IKycProvider+Simulated (+HMAC webhook /api/kyc/webhook, dev simulate
+  endpoint), kyc.kyc_limits seeded + admin GET/PUT + IKycApi.CheckLimitsAsync, review queue,
+  ReverificationWorker. Events: KycStatusChanged(UserId,Tier,Status,Reason), UserAccountClosed(
+  UserId,AnonymousId,ClosedAt).
+- **Orchestrator wiring**: (1) Api csproj refs → Kyc/Audit/Notifications Infrastructure; (2)
+  Program.cs AddAuditModule/AddKycModule/AddNotificationsModule + 3 MigrateDatabaseAsync; (3) wire
+  real IAccountPasswordVerifier (currently DenyAll — needs IIdentityApi.VerifyPasswordAsync added to
+  Identity.Contracts AFTER B1 finishes); (4) seed roles kyc-admin/audit-admin/audit-compliance in
+  Identity + **JWT must carry role claims** (check JwtTokenService — after B1); (5) optional config
+  Kyc:WebhookSecret/Recheck/Provider (code defaults fine).
+
+**B3 NTF — DONE (32/32 unit; builds 0 warn; in slnx; migration AddNotifications; also added
+ProjectReference Notifications.Infrastructure → IntegrationTests csproj for seeding)**
+- Outbox email worker (visibility-timeout claim, backoff 30-240s ×5, locale at send time, VI/EN
+  templates v1: Welcome/SecurityAlert/KycStatusChanged/PriceAlert, antiPhishingCode footer).
+- REST: GET /api/notifications (page,pageSize,unreadOnly,unreadFirst), POST /{id}/read,
+  POST /read-all, GET /unread-count. Hub /hubs/notifications (JWT): NotificationReceived(dto),
+  UnreadCountChanged(int); dto {id,type,category,title,body,data,readAt,createdAt}.
+- Prefs: GET/PUT /api/notifications/preferences {items:[{category,emailEnabled,inAppEnabled}]}
+  (must cover all 4; Security locked → 400 Ntf.SecurityNotificationsRequired).
+- Contracts INotificationsApi: SendEmailAsync(EmailNotificationRequest{UserId?,ToEmail,Category,
+  Template,Locale?,DisplayName?,Title?,Body?,ActionUrl?,AntiPhishingCode?}), NotifyUserAsync(
+  UserNotificationRequest{UserId,Type,Title,Body,Category,Data?}). Enqueue-only, never throws.
+- **Wiring (orchestrator)**: Program.cs AddNotificationsModule + MigrateDatabaseAsync<Notifications
+  DbContext> + Api csproj ProjectReference → Notifications.Infrastructure.
+
+- B1 SEC (agent f98f9a1a): SEC-001..007 in Identity. Contracts to capture: 2FA login flow, API-key
+  HMAC signing scheme (docs/api-keys.md), ApiKeyAuthDefaults.Scheme in Contracts.
+- B2 KYC+AUD (agent 16b268ee): new Kyc + Audit modules, IAuditLog in BuildingBlocks, IKycApi,
+  policies kyc-admin/audit-admin/audit-compliance (ROLE SEEDING = orchestrator TODO in Identity),
+  UserAccountClosedIntegrationEvent.
+- B3 NTF (agent aa534e37): Notifications module, outbox email (MailKit), /hubs/notifications,
+  INotificationsApi, prefs with locked Security category.
+- Orchestrator pre-added Kyc/Audit/Notifications to ModuleBoundaryTests.ModuleNames (agents told
+  not to touch). Post-wave integration: Program.cs module wiring, Api csproj refs, role seeder,
+  full build+tests, commit, then B4a (account pages) + B4b (admin portal) FE agents.
+
 ### Wave 1 agent reports
 
 **A3 BE-Identity — DONE (Identity builds 0 warn; 40/40 unit; arch 15/15; 3 integration test files written not run)**

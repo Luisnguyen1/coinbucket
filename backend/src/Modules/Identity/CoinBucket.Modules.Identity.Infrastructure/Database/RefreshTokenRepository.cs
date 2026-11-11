@@ -4,10 +4,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CoinBucket.Modules.Identity.Infrastructure.Database;
 
-internal sealed class RefreshTokenRepository(IdentityModuleDbContext db) : IRefreshTokenRepository
+internal sealed class RefreshTokenRepository(IdentityModuleDbContext db, TimeProvider timeProvider)
+    : IRefreshTokenRepository
 {
     public Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken) =>
         db.RefreshTokens.SingleOrDefaultAsync(t => t.TokenHash == tokenHash, cancellationToken);
+
+    public Task<RefreshToken?> GetByIdAsync(Guid id, CancellationToken cancellationToken) =>
+        db.RefreshTokens.SingleOrDefaultAsync(t => t.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<RefreshToken>> GetActiveForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .RefreshTokens.AsNoTracking()
+            .Where(t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > timeProvider.GetUtcNow())
+            .OrderByDescending(t => t.CreatedAt)
+            .ToListAsync(cancellationToken);
 
     public void Add(RefreshToken token) => db.RefreshTokens.Add(token);
 
@@ -22,6 +36,75 @@ internal sealed class RefreshTokenRepository(IdentityModuleDbContext db) : IRefr
             token.Revoke(now);
         }
     }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class RecoveryCodeRepository(IdentityModuleDbContext db) : IRecoveryCodeRepository
+{
+    public async Task<IReadOnlyList<RecoveryCode>> GetUnusedForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    ) => await db.RecoveryCodes.Where(c => c.UserId == userId && c.UsedAt == null).ToListAsync(cancellationToken);
+
+    public void Add(RecoveryCode code) => db.RecoveryCodes.Add(code);
+
+    public void RemoveRange(IEnumerable<RecoveryCode> codes) => db.RecoveryCodes.RemoveRange(codes);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class LoginAttemptRepository(IdentityModuleDbContext db) : ILoginAttemptRepository
+{
+    public void Add(LoginAttempt attempt) => db.LoginAttempts.Add(attempt);
+
+    public Task<bool> HasSuccessfulLoginFromDeviceAsync(
+        Guid userId,
+        string fingerprint,
+        CancellationToken cancellationToken
+    ) =>
+        db
+            .LoginAttempts.AsNoTracking()
+            .AnyAsync(a => a.UserId == userId && a.Success && a.UserAgentFingerprint == fingerprint, cancellationToken);
+
+    public async Task<(IReadOnlyList<LoginAttempt> Items, int TotalCount)> GetHistoryAsync(
+        Guid userId,
+        DateTimeOffset since,
+        int page,
+        int pageSize,
+        CancellationToken cancellationToken
+    )
+    {
+        var query = db
+            .LoginAttempts.AsNoTracking()
+            .Where(a => a.UserId == userId && a.At >= since)
+            .OrderByDescending(a => a.At);
+
+        var totalCount = await query.CountAsync(cancellationToken);
+        var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
+
+        return (items, totalCount);
+    }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class ApiKeyRepository(IdentityModuleDbContext db) : IApiKeyRepository
+{
+    public Task<ApiKey?> GetAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        db.ApiKeys.SingleOrDefaultAsync(k => k.Id == id && k.UserId == userId, cancellationToken);
+
+    public Task<ApiKey?> GetByKeyIdAsync(string keyId, CancellationToken cancellationToken) =>
+        db.ApiKeys.SingleOrDefaultAsync(k => k.KeyId == keyId, cancellationToken);
+
+    public async Task<IReadOnlyList<ApiKey>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        await db
+            .ApiKeys.AsNoTracking()
+            .Where(k => k.UserId == userId)
+            .OrderByDescending(k => k.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public void Add(ApiKey key) => db.ApiKeys.Add(key);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

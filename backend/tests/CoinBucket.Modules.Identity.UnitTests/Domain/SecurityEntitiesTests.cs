@@ -1,0 +1,143 @@
+using CoinBucket.Modules.Identity.Domain.Users;
+
+namespace CoinBucket.Modules.Identity.UnitTests.Domain;
+
+public class SecurityEntitiesTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 11, 11, 12, 0, 0, TimeSpan.Zero);
+
+    [Fact]
+    public void Two_factor_lifecycle_sets_secret_confirms_and_clears()
+    {
+        var user = User.Create("alice@example.com", "Alice", Now);
+
+        user.SetTwoFactorSecret("cipher");
+        user.TwoFactorSecret.ShouldBe("cipher");
+        user.TwoFactorEnabled.ShouldBeFalse();
+
+        user.EnableTwoFactor();
+        user.TwoFactorEnabled.ShouldBeTrue();
+
+        user.DisableTwoFactor();
+        user.TwoFactorEnabled.ShouldBeFalse();
+        user.TwoFactorSecret.ShouldBeNull();
+    }
+
+    [Fact]
+    public void SetAntiPhishingCode_stores_the_trimmed_code()
+    {
+        var user = User.Create("alice@example.com", "Alice", Now);
+
+        user.SetAntiPhishingCode("  coffee123  ");
+
+        user.AntiPhishingCode.ShouldBe("coffee123");
+    }
+
+    [Fact]
+    public void RecoveryCode_is_single_use()
+    {
+        var code = RecoveryCode.Issue(Guid.NewGuid(), "hash", Now);
+
+        code.IsUsed.ShouldBeFalse();
+        code.MarkUsed(Now.AddMinutes(1));
+        code.IsUsed.ShouldBeTrue();
+        code.MarkUsed(Now.AddMinutes(2)); // idempotent
+        code.UsedAt.ShouldBe(Now.AddMinutes(1));
+    }
+
+    [Fact]
+    public void RefreshToken_keeps_device_metadata_across_rotation()
+    {
+        var device = new DeviceMetadata("Windows PC", "Chrome", "Windows", "203.0.113.10", "FP");
+        var token = RefreshToken.Issue(Guid.NewGuid(), "hash", Now, TimeSpan.FromDays(7), device);
+
+        token.DeviceName.ShouldBe("Windows PC");
+        token.Browser.ShouldBe("Chrome");
+        token.Os.ShouldBe("Windows");
+        token.IpAddress.ShouldBe("203.0.113.10");
+        token.UserAgentFingerprint.ShouldBe("FP");
+        token.IsActive(Now).ShouldBeTrue();
+
+        var replacement = RefreshToken.Issue(
+            token.UserId,
+            "hash2",
+            Now.AddMinutes(15),
+            TimeSpan.FromDays(7),
+            new DeviceMetadata(token.DeviceName, token.Browser, token.Os, token.IpAddress, token.UserAgentFingerprint)
+        );
+        token.Revoke(Now.AddMinutes(15), replacement.Id);
+
+        token.IsRevoked.ShouldBeTrue();
+        token.ReplacedByTokenId.ShouldBe(replacement.Id);
+    }
+
+    [Fact]
+    public void RefreshToken_without_device_has_no_metadata()
+    {
+        var token = RefreshToken.Issue(Guid.NewGuid(), "hash", Now, TimeSpan.FromDays(7));
+
+        token.DeviceName.ShouldBeNull();
+        token.Browser.ShouldBeNull();
+        token.Os.ShouldBeNull();
+        token.IpAddress.ShouldBeNull();
+        token.UserAgentFingerprint.ShouldBeNull();
+    }
+
+    [Fact]
+    public void ApiKey_create_maps_scopes_and_lists_them_back()
+    {
+        var key = ApiKey.Create(
+            Guid.NewGuid(),
+            "cbk_key",
+            "Bot",
+            "cipher",
+            ["read", "trade"],
+            ["203.0.113.5"],
+            requires2Fa: false,
+            Now
+        );
+
+        key.Scopes.ShouldBe(["read", "trade"]);
+        key.CanRead.ShouldBeTrue();
+        key.CanTrade.ShouldBeTrue();
+        key.CanWithdraw.ShouldBeFalse();
+        key.IsRevoked.ShouldBeFalse();
+
+        key.Revoke(Now.AddHours(1));
+        key.IsRevoked.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData(new string[] { }, "203.0.113.5", true)] // empty whitelist = any IP
+    [InlineData(new[] { "203.0.113.5" }, "203.0.113.5", true)]
+    [InlineData(new[] { "203.0.113.5" }, "198.51.100.7", false)]
+    [InlineData(new[] { "203.0.113.5" }, null, false)]
+    [InlineData(new[] { "::1" }, "::ffff:127.0.0.1", false)]
+    [InlineData(new[] { "127.0.0.1" }, "::ffff:127.0.0.1", true)] // IPv4-mapped IPv6 normalized
+    [InlineData(new[] { "2001:db8::1" }, "2001:DB8::1", true)] // IPv6 case-insensitive
+    public void ApiKey_ip_whitelist_matches_exact_addresses(string[] whitelist, string? remote, bool expected)
+    {
+        ApiKeyIpFilter.IsAllowed(whitelist, remote).ShouldBe(expected);
+    }
+
+    [Fact]
+    public void LoginAttempt_truncates_long_user_agents()
+    {
+        var longUa = new string('a', 500);
+
+        var attempt = LoginAttempt.Record(
+            Guid.NewGuid(),
+            "alice@example.com",
+            "203.0.113.5",
+            new DeviceMetadata("Windows PC", "Chrome", "Windows", "203.0.113.5", "FP"),
+            longUa,
+            success: false,
+            LoginFailureReasons.InvalidCredentials,
+            Now
+        );
+
+        attempt.UserAgent!.Length.ShouldBe(LoginAttempt.UserAgentMaxLength);
+        attempt.Success.ShouldBeFalse();
+        attempt.FailureReason.ShouldBe(LoginFailureReasons.InvalidCredentials);
+    }
+}

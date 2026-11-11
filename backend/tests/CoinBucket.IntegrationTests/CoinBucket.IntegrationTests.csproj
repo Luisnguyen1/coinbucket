@@ -14,6 +14,8 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\Api\CoinBucket.Api\CoinBucket.Api.csproj" />
+    <!-- Direct access for seeding/inspecting the Notifications schema in its integration tests. -->
+    <ProjectReference Include="..\..\src\Modules\Notifications\CoinBucket.Modules.Notifications.Infrastructure\CoinBucket.Modules.Notifications.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

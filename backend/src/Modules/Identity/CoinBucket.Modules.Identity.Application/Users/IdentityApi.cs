@@ -25,4 +25,14 @@ internal sealed class IdentityApi(UserManager<User> userManager) : IIdentityApi
                 user.TimeZone
             );
     }
+
+    public async Task<bool> VerifyPasswordAsync(
+        Guid userId,
+        string password,
+        CancellationToken cancellationToken = default
+    )
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        return user is not null && await userManager.CheckPasswordAsync(user, password);
+    }
 }

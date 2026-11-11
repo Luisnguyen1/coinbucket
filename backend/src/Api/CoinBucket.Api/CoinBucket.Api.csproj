@@ -23,5 +23,8 @@
   <ItemGroup>
     <ProjectReference Include="..\..\Modules\Identity\CoinBucket.Modules.Identity.Infrastructure\CoinBucket.Modules.Identity.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Market\CoinBucket.Modules.Market.Infrastructure\CoinBucket.Modules.Market.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Kyc\CoinBucket.Modules.Kyc.Infrastructure\CoinBucket.Modules.Kyc.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Audit\CoinBucket.Modules.Audit.Infrastructure\CoinBucket.Modules.Audit.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Notifications\CoinBucket.Modules.Notifications.Infrastructure\CoinBucket.Modules.Notifications.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

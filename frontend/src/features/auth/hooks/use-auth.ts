@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import type { LoginRequest, RegisterRequest } from '@/lib/api/types'
+import type { LoginRequest, RegisterRequest, TwoFactorLoginRequest } from '@/lib/api/types'
+import { isTwoFactorChallenge } from '@/lib/api/types'
 
 import { authApi } from '../api/auth-api'
 import { useAuthStore } from '../store'
@@ -15,6 +16,20 @@ export function useLogin() {
   const setSession = useAuthStore((s) => s.setSession)
   return useMutation({
     mutationFn: (body: LoginRequest) => authApi.login(body),
+    onSuccess: (result) => {
+      // A 2FA challenge carries a ticket instead of a session; the login form collects the code.
+      if (!isTwoFactorChallenge(result)) {
+        setSession(result)
+      }
+    },
+  })
+}
+
+/** Step 2 of sign-in for accounts with 2FA: exchange the ticket + TOTP/recovery code for a session. */
+export function useLoginTwoFactor() {
+  const setSession = useAuthStore((s) => s.setSession)
+  return useMutation({
+    mutationFn: (body: TwoFactorLoginRequest) => authApi.loginTwoFactor(body),
     onSuccess: setSession,
   })
 }

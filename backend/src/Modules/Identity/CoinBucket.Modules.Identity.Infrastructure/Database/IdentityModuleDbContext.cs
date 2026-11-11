@@ -11,6 +11,9 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
     public const string Schema = "identity";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
+    public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
+    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -22,6 +25,8 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
             user.ToTable("users");
             user.Property(u => u.DisplayName).HasMaxLength(64).IsRequired();
             user.Property(u => u.TimeZone).HasMaxLength(64).IsRequired();
+            user.Property(u => u.AntiPhishingCode).HasMaxLength(User.AntiPhishingCodeMaxLength);
+            user.Property(u => u.TwoFactorSecret);
         });
         builder.Entity<IdentityRole<Guid>>().ToTable("roles");
         builder.Entity<IdentityUserRole<Guid>>().ToTable("user_roles");
@@ -38,6 +43,51 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
             token.HasIndex(t => t.TokenHash).IsUnique();
             token.HasIndex(t => t.UserId);
             token.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+            token.Property(t => t.DeviceName).HasMaxLength(64);
+            token.Property(t => t.Browser).HasMaxLength(32);
+            token.Property(t => t.Os).HasMaxLength(32);
+            token.Property(t => t.IpAddress).HasMaxLength(45);
+            token.Property(t => t.UserAgentFingerprint).HasMaxLength(128);
+        });
+
+        builder.Entity<RecoveryCode>(code =>
+        {
+            code.ToTable("recovery_codes");
+            code.HasKey(c => c.Id);
+            code.Property(c => c.CodeHash).HasMaxLength(128).IsRequired();
+            code.HasIndex(c => c.UserId);
+            code.HasOne<User>().WithMany().HasForeignKey(c => c.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<LoginAttempt>(attempt =>
+        {
+            attempt.ToTable("login_attempts");
+            attempt.HasKey(a => a.Id);
+            attempt.Property(a => a.Email).HasMaxLength(LoginAttempt.EmailMaxLength).IsRequired();
+            attempt.Property(a => a.Ip).HasMaxLength(45);
+            attempt.Property(a => a.DeviceName).HasMaxLength(64);
+            attempt.Property(a => a.Browser).HasMaxLength(32);
+            attempt.Property(a => a.Os).HasMaxLength(32);
+            attempt.Property(a => a.UserAgentFingerprint).HasMaxLength(128);
+            attempt.Property(a => a.UserAgent).HasMaxLength(LoginAttempt.UserAgentMaxLength);
+            attempt.Property(a => a.FailureReason).HasMaxLength(64);
+            attempt.HasIndex(a => new { a.UserId, a.At }); // history page (newest first)
+            attempt.HasIndex(a => new { a.UserId, a.UserAgentFingerprint }); // new-device detection
+        });
+
+        builder.Entity<ApiKey>(key =>
+        {
+            key.ToTable("api_keys");
+            key.HasKey(k => k.Id);
+            key.Property(k => k.KeyId).HasMaxLength(ApiKey.KeyIdMaxLength).IsRequired();
+            key.HasIndex(k => k.KeyId).IsUnique();
+            key.Property(k => k.Label).HasMaxLength(ApiKey.LabelMaxLength).IsRequired();
+            key.Property(k => k.SecretCipher).IsRequired();
+            key.Property(k => k.IpWhitelist)
+                .HasConversion(v => ApiKeyIpWhitelistConverter.ToJson(v), v => ApiKeyIpWhitelistConverter.FromJson(v))
+                .HasMaxLength(1024);
+            key.HasIndex(k => k.UserId);
+            key.HasOne<User>().WithMany().HasForeignKey(k => k.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

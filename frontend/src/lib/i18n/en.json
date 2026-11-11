@@ -122,6 +122,15 @@
       "passwordMin": "At least 8 characters",
       "passwordsNoMatch": "Passwords do not match",
       "network": "Network error. Please try again."
+    },
+    "twoFactor": {
+      "title": "Two-factor authentication",
+      "description": "Enter the code from your authenticator app (TOTP) or a recovery code.",
+      "codeLabel": "Authentication code",
+      "submit": "Verify",
+      "back": "Back",
+      "invalidCode": "The code is invalid or expired.",
+      "codeInvalid": "Invalid code"
     }
   }
 }

@@ -27,6 +27,7 @@ internal sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordCo
 internal sealed class ResetPasswordHandler(
     UserManager<User> userManager,
     IRefreshTokenRepository refreshTokens,
+    IBreachedPasswordChecker breachedPasswords,
     TimeProvider timeProvider
 ) : ICommandHandler<ResetPasswordCommand>
 {
@@ -37,6 +38,12 @@ internal sealed class ResetPasswordHandler(
         {
             // Do not leak whether the user id exists.
             return IdentityErrors.InvalidToken;
+        }
+
+        // k-anonymity HIBP check (SEC-006). Fails open on network errors so offline dev works.
+        if (await breachedPasswords.IsBreachedAsync(command.NewPassword, cancellationToken))
+        {
+            return IdentityErrors.PasswordBreached;
         }
 
         var result = await userManager.ResetPasswordAsync(user, command.Token, command.NewPassword);

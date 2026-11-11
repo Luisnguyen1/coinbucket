@@ -87,6 +87,12 @@ internal sealed class RegisterEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
 
+/// <summary>
+/// Returned by login when the account has 2FA enabled: no tokens are issued, instead a short-lived
+/// ticket must be redeemed at POST /api/auth/login-2fa with a TOTP or recovery code.
+/// </summary>
+public sealed record TwoFactorChallengeResponse(bool TwoFactorRequired, string Ticket, DateTimeOffset ExpiresAt);
+
 internal sealed class LoginEndpoint : IEndpoint
 {
     public sealed record LoginRequest(string Email, string Password);
@@ -96,19 +102,35 @@ internal sealed class LoginEndpoint : IEndpoint
                 "api/auth/login",
                 async (
                     LoginRequest request,
-                    ICommandHandler<LoginCommand, AuthResult> handler,
+                    ICommandHandler<LoginCommand, LoginOutcome> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
                 {
                     var result = await handler.Handle(
-                        new LoginCommand(request.Email, request.Password, http.Connection.RemoteIpAddress?.ToString()),
+                        new LoginCommand(
+                            request.Email,
+                            request.Password,
+                            http.Connection.RemoteIpAddress?.ToString(),
+                            http.Request.Headers.UserAgent.ToString()
+                        ),
                         cancellationToken
                     );
-                    return result.Match(auth =>
+                    return result.Match(outcome =>
                     {
-                        RefreshTokenCookie.Append(http, auth);
-                        return Results.Ok(AuthResponse.From(auth));
+                        if (outcome.TwoFactor is not null)
+                        {
+                            return Results.Ok(
+                                new TwoFactorChallengeResponse(
+                                    true,
+                                    outcome.TwoFactor.Ticket,
+                                    outcome.TwoFactor.ExpiresAt
+                                )
+                            );
+                        }
+
+                        RefreshTokenCookie.Append(http, outcome.Session!);
+                        return Results.Ok(AuthResponse.From(outcome.Session!));
                     });
                 }
             )
@@ -116,6 +138,7 @@ internal sealed class LoginEndpoint : IEndpoint
             .WithTags(Tags.Auth)
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<AuthResponse>()
+            .Produces<TwoFactorChallengeResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
