@@ -46,9 +46,21 @@ public sealed class AuthSessionFactory(
     TimeProvider timeProvider
 )
 {
-    public (AuthResult Result, RefreshToken Token) Create(User user, DeviceMetadata? device = null)
+    public (AuthResult Result, RefreshToken Token) Create(User user, DeviceMetadata? device = null) =>
+        Create(user, device, null);
+
+    /// <param name="authenticationMethods">
+    /// Optional "amr" claim values (e.g. ["webauthn"]); null omits the claim, keeping tokens unchanged.
+    /// </param>
+    public (AuthResult Result, RefreshToken Token) Create(
+        User user,
+        DeviceMetadata? device,
+        IReadOnlyList<string>? authenticationMethods
+    )
     {
-        var accessToken = tokenService.CreateAccessToken(user);
+        var accessToken = authenticationMethods is null
+            ? tokenService.CreateAccessToken(user)
+            : tokenService.CreateAccessToken(user, authenticationMethods);
         var refreshValue = tokenService.CreateRefreshToken();
         var refreshToken = RefreshToken.Issue(
             user.Id,

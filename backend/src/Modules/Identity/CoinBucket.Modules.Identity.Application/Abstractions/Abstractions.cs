@@ -17,6 +17,12 @@ public interface ITokenService
     AccessToken CreateAccessToken(User user);
 
     /// <summary>
+    /// Access token with an explicit "amr" (authentication method references) claim, e.g.
+    /// ["pwd", "webauthn"] for a password + passkey sign-in or ["webauthn"] for passwordless.
+    /// </summary>
+    AccessToken CreateAccessToken(User user, IReadOnlyList<string> authenticationMethods);
+
+    /// <summary>
     /// Short-lived (default 5 minutes) proof that step 1 of a 2FA login (password) succeeded. Uses a
     /// separate audience so it can never be replayed as a full access token.
     /// </summary>

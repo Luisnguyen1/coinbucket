@@ -99,4 +99,6 @@ public static class LoginFailureReasons
     public const string LockedOut = "locked_out";
     public const string TwoFactorPending = "two_factor_pending";
     public const string InvalidTwoFactorCode = "invalid_two_factor_code";
+    public const string InvalidPasskeyAssertion = "invalid_passkey_assertion";
+    public const string PasskeyCloneSuspected = "passkey_clone_suspected";
 }

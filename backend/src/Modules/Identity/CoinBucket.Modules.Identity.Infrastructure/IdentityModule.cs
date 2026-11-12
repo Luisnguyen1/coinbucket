@@ -11,16 +11,19 @@ using CoinBucket.Modules.Identity.Infrastructure.Database;
 using CoinBucket.Modules.Identity.Infrastructure.Email;
 using CoinBucket.Modules.Identity.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Infrastructure.Security;
+using Fido2NetLib;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using StackExchange.Redis;
 
 namespace CoinBucket.Modules.Identity.Infrastructure;
 
@@ -202,8 +205,36 @@ public static class IdentityModule
         services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
         services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
         services.AddScoped<IEmailSender, MailKitEmailSender>();
+
+        // Passkeys (SEC-007): WebAuthn relying party config from Identity:Passkeys (dev defaults:
+        // localhost + Vite origin); challenges are single-use entries in Redis for a few minutes.
+        services.AddOptions<PasskeyOptions>().Bind(configuration.GetSection(PasskeyOptions.SectionName));
+        services.AddSingleton(resolver =>
+        {
+            var passkeys = resolver.GetRequiredService<IOptions<PasskeyOptions>>().Value;
+            return new Fido2Configuration
+            {
+                RPName = passkeys.RpName,
+                RPID = passkeys.Rpid,
+                Origins = new HashSet<string>(passkeys.Origins, StringComparer.Ordinal),
+                ChallengeSize = 32,
+            };
+        });
+        services.AddSingleton<IFido2>(resolver => new Fido2(resolver.GetRequiredService<Fido2Configuration>()));
+        services.TryAddSingleton<IConnectionMultiplexer>(sp =>
+            ConnectionMultiplexer.Connect(
+                new ConfigurationOptions
+                {
+                    AbortOnConnectFail = false,
+                    EndPoints = { configuration.GetConnectionString("Redis")! },
+                }
+            )
+        );
+        services.AddScoped<IPasskeyChallengeStore, RedisPasskeyChallengeStore>();
+        services.AddScoped<IPasskeyCeremony, Fido2PasskeyCeremony>();
 
         // Role claims are enriched per request (fresh revocation) and staff roles are seeded at startup.
         services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, RolesClaimsTransformation>();

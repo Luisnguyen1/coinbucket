@@ -50,10 +50,22 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
 
     public TimeSpan TwoFactorTicketLifetime => TimeSpan.FromMinutes(_options.TwoFactorTicketMinutes);
 
-    public AccessToken CreateAccessToken(User user)
+    public AccessToken CreateAccessToken(User user) => CreateAccessToken(user, null);
+
+    public AccessToken CreateAccessToken(User user, IReadOnlyList<string>? authenticationMethods)
     {
         var now = timeProvider.GetUtcNow();
         var expiresAt = now.AddMinutes(_options.AccessTokenMinutes);
+
+        var claims = new List<Claim>
+        {
+            new(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
+            new(JwtRegisteredClaimNames.Email, user.Email!),
+            new(JwtRegisteredClaimNames.Name, user.DisplayName),
+            new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+        };
+        // RFC 8176 authentication method references, e.g. "pwd" / "otp" / "webauthn".
+        claims.AddRange(authenticationMethods?.Select(method => new Claim("amr", method)) ?? []);
 
         var token = _handler.CreateToken(
             new SecurityTokenDescriptor
@@ -64,12 +76,7 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
                 NotBefore = now.UtcDateTime,
                 Expires = expiresAt.UtcDateTime,
                 SigningCredentials = new SigningCredentials(_options.GetSecurityKey(), SecurityAlgorithms.HmacSha256),
-                Subject = new ClaimsIdentity([
-                    new Claim(JwtRegisteredClaimNames.Sub, user.Id.ToString()),
-                    new Claim(JwtRegisteredClaimNames.Email, user.Email!),
-                    new Claim(JwtRegisteredClaimNames.Name, user.DisplayName),
-                    new Claim(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
-                ]),
+                Subject = new ClaimsIdentity(claims),
             }
         );
 

@@ -94,4 +94,38 @@ public static class IdentityErrors
         "Identity.ApiKeyTwoFactorRequired",
         "Enable two-factor authentication on your account before creating a key that requires it."
     );
+
+    /// <summary>Unknown, expired, already-consumed or malformed passkey challenge. Deliberately generic.</summary>
+    public static readonly Error InvalidPasskeyChallenge = Error.Failure(
+        "Identity.InvalidPasskeyChallenge",
+        "The passkey request is invalid or has expired. Please try again."
+    );
+
+    /// <summary>Attestation or assertion failed WebAuthn verification. Deliberately generic.</summary>
+    public static readonly Error InvalidPasskeyAssertion = Error.Unauthorized(
+        "Identity.InvalidPasskeyAssertion",
+        "The passkey could not be verified. Please try again."
+    );
+
+    /// <summary>The account has no active passkey to authenticate with (SEC-007).</summary>
+    public static readonly Error PasskeyNotConfigured = Error.Failure(
+        "Identity.PasskeyNotConfigured",
+        "No passkey is registered for this account."
+    );
+
+    public static readonly Error PasskeyNotFound = Error.NotFound(
+        "Identity.PasskeyNotFound",
+        "The passkey was not found."
+    );
+
+    public static readonly Error PasskeyLimitReached = Error.Conflict(
+        "Identity.PasskeyLimitReached",
+        "The maximum number of passkeys per account has been reached. Remove one before adding another."
+    );
+
+    /// <summary>Signature counter regression detected: the credential was revoked and must be re-registered.</summary>
+    public static readonly Error PasskeyCloneSuspected = Error.Unauthorized(
+        "Identity.PasskeyCloneSuspected",
+        "This passkey may have been cloned and has been disabled for your safety. Please re-register it or contact support."
+    );
 }

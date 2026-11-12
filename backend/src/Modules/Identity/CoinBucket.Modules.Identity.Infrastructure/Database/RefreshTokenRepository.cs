@@ -122,3 +122,29 @@ internal sealed class ApiKeyRepository(IdentityModuleDbContext db) : IApiKeyRepo
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
+
+internal sealed class PasskeyCredentialRepository(IdentityModuleDbContext db) : IPasskeyCredentialRepository
+{
+    public Task<PasskeyCredential?> GetAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        db.PasskeyCredentials.SingleOrDefaultAsync(p => p.Id == id && p.UserId == userId, cancellationToken);
+
+    public Task<PasskeyCredential?> GetByCredentialIdAsync(byte[] credentialId, CancellationToken cancellationToken) =>
+        db.PasskeyCredentials.SingleOrDefaultAsync(
+            p => p.CredentialId == credentialId && p.RevokedAt == null,
+            cancellationToken
+        );
+
+    public async Task<IReadOnlyList<PasskeyCredential>> ListForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    ) =>
+        await db
+            .PasskeyCredentials.AsNoTracking()
+            .Where(p => p.UserId == userId && p.RevokedAt == null)
+            .OrderByDescending(p => p.CreatedAt)
+            .ToListAsync(cancellationToken);
+
+    public void Add(PasskeyCredential credential) => db.PasskeyCredentials.Add(credential);
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}

@@ -1,5 +1,6 @@
 using CoinBucket.BuildingBlocks.Application;
 using CoinBucket.Modules.Identity.Application.Auth.Login;
+using CoinBucket.Modules.Identity.Application.Auth.Passkeys;
 using CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
 using CoinBucket.Modules.Identity.Application.Email;
 using CoinBucket.Modules.Identity.Application.Users;
@@ -17,6 +18,7 @@ public static class DependencyInjection
         services.AddScoped<AccountEmailSender>();
         services.AddScoped<NewDeviceLoginAlerter>();
         services.AddScoped<TotpVerifier>();
+        services.AddScoped<PasskeySecurityAlerter>();
         services.AddScoped<IIdentityApi, IdentityApi>();
         return services;
     }

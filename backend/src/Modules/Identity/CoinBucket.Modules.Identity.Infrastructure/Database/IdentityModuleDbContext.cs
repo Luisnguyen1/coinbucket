@@ -14,6 +14,7 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<PasskeyCredential> PasskeyCredentials => Set<PasskeyCredential>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {
@@ -88,6 +89,23 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
                 .HasMaxLength(1024);
             key.HasIndex(k => k.UserId);
             key.HasOne<User>().WithMany().HasForeignKey(k => k.UserId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<PasskeyCredential>(passkey =>
+        {
+            passkey.ToTable("passkey_credentials");
+            passkey.HasKey(p => p.Id);
+            passkey.Property(p => p.CredentialId).IsRequired();
+            passkey.HasIndex(p => p.CredentialId).IsUnique();
+            passkey.Property(p => p.PublicKey).IsRequired();
+            passkey
+                .Property(p => p.Transports)
+                .HasConversion(v => PasskeyTransportsConverter.ToJson(v), v => PasskeyTransportsConverter.FromJson(v))
+                .HasMaxLength(256);
+            passkey.Property(p => p.Label).HasMaxLength(PasskeyCredential.LabelMaxLength).IsRequired();
+            passkey.HasIndex(p => p.UserId);
+            passkey.HasIndex(p => p.RevokedAt);
+            passkey.HasOne<User>().WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
         });
     }
 }
