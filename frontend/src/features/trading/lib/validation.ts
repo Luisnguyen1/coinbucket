@@ -36,7 +36,7 @@ export function validateOrderForm(input: OrderFormInput, pair: TradingPair): Ord
     })
   }
 
-  const needsPrice = input.type === 'limit' || input.type === 'stop-limit'
+  const needsPrice = input.type === 'limit' || input.type === 'stopLimit'
   const price = dec(input.price)
 
   if (needsPrice) {
@@ -51,7 +51,7 @@ export function validateOrderForm(input: OrderFormInput, pair: TradingPair): Ord
     }
   }
 
-  if (input.type === 'stop-limit') {
+  if (input.type === 'stopLimit') {
     const stopPrice = dec(input.stopPrice)
     if (!stopPrice || stopPrice.lte(0)) {
       issues.push({ field: 'stopPrice', key: 'trading.validation.stopRequired' })
@@ -64,7 +64,7 @@ export function validateOrderForm(input: OrderFormInput, pair: TradingPair): Ord
     }
   }
 
-  // Minimum notional applies whenever a limit price exists (limit + stop-limit).
+  // Minimum notional applies whenever a limit price exists (limit + stopLimit).
   if (needsPrice && price && price.gt(0) && quantity && quantity.gt(0)) {
     const total = multiply(input.price, input.quantity)
     const notional = dec(total)

@@ -84,6 +84,12 @@ public static class IdentityErrors
         "The API key was not found."
     );
 
+    /// <summary>Admin tried to freeze their own account, which would lock them out of the console (ADM-002).</summary>
+    public static readonly Error CannotFreezeSelf = Error.Conflict(
+        "Identity.CannotFreezeSelf",
+        "Administrators cannot freeze their own account."
+    );
+
     public static readonly Error ApiKeyTwoFactorRequired = Error.Failure(
         "Identity.ApiKeyTwoFactorRequired",
         "Enable two-factor authentication on your account before creating a key that requires it."

@@ -101,6 +101,16 @@ public static class TradingModule
         services.AddHostedService<SettlementRetryWorker>();
         services.AddHostedService<FeeTierRecalcWorker>();
         services.AddHostedService<DemoMarketMakerWorker>();
+        services.AddHostedService<PortfolioSnapshotWorker>();
+
+        // GRW-003: portfolio snapshots (Application service; per-user capture through the scoped UoW).
+        services.AddScoped<Application.Portfolio.PortfolioSnapshotService>();
+
+        // PRD-001: convert quotes live in-memory, single-use and short-lived.
+        services.AddSingleton<Application.Convert.IConvertQuoteStore, Application.Convert.ConvertQuoteStore>();
+        services
+            .AddOptions<Application.Convert.ConvertQuoteOptions>()
+            .Bind(configuration.GetSection(Application.Convert.ConvertQuoteOptions.SectionName));
 
         services
             .AddAuthorizationBuilder()

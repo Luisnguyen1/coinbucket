@@ -19,6 +19,7 @@ public class ModuleBoundaryTests
         "Notifications",
         "Trading",
         "Ledger",
+        "Wallet",
     ];
 
     public static readonly TheoryData<string> Modules = new(ModuleNames);

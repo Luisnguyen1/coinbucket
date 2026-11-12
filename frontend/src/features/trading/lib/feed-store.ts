@@ -143,9 +143,13 @@ export class ExchangeFeedStore {
   }
 }
 
-/** Newest-first merge: sort by timestamp (desc) then keep the first occurrence per id. */
+/**
+ * Newest-first merge: sort by timestamp (desc) then keep the first occurrence
+ * per id. Timestamps are ISO-8601 strings — compare via Date.parse (string
+ * subtraction would be NaN).
+ */
 function dedupeNewestFirst(trades: PublicTrade[]): PublicTrade[] {
-  const sorted = [...trades].sort((a, b) => b.timestamp - a.timestamp)
+  const sorted = [...trades].sort((a, b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))
   const seen = new Set<string>()
   const out: PublicTrade[] = []
   for (const trade of sorted) {

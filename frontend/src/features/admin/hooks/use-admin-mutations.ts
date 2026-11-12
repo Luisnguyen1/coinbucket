@@ -43,3 +43,55 @@ export function useAuditCsvExport() {
     onError: (error) => toast.error(t('admin.audit.exportError', { message: error.message })),
   })
 }
+
+/**
+ * Admin user actions (ADM-002). Errors are surfaced by the calling dialog; success invalidates the
+ * user search so frozen/locked badges refresh immediately.
+ */
+function useInvalidateUsers() {
+  const queryClient = useQueryClient()
+
+  return () => void queryClient.invalidateQueries({ queryKey: adminKeys.users.root() })
+}
+
+/** Freezes an account: far-future lockout + all refresh tokens revoked. */
+export function useFreezeUser() {
+  const { t } = useTranslation()
+  const invalidate = useInvalidateUsers()
+
+  return useMutation({
+    mutationFn: adminApi.freezeUser,
+    onSuccess: () => {
+      toast.success(t('admin.users.actions.frozen'))
+      invalidate()
+    },
+  })
+}
+
+/** Lifts an admin freeze so the account can sign in again. */
+export function useUnfreezeUser() {
+  const { t } = useTranslation()
+  const invalidate = useInvalidateUsers()
+
+  return useMutation({
+    mutationFn: adminApi.unfreezeUser,
+    onSuccess: () => {
+      toast.success(t('admin.users.actions.unfrozen'))
+      invalidate()
+    },
+  })
+}
+
+/** Signs a user out of every device without locking the account. */
+export function useForceLogoutUser() {
+  const { t } = useTranslation()
+  const invalidate = useInvalidateUsers()
+
+  return useMutation({
+    mutationFn: adminApi.forceLogoutUser,
+    onSuccess: () => {
+      toast.success(t('admin.users.actions.loggedOut'))
+      invalidate()
+    },
+  })
+}

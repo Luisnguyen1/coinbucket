@@ -1,5 +1,5 @@
 import { dec } from './math'
-import type { PriceLevel, TradingDepth } from '../api/types'
+import type { TradingDepth } from '../api/types'
 
 /**
  * Pure order-book projections: cumulative depth rows, spread, and sequence-gap
@@ -17,12 +17,16 @@ export type BookRow = {
 
 /**
  * Builds display rows for one side. `levels` must be best-first (asks ascending,
- * bids descending per the contract).
+ * bids descending per the contract). Each level is the wire `[price, quantity]`
+ * string pair (DepthDto.bids/asks: string[][]).
  */
-export function bookRows(levels: PriceLevel[], maxRows: number): BookRow[] {
+export function bookRows(levels: string[][], maxRows: number): BookRow[] {
   const rows: BookRow[] = []
   let cumulative = dec('0')!
-  for (const [price, quantity] of levels.slice(0, maxRows)) {
+  for (const level of levels.slice(0, maxRows)) {
+    const price = level[0]
+    const quantity = level[1]
+    if (price === undefined || quantity === undefined) continue
     const q = dec(quantity)
     if (!q) continue
     cumulative = cumulative.plus(q)
@@ -47,12 +51,12 @@ export function spreadOf(depth: TradingDepth | null): {
   if (!depth || depth.bids.length === 0 || depth.asks.length === 0) {
     return { bestBid: null, bestAsk: null, spread: null }
   }
-  const bid = dec(depth.bids[0]![0])
-  const ask = dec(depth.asks[0]![0])
+  const bid = dec(depth.bids[0]?.[0])
+  const ask = dec(depth.asks[0]?.[0])
   if (!bid || !ask) return { bestBid: null, bestAsk: null, spread: null }
   return {
-    bestBid: depth.bids[0]![0],
-    bestAsk: depth.asks[0]![0],
+    bestBid: depth.bids[0]![0]!,
+    bestAsk: depth.asks[0]![0]!,
     spread: ask.minus(bid).toFixed(),
   }
 }

@@ -100,6 +100,56 @@ public static class TradingErrors
 
     public static Error AssetNotTraded(string assetCode) =>
         Error.NotFound("Trading.AssetNotTraded", $"Asset '{assetCode}' is not traded on any pair.");
+
+    // --- PRD-001: convert (instant swap) ---
+
+    public static Error ConvertSameAsset(string assetCode) =>
+        Error.Failure("Trading.ConvertSameAsset", $"From and to asset are both '{assetCode}'.");
+
+    public static Error ConvertRouteNotFound(string fromAsset, string toAsset) =>
+        Error.NotFound(
+            "Trading.ConvertRouteNotFound",
+            $"No direct pair or USDT-routed path converts '{fromAsset}' to '{toAsset}'."
+        );
+
+    public static Error ConvertBookUnavailable(string pair) =>
+        Error.Failure(
+            "Trading.ConvertBookUnavailable",
+            $"The order book for '{pair}' has no liquidity and no last trade price; cannot price the conversion."
+        );
+
+    public static Error ConvertAmountNotStepAligned(decimal amount, decimal stepSize) =>
+        Error.Failure(
+            "Trading.ConvertAmountNotAligned",
+            $"Amount {amount.ToString("G", CultureInfo.InvariantCulture)} is not a multiple of the pair's step size {stepSize.ToString("G", CultureInfo.InvariantCulture)}."
+        );
+
+    public static Error ConvertBelowMinimum() =>
+        Error.Failure("Trading.ConvertBelowMinimum", "The conversion rounds below the pair's minimum order size.");
+
+    public static Error ConvertQuoteNotFound(Guid quoteId) =>
+        Error.NotFound("Trading.ConvertQuoteNotFound", $"Convert quote '{quoteId}' does not exist.");
+
+    public static Error ConvertQuoteExpired(Guid quoteId) =>
+        Error.Failure("Trading.ConvertQuoteExpired", $"Convert quote '{quoteId}' has expired; request a new quote.");
+
+    public static Error ConvertQuoteInProgress(Guid quoteId) =>
+        Error.Conflict(
+            "Trading.ConvertQuoteInProgress",
+            $"Convert quote '{quoteId}' is already being executed. Retry shortly for the result."
+        );
+
+    public static Error ConvertSlippageExceeded(decimal tolerancePercent) =>
+        Error.Failure(
+            "Trading.ConvertSlippageExceeded",
+            $"The price moved more than {tolerancePercent.ToString("G", CultureInfo.InvariantCulture)}% since the quote; request a new quote."
+        );
+
+    public static Error ConvertIncomplete(string detail) =>
+        Error.Failure(
+            "Trading.ConvertIncomplete",
+            $"The conversion could not complete: {detail} Any unconverted funds remain available on your balance."
+        );
 }
 
 /// <summary>

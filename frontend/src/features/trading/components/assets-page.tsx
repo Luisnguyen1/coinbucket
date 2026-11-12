@@ -39,7 +39,7 @@ export function AssetsPage() {
     return data.balances
       .map((balance) => ({
         ...balance,
-        estimatedUsd: data.estimatedUsd.perAsset[balance.assetCode] ?? '0',
+        estimatedUsd: data.estimatedUsdPerAsset[balance.assetCode] ?? '0',
       }))
       .filter((row) => !hideSmall || Number(row.estimatedUsd) >= SMALL_BALANCE_USD)
   }, [data, hideSmall])
@@ -80,7 +80,7 @@ export function AssetsPage() {
           </p>
           <Link
             to="/trade/$pair"
-            params={{ pair: 'btcusdt' }}
+            params={{ pair: 'BTCUSDT' }}
             className={buttonVariants({ variant: 'outline' })}
           >
             {t('trading.assets.cta')}
@@ -127,7 +127,7 @@ export function AssetsPage() {
                   {t('trading.assets.totalRow')}
                 </TableCell>
                 <TableCell className="text-right font-semibold tabular-nums">
-                  {fmt.price(Number(data.estimatedUsd.total))}
+                  {fmt.price(Number(data.estimatedUsdTotal))}
                 </TableCell>
                 <TableCell />
               </TableRow>

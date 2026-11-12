@@ -26,6 +26,17 @@ export function isPositive(value: string | null | undefined): boolean {
   return d !== null && d.gt(0)
 }
 
+/**
+ * Parses `TickerDto.changePercent` for display. The wire value is a PERCENT
+ * ("1.5" = +1.5%, "-0.25" = -0.25%) — NOT a fraction — so the display math is
+ * `formatPercent(percentOf(v))` with no ×100. Null/empty (no trades in the 24h
+ * window) parses to null.
+ */
+export function percentOf(value: string | null | undefined): number | null {
+  const d = dec(value)
+  return d === null ? null : d.toNumber()
+}
+
 /** Number of decimal places implied by a tick/step string ("0.001" → 3, "1" → 0). */
 export function decimalsOfIncrement(increment: string): number {
   const d = dec(increment)
@@ -101,7 +112,10 @@ export function sizeByPercent(input: {
   return raw.div(step).floor().mul(step).toFixed()
 }
 
-/** Fee estimate (rate is a fraction, e.g. 0.001) for the order total. */
+/**
+ * Fee estimate for the order total. `rate` is a FRACTION (0.001 = 0.1%);
+ * `MyFeesDto` carries integer basis points — pass `makerBps / 10_000`.
+ */
 export function feeEstimate(total: string, rate: number): string {
   const t = dec(total)
   if (!t) return ''

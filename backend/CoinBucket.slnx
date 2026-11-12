@@ -45,11 +45,21 @@
     <Project Path="src/Modules/Notifications/CoinBucket.Modules.Notifications.Domain/CoinBucket.Modules.Notifications.Domain.csproj" />
     <Project Path="src/Modules/Notifications/CoinBucket.Modules.Notifications.Infrastructure/CoinBucket.Modules.Notifications.Infrastructure.csproj" />
   </Folder>
+  <Folder Name="/src/Modules/PublicApi/">
+    <Project Path="src/Modules/PublicApi/CoinBucket.Modules.PublicApi.Application/CoinBucket.Modules.PublicApi.Application.csproj" />
+    <Project Path="src/Modules/PublicApi/CoinBucket.Modules.PublicApi.Infrastructure/CoinBucket.Modules.PublicApi.Infrastructure.csproj" />
+  </Folder>
   <Folder Name="/src/Modules/Trading/">
     <Project Path="src/Modules/Trading/CoinBucket.Modules.Trading.Application/CoinBucket.Modules.Trading.Application.csproj" />
     <Project Path="src/Modules/Trading/CoinBucket.Modules.Trading.Contracts/CoinBucket.Modules.Trading.Contracts.csproj" />
     <Project Path="src/Modules/Trading/CoinBucket.Modules.Trading.Domain/CoinBucket.Modules.Trading.Domain.csproj" />
     <Project Path="src/Modules/Trading/CoinBucket.Modules.Trading.Infrastructure/CoinBucket.Modules.Trading.Infrastructure.csproj" />
+  </Folder>
+  <Folder Name="/src/Modules/Wallet/">
+    <Project Path="src/Modules/Wallet/CoinBucket.Modules.Wallet.Application/CoinBucket.Modules.Wallet.Application.csproj" />
+    <Project Path="src/Modules/Wallet/CoinBucket.Modules.Wallet.Contracts/CoinBucket.Modules.Wallet.Contracts.csproj" />
+    <Project Path="src/Modules/Wallet/CoinBucket.Modules.Wallet.Domain/CoinBucket.Modules.Wallet.Domain.csproj" />
+    <Project Path="src/Modules/Wallet/CoinBucket.Modules.Wallet.Infrastructure/CoinBucket.Modules.Wallet.Infrastructure.csproj" />
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoinBucket.ArchitectureTests/CoinBucket.ArchitectureTests.csproj" />
@@ -61,6 +71,8 @@
     <Project Path="tests/CoinBucket.Modules.Ledger.UnitTests/CoinBucket.Modules.Ledger.UnitTests.csproj" />
     <Project Path="tests/CoinBucket.Modules.Market.UnitTests/CoinBucket.Modules.Market.UnitTests.csproj" />
     <Project Path="tests/CoinBucket.Modules.Notifications.UnitTests/CoinBucket.Modules.Notifications.UnitTests.csproj" />
+    <Project Path="tests/CoinBucket.Modules.PublicApi.UnitTests/CoinBucket.Modules.PublicApi.UnitTests.csproj" />
     <Project Path="tests/CoinBucket.Modules.Trading.UnitTests/CoinBucket.Modules.Trading.UnitTests.csproj" />
+    <Project Path="tests/CoinBucket.Modules.Wallet.UnitTests/CoinBucket.Modules.Wallet.UnitTests.csproj" />
   </Folder>
 </Solution>

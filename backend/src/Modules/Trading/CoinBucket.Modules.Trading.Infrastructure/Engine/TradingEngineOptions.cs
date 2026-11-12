@@ -79,4 +79,20 @@ public sealed class TradingEngineOptions
 
     /// <summary>Seconds between settlement sweeps of trades left unsettled by a failure.</summary>
     public int SettlementRetryIntervalSeconds { get; set; } = 30;
+
+    // --- GRW-003: portfolio snapshots ---
+
+    public PortfolioOptions Portfolio { get; set; } = new();
+}
+
+/// <summary>Portfolio snapshot worker tuning (GRW-003). Convert knobs live in the Application layer.</summary>
+public sealed class PortfolioOptions
+{
+    /// <summary>Seconds between snapshot passes (hourly = 3600; 0 disables the worker).</summary>
+    [Range(0, 86_400)]
+    public int SnapshotIntervalSeconds { get; set; } = 3_600;
+
+    /// <summary>Users with order activity inside this window get snapshots.</summary>
+    [Range(1, 365)]
+    public int ActivityWindowDays { get; set; } = 30;
 }

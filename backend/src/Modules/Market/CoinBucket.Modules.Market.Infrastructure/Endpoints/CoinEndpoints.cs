@@ -153,4 +153,5 @@ internal static class Tags
 {
     public const string Market = "Market";
     public const string Watchlist = "Watchlist";
+    public const string Alerts = "Alerts";
 }

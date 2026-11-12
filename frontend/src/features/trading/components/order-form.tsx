@@ -34,10 +34,11 @@ import { issueForField, validateOrderForm, type OrderFormInput } from '../lib/va
 
 export type PriceFill = { price: string; nonce: number }
 
+/** Wire order types (TradingEnumNames): "limit" | "market" | "stopLimit". */
 const ORDER_TYPES = [
   { value: 'limit', labelKey: 'trading.form.typeLimit' },
   { value: 'market', labelKey: 'trading.form.typeMarket' },
-  { value: 'stop-limit', labelKey: 'trading.form.typeStopLimit' },
+  { value: 'stopLimit', labelKey: 'trading.form.typeStopLimit' },
 ] as const satisfies readonly { value: OrderType; labelKey: string }[]
 
 const TIF_OPTIONS = [
@@ -46,12 +47,12 @@ const TIF_OPTIONS = [
   { value: 'fok', labelKey: 'trading.form.tifFok' },
 ] as const satisfies readonly { value: TimeInForce; labelKey: string }[]
 
-/** STP mode → i18n key (typed keys; no runtime string surgery). */
+/** STP mode → i18n key (wire words are camelCase: "cancelNewest", …). */
 const STP_KEYS = {
   none: 'trading.form.stp_none',
-  cancel_newer: 'trading.form.stp_cancelnewer',
-  cancel_older: 'trading.form.stp_cancelolder',
-  cancel_both: 'trading.form.stp_cancelboth',
+  cancelNewest: 'trading.form.stp_cancelnewer',
+  cancelOldest: 'trading.form.stp_cancelolder',
+  cancelBoth: 'trading.form.stp_cancelboth',
 } as const satisfies Record<StpMode, string>
 
 const PERCENTS = [25, 50, 75, 100] as const
@@ -125,8 +126,8 @@ export function OrderForm({
     () => (referencePrice && quantity ? orderTotal(referencePrice, quantity) : ''),
     [referencePrice, quantity],
   )
-  /** Market orders take; resting limit orders make (unless they cross). */
-  const feeRate = fees ? (type === 'market' ? fees.takerRate : fees.makerRate) : undefined
+  /** Market orders take; resting limit orders make (unless they cross). Bps → fraction. */
+  const feeRate = fees ? (type === 'market' ? fees.takerBps : fees.makerBps) / 10_000 : undefined
 
   const input: OrderFormInput = { side, type, timeInForce, stp, price, quantity, stopPrice }
   const issues = useMemo(
@@ -170,15 +171,19 @@ export function OrderForm({
     placeOrder.mutate(
       {
         idempotencyKey: newIdempotencyKey(),
+        // Wire contract (PlaceOrderRequest): nullable fields are sent as null,
+        // and a market order must carry NO timeInForce/price/stopPrice (the
+        // backend rejects it with Trading.MarketOrderFields otherwise).
         request: {
           pair: pair.symbol,
           side,
           type,
-          timeInForce,
+          timeInForce: type === 'market' ? null : timeInForce,
           quantity,
-          price: type === 'market' ? undefined : price,
-          stopPrice: type === 'stop-limit' ? stopPrice : undefined,
-          stp: stp === 'none' ? undefined : stp,
+          price: type === 'market' ? null : price,
+          stopPrice: type === 'stopLimit' ? stopPrice : null,
+          stp: stp === 'none' ? null : stp,
+          clientOrderId: null,
         },
       },
       {
@@ -264,7 +269,7 @@ export function OrderForm({
         )}
       </div>
 
-      {type === 'stop-limit' && (
+      {type === 'stopLimit' && (
         <Field
           label={t('trading.form.stopPrice', { quote: pair.quoteAsset })}
           error={showErrors ? t0(issueForField(issues, 'stopPrice'), tAny) : undefined}

@@ -44,6 +44,8 @@ export type AuditChainVerification = Schemas['AuditChainVerificationDto']
 export type KycReview = Schemas['KycReviewDto']
 export type KycLimit = Schemas['KycLimitDto']
 export type KycLimitItem = Schemas['KycLimitItem']
+export type AdminUserSummary = Schemas['AdminUserSummaryDto']
+export type AdminUserDetail = Schemas['AdminUserDetailDto']
 
 /** Account area (security settings, KYC, notifications, privacy). */
 export type Session = Schemas['SessionDto']

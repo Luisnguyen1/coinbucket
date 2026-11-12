@@ -364,4 +364,5 @@ internal sealed class ResetPasswordEndpoint : IEndpoint
 internal static class Tags
 {
     public const string Auth = "Auth";
+    public const string AuthAdmin = "Auth Admin";
 }

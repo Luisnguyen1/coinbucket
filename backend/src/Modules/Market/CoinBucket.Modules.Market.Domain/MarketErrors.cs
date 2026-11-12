@@ -1,4 +1,5 @@
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Market.Domain.Alerts;
 using CoinBucket.Modules.Market.Domain.Watchlists;
 
 namespace CoinBucket.Modules.Market.Domain;
@@ -23,5 +24,13 @@ public static class MarketErrors
     public static readonly Error WatchlistFull = Error.Conflict(
         "Market.WatchlistFull",
         $"A watchlist can contain at most {WatchlistItem.MaxItemsPerUser} coins."
+    );
+
+    public static Error AlertNotFound(Guid id) =>
+        Error.NotFound("Market.AlertNotFound", $"Price alert '{id}' does not exist.");
+
+    public static readonly Error AlertLimitReached = Error.Conflict(
+        "Market.AlertLimitReached",
+        $"At most {PriceAlert.MaxActivePerUser} active price alerts per user."
     );
 }

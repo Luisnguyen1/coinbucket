@@ -74,6 +74,40 @@ namespace CoinBucket.Modules.Trading.Infrastructure.Database.Migrations
                     b.ToTable("user_fee_tiers", "trading");
                 });
 
+            modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.Portfolio.PortfolioSnapshot", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("AssetsJson")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("assets_json");
+
+                    b.Property<DateTimeOffset>("TakenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("taken_at");
+
+                    b.Property<decimal>("TotalUsd")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("total_usd");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_portfolio_snapshots");
+
+                    b.HasIndex("UserId", "TakenAt")
+                        .HasDatabaseName("ix_portfolio_snapshots_user_id_taken_at");
+
+                    b.ToTable("portfolio_snapshots", "trading");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Trading.Domain.Projections.OrderRecord", b =>
                 {
                     b.Property<Guid>("OrderId")

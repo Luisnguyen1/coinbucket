@@ -1,4 +1,5 @@
 using CoinBucket.Modules.Trading.Domain.Fees;
+using CoinBucket.Modules.Trading.Domain.Portfolio;
 using CoinBucket.Modules.Trading.Domain.Projections;
 using CoinBucket.Modules.Trading.Domain.TradingPairs;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,8 @@ public interface ITradingDbContext
     DbSet<OrderRecord> Orders { get; }
 
     DbSet<TradeExecutionRecord> TradeExecutions { get; }
+
+    DbSet<PortfolioSnapshot> PortfolioSnapshots { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

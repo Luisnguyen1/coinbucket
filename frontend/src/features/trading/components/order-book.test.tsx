@@ -17,7 +17,7 @@ import type { TradingDepth, TradingPair } from '../api/types'
 import { OrderBook } from './order-book'
 
 const PAIR: TradingPair = {
-  symbol: 'btcusdt',
+  symbol: 'BTCUSDT',
   baseAsset: 'BTC',
   quoteAsset: 'USDT',
   status: 'trading',
@@ -27,6 +27,7 @@ const PAIR: TradingPair = {
 }
 
 const DEPTH: TradingDepth = {
+  pair: 'BTCUSDT',
   lastSequence: 12,
   bids: [
     ['99.00', '1'],

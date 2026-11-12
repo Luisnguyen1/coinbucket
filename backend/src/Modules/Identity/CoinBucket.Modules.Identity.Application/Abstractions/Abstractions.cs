@@ -59,6 +59,9 @@ public interface IRefreshTokenRepository
 
     Task<IReadOnlyList<RefreshToken>> GetActiveForUserAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>Number of active (unrevoked, unexpired) sessions for the user.</summary>
+    Task<int> CountActiveForUserAsync(Guid userId, CancellationToken cancellationToken);
+
     void Add(RefreshToken token);
 
     Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
@@ -83,6 +86,9 @@ public interface ILoginAttemptRepository
 
     /// <summary>True when the user has ever signed in successfully from this device fingerprint.</summary>
     Task<bool> HasSuccessfulLoginFromDeviceAsync(Guid userId, string fingerprint, CancellationToken cancellationToken);
+
+    /// <summary>Timestamp of the user's most recent successful sign-in, when any.</summary>
+    Task<DateTimeOffset?> GetLastSuccessfulLoginAsync(Guid userId, CancellationToken cancellationToken);
 
     Task<(IReadOnlyList<LoginAttempt> Items, int TotalCount)> GetHistoryAsync(
         Guid userId,

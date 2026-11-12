@@ -375,7 +375,11 @@ public sealed class TradingEngineHost
             catch (Exception ex)
             {
                 state.Halt();
-                _log.PairHalted(state.Config.Symbol, firstSequence, ex.Message);
+                _log.PairHalted(
+                    state.Config.Symbol,
+                    firstSequence,
+                    $"{ex.Message} | inner: {ex.InnerException?.Message ?? "none"}"
+                );
                 foreach (var envelope in batch)
                 {
                     envelope.Ack.TrySetResult(

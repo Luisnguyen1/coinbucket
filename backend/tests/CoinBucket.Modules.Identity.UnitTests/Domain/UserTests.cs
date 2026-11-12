@@ -35,4 +35,17 @@ public class UserTests
         user.Theme.ShouldBe(UiTheme.Dark);
         user.TimeZone.ShouldBe("Asia/Ho_Chi_Minh");
     }
+
+    [Fact]
+    public void Freeze_sets_a_far_future_lockout_and_Unfreeze_clears_it()
+    {
+        var user = User.Create("alice@example.com", "Alice", Now);
+        var until = Now.AddYears(100);
+
+        user.Freeze(until);
+        user.LockoutEnd.ShouldBe(until);
+
+        user.Unfreeze();
+        user.LockoutEnd.ShouldBeNull();
+    }
 }

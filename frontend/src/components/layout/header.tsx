@@ -1,5 +1,5 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { Coins, Menu, X } from 'lucide-react'
+import { ChevronDown, Coins, Menu, Wallet, X } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -11,6 +11,12 @@ import { cn } from '@/lib/utils'
 import { CurrencySwitcher } from './currency-switcher'
 import { LanguageSwitcher } from './language-switcher'
 import { ThemeToggle } from './theme-toggle'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 
 const STATUS_KEYS = {
   connecting: 'nav.status.connecting',
@@ -49,6 +55,14 @@ const NAV_ITEMS = [
   { to: '/assets', key: 'nav.assets', prefix: '/assets' },
 ] as const
 
+/**
+ * Money pages grouped under "More" so the desktop row stays single-line:
+ * wallet (deposit/withdraw).
+ */
+const MORE_ITEMS = [
+  { to: '/wallet', key: 'nav.wallet', prefix: '/wallet', icon: Wallet },
+] as const
+
 const navLinkClass =
   'text-sm text-muted-foreground transition-colors hover:text-foreground [&.active]:font-medium [&.active]:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground'
 
@@ -81,6 +95,29 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
               {t(item.key)}
             </Link>
           ))}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              className={cn(
+                navLinkClass,
+                'inline-flex items-center gap-1 data-[state=open]:font-medium data-[state=open]:text-foreground',
+                MORE_ITEMS.some((item) => pathname.startsWith(item.prefix)) &&
+                  'font-medium text-foreground',
+              )}
+            >
+              {t('nav.more')}
+              <ChevronDown aria-hidden className="size-3.5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start">
+              {MORE_ITEMS.map(({ to, key, icon: Icon }) => (
+                <DropdownMenuItem key={to} asChild>
+                  <Link to={to} className="flex items-center gap-2">
+                    <Icon aria-hidden className="size-4" />
+                    {t(key)}
+                  </Link>
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -131,6 +168,18 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
                   onClick={() => setMenuOpen(false)}
                 >
                   {t(item.key)}
+                </Link>
+              ))}
+              {MORE_ITEMS.map(({ to, key, icon: Icon }) => (
+                <Link
+                  key={to}
+                  to={to}
+                  className={cn(navLinkClass, 'flex items-center gap-2 border-b py-2.5')}
+                  aria-current={pathname.startsWith(to) ? 'page' : undefined}
+                  onClick={() => setMenuOpen(false)}
+                >
+                  <Icon aria-hidden className="size-4" />
+                  {t(key)}
                 </Link>
               ))}
             </nav>

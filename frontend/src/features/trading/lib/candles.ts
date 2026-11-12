@@ -16,10 +16,20 @@ export const INTERVAL_SECONDS: Record<TradingInterval, number> = {
   '1d': 86_400,
 }
 
-/** Bucket start (unix seconds) a trade timestamp (ms) falls into. */
-export function bucketOf(timestampMs: number, interval: TradingInterval): number {
-  const seconds = Math.floor(timestampMs / 1000)
+/** Trade timestamps arrive as ISO-8601 strings; keep unix-ms numbers working too. */
+export function toMillis(timestamp: string | number): number {
+  return typeof timestamp === 'number' ? timestamp : Date.parse(timestamp)
+}
+
+/** Bucket start (unix seconds) a trade timestamp (ISO string or unix ms) falls into. */
+export function bucketOf(timestamp: string | number, interval: TradingInterval): number {
+  const seconds = Math.floor(toMillis(timestamp) / 1000)
   return Math.floor(seconds / INTERVAL_SECONDS[interval]) * INTERVAL_SECONDS[interval]
+}
+
+/** CandleDto.openTime is unix MILLISECONDS; lightweight-charts wants unix SECONDS. */
+export function candleSeconds(candle: TradingCandle): number {
+  return Math.floor(candle.openTime / 1000)
 }
 
 /**
@@ -36,27 +46,28 @@ export function mergeTradeIntoCandles(
 ): TradingCandle[] {
   if (candles.length === 0) return candles
   const last = candles[candles.length - 1]!
+  const lastBucket = candleSeconds(last)
   const bucket = bucketOf(trade.timestamp, interval)
 
-  if (bucket > last.time) {
+  if (bucket > lastBucket) {
     return [
       ...candles,
       {
-        time: bucket,
+        openTime: bucket * 1000,
         open: trade.price,
         high: trade.price,
         low: trade.price,
         close: trade.price,
-        volume: trade.quantity,
+        volumeBase: trade.quantity,
       },
     ]
   }
 
-  if (bucket === last.time) {
+  if (bucket === lastBucket) {
     const high = Decimal.max(new Decimal(last.high), new Decimal(trade.price)).toFixed()
     const low = Decimal.min(new Decimal(last.low), new Decimal(trade.price)).toFixed()
-    const volume = new Decimal(last.volume).plus(new Decimal(trade.quantity)).toFixed()
-    return [...candles.slice(0, -1), { ...last, high, low, close: trade.price, volume }]
+    const volume = new Decimal(last.volumeBase).plus(new Decimal(trade.quantity)).toFixed()
+    return [...candles.slice(0, -1), { ...last, high, low, close: trade.price, volumeBase: volume }]
   }
 
   return candles
@@ -71,7 +82,7 @@ export function toChartCandles(candles: TradingCandle[]): {
   close: number
 }[] {
   return candles.map((c) => ({
-    time: c.time as UTCTimestamp,
+    time: candleSeconds(c) as UTCTimestamp,
     open: Number(c.open),
     high: Number(c.high),
     low: Number(c.low),

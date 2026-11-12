@@ -1,21 +1,18 @@
 import { queryOptions } from '@tanstack/react-query'
 
+import { api, unwrap } from '@/lib/api/client'
+
 import type {
-  MyAssets,
+  CancelAllResponse,
+  OrderActionResponse,
   PairTicker,
   PlaceOrderRequest,
   PlaceOrderResponse,
-  PublicTrade,
-  TradingCandle,
-  TradingDepth,
-  TradingFees,
   TradingInterval,
   TradingOrder,
-  TradingPair,
   TradingPagedResult,
   UserTrade,
 } from './types'
-import { tradingHttp } from './http'
 
 /** Depth level supported by both the REST endpoint and the hub's full-snapshot push. */
 export type DepthLevel = 5 | 20
@@ -51,51 +48,81 @@ export const tradingKeys = {
 }
 
 // ---------------------------------------------------------------------------
-// Raw calls
+// Raw calls (typed through the shared openapi-fetch client — schema.d.ts is the
+// single source of truth for paths, params and response shapes)
 // ---------------------------------------------------------------------------
 
+// Order/trade responses come back as the raw schema types (enum-ish fields are
+// plain `string` in OpenAPI); re-assert the wire vocabulary from types.ts here —
+// this is the single narrowing point, guaranteed by TradingEnumNames.
 export const tradingApi = {
-  pairs: () => tradingHttp.get<TradingPair[]>('/api/trading/pairs'),
+  pairs: () => unwrap(api.GET('/api/trading/pairs')),
   depth: (pair: string, level: DepthLevel) =>
-    tradingHttp.get<TradingDepth>(`/api/trading/pairs/${pair}/depth?level=${level}`),
+    unwrap(
+      api.GET('/api/trading/pairs/{symbol}/depth', {
+        params: { path: { symbol: pair }, query: { level } },
+      }),
+    ),
   trades: (pair: string, limit = 500) =>
-    tradingHttp.get<PublicTrade[]>(`/api/trading/pairs/${pair}/trades?limit=${limit}`),
-  ticker: (pair: string) => tradingHttp.get<PairTicker>(`/api/trading/pairs/${pair}/ticker`),
+    unwrap(
+      api.GET('/api/trading/pairs/{symbol}/trades', {
+        params: { path: { symbol: pair }, query: { limit } },
+      }),
+    ),
+  ticker: (pair: string) =>
+    unwrap(api.GET('/api/trading/pairs/{symbol}/ticker', { params: { path: { symbol: pair } } })),
   candles: (pair: string, interval: TradingInterval, limit = 500) =>
-    tradingHttp.get<TradingCandle[]>(
-      `/api/trading/pairs/${pair}/candles?interval=${interval}&limit=${limit}`,
+    unwrap(
+      api.GET('/api/trading/pairs/{symbol}/candles', {
+        params: { path: { symbol: pair }, query: { interval, limit } },
+      }),
     ),
 
-  fees: () => tradingHttp.get<TradingFees>('/api/trading/fees'),
-  myAssets: () => tradingHttp.get<MyAssets>('/api/trading/my/assets'),
-  openOrders: (pair?: string) =>
-    tradingHttp.get<TradingOrder[]>(`/api/trading/orders/open${pair ? `?pair=${pair}` : ''}`),
-  orderHistory: (pair: string | undefined, page: number, pageSize: number) =>
-    tradingHttp.get<TradingPagedResult<TradingOrder>>(
-      `/api/trading/orders/history?${toQuery({ pair, page, pageSize })}`,
-    ),
-  tradeHistory: (pair: string | undefined, page: number, pageSize: number) =>
-    tradingHttp.get<TradingPagedResult<UserTrade>>(
-      `/api/trading/trades/history?${toQuery({ pair, page, pageSize })}`,
-    ),
+  fees: () => unwrap(api.GET('/api/trading/fees')),
+  myAssets: () => unwrap(api.GET('/api/trading/my/assets')),
+  openOrders: async (pair?: string): Promise<TradingOrder[]> =>
+    (await unwrap(
+      api.GET('/api/trading/orders/open', { params: { query: { pair } } }),
+    )) as TradingOrder[],
+  orderHistory: async (
+    pair: string | undefined,
+    page: number,
+    pageSize: number,
+  ): Promise<TradingPagedResult<TradingOrder>> =>
+    (await unwrap(
+      api.GET('/api/trading/orders/history', { params: { query: { pair, page, pageSize } } }),
+    )) as TradingPagedResult<TradingOrder>,
+  tradeHistory: async (
+    pair: string | undefined,
+    page: number,
+    pageSize: number,
+  ): Promise<TradingPagedResult<UserTrade>> =>
+    (await unwrap(
+      api.GET('/api/trading/trades/history', { params: { query: { pair, page, pageSize } } }),
+    )) as TradingPagedResult<UserTrade>,
 
   placeOrder: (body: PlaceOrderRequest, idempotencyKey: string) =>
-    tradingHttp.post<PlaceOrderResponse>('/api/trading/orders', body, {
-      'Idempotency-Key': idempotencyKey,
-    }),
-  cancelOrder: (id: string) => tradingHttp.delete<unknown>(`/api/trading/orders/${id}`),
+    unwrap(
+      api.POST('/api/trading/orders', {
+        body,
+        headers: { 'Idempotency-Key': idempotencyKey },
+      }),
+    ) as Promise<PlaceOrderResponse>,
+  cancelOrder: (orderId: string) =>
+    unwrap(
+      api.DELETE('/api/trading/orders/{orderId}', { params: { path: { orderId } } }),
+    ) as Promise<OrderActionResponse>,
   cancelAll: (pair?: string, side?: 'buy' | 'sell') =>
-    tradingHttp.delete<unknown>(`/api/trading/orders?${toQuery({ pair, side })}`),
-  amendOrder: (id: string, quantity: string) =>
-    tradingHttp.patch<TradingOrder>(`/api/trading/orders/${id}`, { quantity }),
-}
-
-function toQuery(params: Record<string, string | number | undefined>): string {
-  const search = new URLSearchParams()
-  for (const [key, value] of Object.entries(params)) {
-    if (value !== undefined && value !== '') search.set(key, String(value))
-  }
-  return search.toString()
+    unwrap(api.DELETE('/api/trading/orders', { params: { query: { pair, side } } })) as Promise<
+      CancelAllResponse | undefined
+    >,
+  amendOrder: (orderId: string, quantity: string) =>
+    unwrap(
+      api.PATCH('/api/trading/orders/{orderId}', {
+        params: { path: { orderId } },
+        body: { quantity },
+      }),
+    ) as Promise<OrderActionResponse>,
 }
 
 // ---------------------------------------------------------------------------

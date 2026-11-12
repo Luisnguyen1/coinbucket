@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="StackExchange.Redis" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Infrastructure\CoinBucket.BuildingBlocks.Infrastructure.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.PublicApi.Application\CoinBucket.Modules.PublicApi.Application.csproj" />
+  </ItemGroup>
+  <!-- Cross-module surface reused by the v1 endpoints (coordinator-approved; see Application csproj note). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Trading\CoinBucket.Modules.Trading.Application\CoinBucket.Modules.Trading.Application.csproj" />
+    <ProjectReference Include="..\..\Trading\CoinBucket.Modules.Trading.Contracts\CoinBucket.Modules.Trading.Contracts.csproj" />
+    <ProjectReference Include="..\..\Ledger\CoinBucket.Modules.Ledger.Contracts\CoinBucket.Modules.Ledger.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Modules.PublicApi.UnitTests" />
+  </ItemGroup>
+</Project>

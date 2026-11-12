@@ -43,6 +43,7 @@ public static class MarketModule
         services.AddScoped<ISparklineReader, TimescaleSparklineReader>();
         services.AddScoped<TimescaleMaintenance>();
         services.AddSingleton<ITickerPublisher, SignalRTickerPublisher>();
+        services.AddScoped<Application.Alerts.IPriceAlertEvaluator, Application.Alerts.PriceAlertEvaluator>();
 
         // Redis lock for single-instance ingestion (MKT-005). Reuses the multiplexer registered by the API's
         // AddStackExchangeRedisCache; if none exists, register one on the shared Redis connection string.

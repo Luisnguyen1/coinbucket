@@ -37,13 +37,22 @@ describe('order book projections', () => {
   })
 
   it('derives spread from best bid/ask', () => {
-    expect(spreadOf({ lastSequence: 1, bids: [['99.00', '1']], asks: [['100.50', '2']] })).toEqual({
+    expect(
+      spreadOf({
+        pair: 'BTCUSDT',
+        lastSequence: 1,
+        bids: [['99.00', '1']],
+        asks: [['100.50', '2']],
+      }),
+    ).toEqual({
       bestBid: '99.00',
       bestAsk: '100.50',
       spread: '1.5',
     })
     expect(spreadOf(null)).toEqual({ bestBid: null, bestAsk: null, spread: null })
-    expect(spreadOf({ lastSequence: 1, bids: [], asks: [['100.50', '1']] })).toEqual({
+    expect(
+      spreadOf({ pair: 'BTCUSDT', lastSequence: 1, bids: [], asks: [['100.50', '1']] }),
+    ).toEqual({
       bestBid: null,
       bestAsk: null,
       spread: null,

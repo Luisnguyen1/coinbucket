@@ -13,7 +13,7 @@ import { useCancelAllOrders, useCancelOrder } from '../api/mutations'
 import type { TradingOrder, TradingPair, UserTrade } from '../api/types'
 import { useOpenOrders, useOrderHistory, useTradeHistory } from '../hooks/use-trading-queries'
 import { orderErrorCopy, type TFn } from './order-copy'
-import { decimalsOfIncrement } from '../lib/math'
+import { decimalsOfIncrement, orderTotal } from '../lib/math'
 import { useTerminalFormat } from '../lib/format'
 
 const PAGE_SIZE = 10
@@ -25,14 +25,19 @@ function isDesktopAtMount(): boolean {
     : true
 }
 
+/**
+ * Wire statuses are camelCase (TradingEnumNames: "partiallyFilled", "pendingTrigger");
+ * they map onto the existing snake_case i18n keys. pendingTrigger = a parked
+ * stop-limit waiting for its trigger → the "Pending" copy.
+ */
 const STATUS_KEYS = {
-  pending: 'trading.orders.status.pending',
   new: 'trading.orders.status.new',
-  partially_filled: 'trading.orders.status.partially_filled',
+  partiallyFilled: 'trading.orders.status.partially_filled',
   filled: 'trading.orders.status.filled',
   canceled: 'trading.orders.status.canceled',
   rejected: 'trading.orders.status.rejected',
   expired: 'trading.orders.status.expired',
+  pendingTrigger: 'trading.orders.status.pending',
 } as const satisfies Record<TradingOrder['status'], string>
 
 /**
@@ -252,7 +257,7 @@ function OrdersTable({
       <tbody>
         {orders.map((order) => {
           const orderPairDecimals = order.pair === pair.symbol ? priceDecimals : 8
-          const total = order.total ?? (order.price ? orderTotalOf(order) : '')
+          const total = order.price ? orderTotalOf(order) : ''
           return (
             <tr key={order.orderId} className="border-b last:border-0">
               <td className={cn(TD, 'text-muted-foreground tabular-nums')}>
@@ -303,7 +308,8 @@ function OrdersTable({
 }
 
 function isCancellable(status: TradingOrder['status']): boolean {
-  return status === 'pending' || status === 'new' || status === 'partially_filled'
+  // pendingTrigger = parked stop-limit; still resting on the book, so cancellable.
+  return status === 'new' || status === 'partiallyFilled' || status === 'pendingTrigger'
 }
 
 function orderTotalOf(order: TradingOrder): string {
@@ -316,7 +322,7 @@ function orderTotalOf(order: TradingOrder): string {
 function orderLabel(type: TradingOrder['type'], t: ReturnType<typeof useTranslation>['t']) {
   if (type === 'limit') return t('trading.form.typeLimit')
   if (type === 'market') return t('trading.form.typeMarket')
-  return t('trading.form.typeStopLimit')
+  return t('trading.form.typeStopLimit') // wire: "stopLimit"
 }
 
 function Pagination({
@@ -383,7 +389,7 @@ function PagedOrders({
       <OrdersTable pair={pair} orders={data.items} onCancel={() => undefined} canceling={false} />
       <Pagination
         page={page}
-        pageCount={Math.ceil(data.total / pageSize)}
+        pageCount={Math.ceil(data.totalCount / pageSize)}
         onPageChange={onPageChange}
       />
     </>
@@ -428,13 +434,13 @@ function PagedTrades({
         </thead>
         <tbody>
           {data.items.map((trade) => (
-            <TradeRow key={trade.id} trade={trade} fmt={fmt} />
+            <TradeRow key={trade.tradeId} trade={trade} fmt={fmt} />
           ))}
         </tbody>
       </table>
       <Pagination
         page={page}
-        pageCount={Math.ceil(data.total / pageSize)}
+        pageCount={Math.ceil(data.totalCount / pageSize)}
         onPageChange={onPageChange}
       />
     </>
@@ -443,6 +449,8 @@ function PagedTrades({
 
 function TradeRow({ trade, fmt }: { trade: UserTrade; fmt: ReturnType<typeof useTerminalFormat> }) {
   const { t } = useTranslation()
+  // MyTradeDto carries no total — derive price × quantity for display.
+  const total = orderTotal(trade.price, trade.quantity)
   return (
     <tr className="border-b last:border-0">
       <td className={cn(TD, 'text-muted-foreground tabular-nums')}>
@@ -459,7 +467,7 @@ function TradeRow({ trade, fmt }: { trade: UserTrade; fmt: ReturnType<typeof use
       </td>
       <td className={cn(TD, 'text-right tabular-nums')}>{fmt.amount(trade.price, 8)}</td>
       <td className={cn(TD, 'text-right tabular-nums')}>{fmt.amount(trade.quantity, 8)}</td>
-      <td className={cn(TD, 'text-right tabular-nums')}>{fmt.amount(trade.total, 2)}</td>
+      <td className={cn(TD, 'text-right tabular-nums')}>{fmt.amount(total, 2)}</td>
       <td className={cn(TD, 'text-right text-muted-foreground tabular-nums')}>
         {fmt.amount(trade.fee, 4)} {trade.feeAsset}
       </td>

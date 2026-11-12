@@ -23,6 +23,14 @@ internal sealed class RefreshTokenRepository(IdentityModuleDbContext db, TimePro
             .OrderByDescending(t => t.CreatedAt)
             .ToListAsync(cancellationToken);
 
+    public Task<int> CountActiveForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        db
+            .RefreshTokens.AsNoTracking()
+            .CountAsync(
+                t => t.UserId == userId && t.RevokedAt == null && t.ExpiresAt > timeProvider.GetUtcNow(),
+                cancellationToken
+            );
+
     public void Add(RefreshToken token) => db.RefreshTokens.Add(token);
 
     public async Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
@@ -66,6 +74,12 @@ internal sealed class LoginAttemptRepository(IdentityModuleDbContext db) : ILogi
         db
             .LoginAttempts.AsNoTracking()
             .AnyAsync(a => a.UserId == userId && a.Success && a.UserAgentFingerprint == fingerprint, cancellationToken);
+
+    public Task<DateTimeOffset?> GetLastSuccessfulLoginAsync(Guid userId, CancellationToken cancellationToken) =>
+        db
+            .LoginAttempts.AsNoTracking()
+            .Where(a => a.UserId == userId && a.Success)
+            .MaxAsync(a => (DateTimeOffset?)a.At, cancellationToken);
 
     public async Task<(IReadOnlyList<LoginAttempt> Items, int TotalCount)> GetHistoryAsync(
         Guid userId,

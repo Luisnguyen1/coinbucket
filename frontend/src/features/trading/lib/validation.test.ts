@@ -64,11 +64,11 @@ describe('order form validation (server filter mirror)', () => {
   })
 
   it('stop-limit requires an on-tick trigger price', () => {
-    const issues = validateOrderForm({ ...BASE, type: 'stop-limit', stopPrice: '' }, PAIR)
+    const issues = validateOrderForm({ ...BASE, type: 'stopLimit', stopPrice: '' }, PAIR)
     expect(issues.map((i) => i.key)).toContain('trading.validation.stopRequired')
 
     expect(
-      validateOrderForm({ ...BASE, type: 'stop-limit', stopPrice: '51000.999' }, PAIR).map(
+      validateOrderForm({ ...BASE, type: 'stopLimit', stopPrice: '51000.999' }, PAIR).map(
         (i) => i.key,
       ),
     ).toContain('trading.validation.priceTick')

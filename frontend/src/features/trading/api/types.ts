@@ -1,186 +1,123 @@
 /**
- * Hand-written types for the pinned trading API contract (docs/plan, Wave 3B).
+ * Trading API types — aliases over the generated OpenAPI schema (`npm run gen:api`
+ * → src/lib/api/schema.d.ts). If the backend renames a schema, fix the mapping
+ * here instead of across the terminal.
  *
- * The backend trading module is being built in parallel; these types are the single
- * reconciliation point when `npm run gen:api` finally picks up the trading endpoints:
- * swap the definitions for `Schemas['TradingXxx']` aliases in `src/lib/api/types.ts`
- * and fix any drift here. Names to reconcile at integration:
- *   TradingPair, TradingDepth, PriceLevel, PublicTrade, PairTicker, TradingCandle,
- *   PlaceOrderRequest, PlaceOrderResponse, TradingOrder, OrderStatus, UserTrade,
- *   TradingFees, MyAssets, AssetBalance, EstimatedUsd + the /hubs/exchange payloads
- *   (DepthUpdated, TradesUpdated, TickerUpdated, OrderUpdated, MyTradeExecuted,
- *   BalancesChanged).
- *
- * Contract rule: every price and quantity is a decimal STRING on the wire.
- * All math happens through decimal.js (`features/trading/lib/math.ts`), never float.
+ * Wire conventions (verified against the live API 2026-11 + backend source):
+ * - Every price/quantity is a decimal STRING (ADR-0005). All math goes through
+ *   decimal.js (`features/trading/lib/math.ts`), never float.
+ * - `TickerDto.changePercent` is a PERCENT value ("1.5" = +1.5%), not a fraction
+ *   (backend `ExchangeMarketState.BuildTicker`: Round((last-open)/open*100, 4)).
+ * - `PublicTradeItemDto.timestamp`, order/trade times: ISO-8601 STRINGS
+ *   (e.g. "2026-11-11T23:48:52.2115965+00:00").
+ * - `CandleDto.openTime` is unix MILLISECONDS (int64), e.g. 1794440820000.
+ * - Pair symbols are UPPERCASE on the wire ("BTCUSDT"); REST market-data paths
+ *   normalize case server-side, hub group names uppercase too.
+ * - Enum wire words are camelCase (`TradingEnumNames`): "stopLimit" (not
+ *   "stop-limit"), "partiallyFilled" (not "partially_filled"), "cancelNewest",
+ *   tif "gtc"/"ioc"/"fok"/"postOnly", status also "pendingTrigger".
  */
+import type { components } from '@/lib/api/schema'
+
+type Schemas = components['schemas']
 
 // ---------------------------------------------------------------------------
-// Reference data
+// Reference data (GET /api/trading/pairs, …/depth, …/trades, …/ticker, …/candles)
 // ---------------------------------------------------------------------------
 
-export type PairStatus = 'trading' | 'halted'
-
-export type TradingPair = {
-  symbol: string // e.g. "btcusdt" — the URL-safe id used by /trade/$pair
-  baseAsset: string // "BTC"
-  quoteAsset: string // "USDT"
-  status: PairStatus
-  /** Minimum price increment, e.g. "0.01". Prices must be a multiple of this. */
-  tickSize: string
-  /** Minimum quantity increment, e.g. "0.00001". */
-  stepSize: string
-  /** Minimum order value (price × quantity), e.g. "5" (in quote asset). */
-  minNotional: string
-}
+export type TradingPair = Schemas['PublicPairDto']
 
 /** One aggregated price level: [price, quantity], both decimal strings. */
 export type PriceLevel = [price: string, quantity: string]
 
-export type TradingDepth = {
-  lastSequence: number
-  /** Best-first descending (highest bid first). */
-  bids: PriceLevel[]
-  /** Best-first ascending (lowest ask first). */
-  asks: PriceLevel[]
-}
+/** DepthDto: pair + sequence + best-first levels (bids desc, asks asc). */
+export type TradingDepth = Schemas['DepthDto']
 
-export type TradeSide = 'buy' | 'sell'
+export type PublicTrade = Schemas['PublicTradeItemDto']
 
-export type PublicTrade = {
-  id: string
-  price: string
-  quantity: string
-  side: TradeSide
-  /** Unix milliseconds. */
-  timestamp: number
-}
-
-export type PairTicker = {
-  lastPrice: string
-  /** Fraction (0.0123 = +1.23%), not percent. */
-  changePct: number
-  high: string
-  low: string
-  volumeBase: string
-  volumeQuote: string
-  bestBid: string
-  bestAsk: string
-}
+/**
+ * TickerDto. `changePercent` is already ×100 — see `percentOf` in lib/math for
+ * parsing and the percent-scale display math.
+ */
+export type PairTicker = Schemas['TickerDto']
 
 export type TradingInterval = '1m' | '5m' | '15m' | '1h' | '4h' | '1d'
 
-export type TradingCandle = {
-  /** Unix seconds — bucket start. */
-  time: number
-  open: string
-  high: string
-  low: string
-  close: string
-  volume: string
-}
+/** CandleDto: `openTime` is unix ms, OHLC strings, volume in `volumeBase`. */
+export type TradingCandle = Schemas['CandleDto']
 
 // ---------------------------------------------------------------------------
 // Orders & account
 // ---------------------------------------------------------------------------
 
+/** Wire vocabulary of the order enums (backend TradingEnumNames). */
 export type OrderSide = 'buy' | 'sell'
-/** Wire form uses "stop-limit" (dash), per the pinned contract. */
-export type OrderType = 'limit' | 'market' | 'stop-limit'
-export type TimeInForce = 'gtc' | 'ioc' | 'fok'
-/** Self-trade prevention mode. */
-export type StpMode = 'cancel_newer' | 'cancel_older' | 'cancel_both' | 'none'
-
-export type PlaceOrderRequest = {
-  pair: string
-  side: OrderSide
-  type: OrderType
-  timeInForce: TimeInForce
-  quantity: string
-  price?: string
-  stopPrice?: string
-  stp?: string
-  clientOrderId?: string
-}
-
-/** 202 Accepted body. A `reason` code means the matching engine rejected the order. */
-export type PlaceOrderResponse = {
-  orderId: string
-  clientOrderId: string
-  pair: string
-  status: OrderStatus
-  reason?: string
-}
-
+export type OrderType = 'limit' | 'market' | 'stopLimit'
+export type TimeInForce = 'gtc' | 'ioc' | 'fok' | 'postOnly'
+export type StpMode = 'none' | 'cancelNewest' | 'cancelOldest' | 'cancelBoth'
 export type OrderStatus =
-  'pending' | 'new' | 'partially_filled' | 'filled' | 'canceled' | 'rejected' | 'expired'
+  'new' | 'partiallyFilled' | 'filled' | 'canceled' | 'rejected' | 'expired' | 'pendingTrigger'
 
-export type TradingOrder = {
-  orderId: string
-  clientOrderId?: string
-  pair: string
+/** OrderDto with the enum-ish strings narrowed to the wire vocabulary above. */
+export type TradingOrder = Omit<Schemas['OrderDto'], 'side' | 'type' | 'timeInForce' | 'status'> & {
   side: OrderSide
   type: OrderType
   timeInForce: TimeInForce
-  price: string
-  stopPrice?: string
-  quantity: string
-  filledQuantity: string
-  /** Quote-asset value (price × quantity) for market orders this may be an estimate. */
-  total?: string
   status: OrderStatus
-  reason?: string
-  /** ISO 8601 / unix ms — reconcile with the generated schema at integration. */
-  createdAt: string
-  updatedAt?: string
 }
 
-export type UserTrade = {
-  id: string
-  orderId: string
-  pair: string
+/**
+ * PlaceOrderRequest narrowed to the wire vocabulary. Nullables are required on
+ * the wire: market orders send timeInForce/price/stopPrice null (the backend
+ * rejects a market order that carries any of them).
+ */
+export type PlaceOrderRequest = Omit<
+  Schemas['PlaceOrderRequest'],
+  'side' | 'type' | 'timeInForce' | 'stp'
+> & {
   side: OrderSide
-  /** maker or taker — drives the fee rate applied. */
+  type: OrderType
+  timeInForce: TimeInForce | null
+  stp: StpMode | null
+}
+
+/** 202 Accepted body of POST /api/trading/orders. A `reason` means the engine rejected it. */
+export type PlaceOrderResponse = Schemas['PlacedOrderDto']
+
+/** 202 body of DELETE /api/trading/orders/{orderId}. */
+export type OrderActionResponse = Schemas['OrderActionDto']
+
+/** 202 body of DELETE /api/trading/orders (cancel-all). */
+export type CancelAllResponse = Schemas['CancelAllResultDto']
+
+/** MyTradeDto with role/side narrowed. No `total` on the wire — derive price × quantity. */
+export type UserTrade = Omit<Schemas['MyTradeDto'], 'role' | 'side'> & {
   role: 'maker' | 'taker'
-  price: string
-  quantity: string
-  /** Quote-asset value of the fill (price × quantity, before fee). */
-  total: string
-  fee: string
-  feeAsset: string
-  timestamp: string
+  side: OrderSide
 }
 
-export type TradingFees = {
-  tier: number
-  makerRate: number
-  takerRate: number
-}
+/** MyFeesDto: rates are integer BASIS POINTS (10 bps = 0.1% = 0.001 fraction). */
+export type TradingFees = Schemas['MyFeesDto']
 
-export type AssetBalance = {
-  assetCode: string
-  available: string
-  locked: string
-}
+export type AssetBalance = Schemas['AssetBalanceDto']
 
-export type EstimatedUsd = {
-  total: string
-  perAsset: Record<string, string>
-}
+/** MyAssetsDto: estimatedUsdTotal + estimatedUsdPerAsset map. */
+export type MyAssets = Schemas['MyAssetsDto']
 
-export type MyAssets = {
-  balances: AssetBalance[]
-  estimatedUsd: EstimatedUsd
-}
-
-/** Contract paging shape: `{ items, total }` (leaner than the market PagedResult). */
+/**
+ * Paging shape of the trading history endpoints (PagedResultOfOrderDto /
+ * PagedResultOfMyTradeDto): `{ items, page, pageSize, totalCount }` — same
+ * `totalCount` field as the market module's PagedResult.
+ */
 export type TradingPagedResult<T> = {
   items: T[]
-  total: number
+  page: number
+  pageSize: number
+  totalCount: number
 }
 
 // ---------------------------------------------------------------------------
-// /hubs/exchange payloads (not part of the OpenAPI document)
+// /hubs/exchange payloads (not part of the OpenAPI document — mirror ExchangeHub.cs)
 // ---------------------------------------------------------------------------
 
 /** Full top-20 replacement snapshot per pair; resync via REST when the sequence gaps. */
@@ -196,19 +133,23 @@ export type TradesUpdated = {
   trade: PublicTrade
 }
 
+/** TickerUpdated.stats lacks the `pair` field the REST TickerDto carries. */
 export type TickerUpdated = {
   pair: string
-  stats: PairTicker
+  stats: Omit<PairTicker, 'pair'>
 }
 
-export type OrderUpdated = {
-  order: TradingOrder
-}
+/** FLAT OrderDto — no wrapper object (unlike the original pinned assumption). */
+export type OrderUpdated = TradingOrder
 
-export type MyTradeExecuted = {
-  trade: UserTrade
-}
+/** FLAT MyTradeDto — no wrapper object. */
+export type MyTradeExecuted = UserTrade
 
+/** BalancesChanged: amounts are decimal strings, no estimatedUsd on the push. */
 export type BalancesChanged = {
-  balances: AssetBalance[]
+  balances: {
+    assetCode: string
+    available: string
+    locked: string
+  }[]
 }

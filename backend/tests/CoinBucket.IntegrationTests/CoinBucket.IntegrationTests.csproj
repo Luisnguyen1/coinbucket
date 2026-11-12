@@ -21,6 +21,9 @@
     <!-- Direct access to the Ledger module for its integration tests (ILedgerApi, migration, integrity runner). -->
     <ProjectReference Include="..\..\src\Modules\Ledger\CoinBucket.Modules.Ledger.Application\CoinBucket.Modules.Ledger.Application.csproj" />
     <ProjectReference Include="..\..\src\Modules\Ledger\CoinBucket.Modules.Ledger.Infrastructure\CoinBucket.Modules.Ledger.Infrastructure.csproj" />
+    <!-- Direct access to the Wallet module for its integration tests (processors, reconciliation runner, migration). -->
+    <ProjectReference Include="..\..\src\Modules\Wallet\CoinBucket.Modules.Wallet.Application\CoinBucket.Modules.Wallet.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Wallet\CoinBucket.Modules.Wallet.Infrastructure\CoinBucket.Modules.Wallet.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />

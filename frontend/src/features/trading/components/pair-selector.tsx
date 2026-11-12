@@ -13,18 +13,23 @@ import {
 } from '@/components/ui/command'
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from '@/components/ui/dialog'
 import type { PairTicker, TradingPair } from '../api/types'
-import { decimalsOfIncrement } from '../lib/math'
+import { decimalsOfIncrement, percentOf } from '../lib/math'
 import { useAllPairTickers, useTradingPairs } from '../hooks/use-trading-queries'
 import { cn } from '@/lib/utils'
 
 /** Change cell: green/red by sign, dot-decimals both languages (house convention). */
-function ChangeCell({ changePct }: { changePct: number | undefined }) {
-  if (changePct === undefined) return <span className="text-muted-foreground">—</span>
-  const pct = changePct * 100
+function ChangeCell({ changePercent }: { changePercent: number | null }) {
+  // Wire value is already on the percent scale ("1.5" = +1.5%) — no ×100 here.
+  if (changePercent === null) return <span className="text-muted-foreground">—</span>
   return (
-    <span className={cn('tabular-nums', pct > 0 ? 'text-up' : pct < 0 ? 'text-down' : null)}>
-      {pct > 0 ? '+' : ''}
-      {pct.toFixed(2)}%
+    <span
+      className={cn(
+        'tabular-nums',
+        changePercent > 0 ? 'text-up' : changePercent < 0 ? 'text-down' : null,
+      )}
+    >
+      {changePercent > 0 ? '+' : ''}
+      {changePercent.toFixed(2)}%
     </span>
   )
 }
@@ -126,7 +131,7 @@ function PairRow({
 }) {
   const { t } = useTranslation()
   const priceDecimals = decimalsOfIncrement(pair.tickSize)
-  const price = ticker ? Number(ticker.lastPrice).toFixed(priceDecimals) : null
+  const price = ticker?.lastPrice ? Number(ticker.lastPrice).toFixed(priceDecimals) : null
 
   return (
     <Link
@@ -149,7 +154,7 @@ function PairRow({
       </span>
       <span className="flex shrink-0 items-baseline gap-2">
         <span className="tabular-nums">{price ?? '—'}</span>
-        <ChangeCell changePct={ticker === undefined ? undefined : ticker.changePct} />
+        <ChangeCell changePercent={ticker ? percentOf(ticker.changePercent) : null} />
       </span>
     </Link>
   )
@@ -205,11 +210,11 @@ function PairDropdown({
                     </span>
                     <span className="flex items-baseline gap-2">
                       <span className="text-xs tabular-nums">
-                        {ticker
+                        {ticker?.lastPrice
                           ? Number(ticker.lastPrice).toFixed(decimalsOfIncrement(pair.tickSize))
                           : '—'}
                       </span>
-                      <ChangeCell changePct={ticker === undefined ? undefined : ticker.changePct} />
+                      <ChangeCell changePercent={ticker ? percentOf(ticker.changePercent) : null} />
                     </span>
                   </span>
                 </CommandItem>

@@ -2,6 +2,8 @@ import { queryOptions } from '@tanstack/react-query'
 
 import { ApiError, api, unwrap } from '@/lib/api/client'
 import type {
+  AdminUserDetail,
+  AdminUserSummary,
   AuditChainVerification,
   AuditEntry,
   KycLimit,
@@ -27,6 +29,8 @@ export type AuditSearchParams = AuditFilters & { page: number; pageSize: number 
 
 export type KycQueueParams = { status?: KycQueueStatus; page: number; pageSize: number }
 
+export type AdminUsersSearchParams = { search?: string; page: number; pageSize: number }
+
 /** Query key factory — every admin query key starts with ['admin']. */
 export const adminKeys = {
   all: ['admin'] as const,
@@ -42,6 +46,12 @@ export const adminKeys = {
     /** Counters share the reviews namespace so decisions invalidate them too. */
     reviewCount: (status: KycQueueStatus) => [...adminKeys.kyc.reviews(), 'count', status] as const,
     limits: () => [...adminKeys.kyc.root(), 'limits'] as const,
+  },
+  users: {
+    root: () => [...adminKeys.all, 'users'] as const,
+    search: (params: AdminUsersSearchParams) =>
+      [...adminKeys.users.root(), 'search', params] as const,
+    detail: (userId: string) => [...adminKeys.users.root(), 'detail', userId] as const,
   },
 }
 
@@ -106,6 +116,24 @@ export const adminQueries = {
       queryKey: adminKeys.kyc.limits(),
       queryFn: () => unwrap(api.GET('/api/kyc/admin/limits')),
     }),
+  usersSearch: (params: AdminUsersSearchParams) =>
+    queryOptions({
+      queryKey: adminKeys.users.search(params),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/auth/admin/users', {
+            params: {
+              query: { search: params.search?.trim() || undefined, ...paging(params) },
+            },
+          }),
+        ),
+    }),
+  userDetail: (userId: string) =>
+    queryOptions({
+      queryKey: adminKeys.users.detail(userId),
+      queryFn: () =>
+        unwrap(api.GET('/api/auth/admin/users/{id}', { params: { path: { id: userId } } })),
+    }),
 }
 
 function paging(params: { page: number; pageSize: number }) {
@@ -147,6 +175,27 @@ export const adminApi = {
     ),
   updateKycLimits: (items: KycLimitItem[]) =>
     unwrap(api.PUT('/api/kyc/admin/limits', { body: { items } })),
+  freezeUser: (input: { userId: string; reason: string }) =>
+    unwrap(
+      api.POST('/api/auth/admin/users/{id}/freeze', {
+        params: { path: { id: input.userId } },
+        body: { reason: input.reason },
+      }),
+    ),
+  unfreezeUser: (input: { userId: string; reason: string }) =>
+    unwrap(
+      api.POST('/api/auth/admin/users/{id}/unfreeze', {
+        params: { path: { id: input.userId } },
+        body: { reason: input.reason },
+      }),
+    ),
+  forceLogoutUser: (input: { userId: string; reason?: string }) =>
+    unwrap(
+      api.POST('/api/auth/admin/users/{id}/force-logout', {
+        params: { path: { id: input.userId } },
+        body: { reason: input.reason?.trim() || null },
+      }),
+    ),
 }
 
 function downloadCsv(csv: string, filename: string) {
@@ -160,4 +209,12 @@ function downloadCsv(csv: string, filename: string) {
   URL.revokeObjectURL(url)
 }
 
-export type { AuditChainVerification, AuditEntry, KycLimit, KycLimitItem, KycReview }
+export type {
+  AdminUserDetail,
+  AdminUserSummary,
+  AuditChainVerification,
+  AuditEntry,
+  KycLimit,
+  KycLimitItem,
+  KycReview,
+}

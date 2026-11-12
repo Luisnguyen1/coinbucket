@@ -15,6 +15,7 @@ import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AssetsRouteImport } from './routes/assets'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
 import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
@@ -60,6 +61,11 @@ const LoginRoute = LoginRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const WalletRoute = WalletRouteImport.update({
+  id: '/wallet',
+  path: '/wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WatchlistRoute = WatchlistRouteImport.update({
@@ -150,6 +156,7 @@ export interface FileRoutesByFullPath {
   '/assets': typeof AssetsRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/kyc': typeof AccountKycRoute
@@ -172,6 +179,7 @@ export interface FileRoutesByTo {
   '/assets': typeof AssetsRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/kyc': typeof AccountKycRoute
@@ -197,6 +205,7 @@ export interface FileRoutesById {
   '/assets': typeof AssetsRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/kyc': typeof AccountKycRoute
@@ -223,6 +232,7 @@ export interface FileRouteTypes {
     | '/assets'
     | '/login'
     | '/register'
+    | '/wallet'
     | '/watchlist'
     | '/account/api-keys'
     | '/account/kyc'
@@ -245,6 +255,7 @@ export interface FileRouteTypes {
     | '/assets'
     | '/login'
     | '/register'
+    | '/wallet'
     | '/watchlist'
     | '/account/api-keys'
     | '/account/kyc'
@@ -269,6 +280,7 @@ export interface FileRouteTypes {
     | '/assets'
     | '/login'
     | '/register'
+    | '/wallet'
     | '/watchlist'
     | '/account/api-keys'
     | '/account/kyc'
@@ -294,6 +306,7 @@ export interface RootRouteChildren {
   AssetsRoute: typeof AssetsRoute
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
+  WalletRoute: typeof WalletRoute
   WatchlistRoute: typeof WatchlistRoute
   CoinsSlugRoute: typeof CoinsSlugRoute
   TradePairRoute: typeof TradePairRoute
@@ -342,6 +355,13 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/wallet': {
+      id: '/wallet'
+      path: '/wallet'
+      fullPath: '/wallet'
+      preLoaderRoute: typeof WalletRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/watchlist': {
@@ -508,6 +528,7 @@ const rootRouteChildren: RootRouteChildren = {
   AssetsRoute: AssetsRoute,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
+  WalletRoute: WalletRoute,
   WatchlistRoute: WatchlistRoute,
   CoinsSlugRoute: CoinsSlugRoute,
   TradePairRoute: TradePairRoute,

@@ -7,10 +7,26 @@ import { cn } from '@/lib/utils'
 
 import type { PairTicker, TradingFees, TradingPair } from '../api/types'
 import { usePairTicker, useTradingFees } from '../hooks/use-trading-queries'
-import { decimalsOfIncrement } from '../lib/math'
+import { decimalsOfIncrement, percentOf } from '../lib/math'
 import { useTerminalFormat } from '../lib/format'
 import { PairSelector } from './pair-selector'
 import { PriceFlash } from './price-flash'
+
+/** Change cell: sign-colored percent, already on the percent scale on the wire. */
+function ChangeText({ changePercent }: { changePercent: number | null }) {
+  if (changePercent === null) return <span className="tabular-nums">—</span>
+  return (
+    <span
+      className={cn(
+        'tabular-nums',
+        changePercent > 0 ? 'text-up' : changePercent < 0 ? 'text-down' : null,
+      )}
+    >
+      {changePercent > 0 ? '+' : ''}
+      {changePercent.toFixed(2)}%
+    </span>
+  )
+}
 
 /**
  * Dense stats strip over the chart: pair picker (dropdown below xl), flashing
@@ -32,6 +48,7 @@ export function TickerBar({
   const feesQuery = useTradingFees(true)
   const ticker = tickerQuery.data
   const priceDecimals = decimalsOfIncrement(pair.tickSize)
+  const change = ticker ? percentOf(ticker.changePercent) : null
 
   return (
     <div className="flex min-h-12 flex-wrap items-center gap-x-5 gap-y-1 border-b px-3 py-2">
@@ -44,9 +61,9 @@ export function TickerBar({
             format={(value) => fmt.amount(value, priceDecimals)}
             className={cn(
               'text-lg font-semibold',
-              ticker.changePct > 0
+              change !== null && change > 0
                 ? 'text-up'
-                : ticker.changePct < 0
+                : change !== null && change < 0
                   ? 'text-down'
                   : 'text-foreground',
             )}
@@ -60,25 +77,15 @@ export function TickerBar({
       </div>
 
       <Stat label={t('trading.ticker.change24h')}>
-        {ticker ? (
-          <span
-            className={cn(
-              'tabular-nums',
-              ticker.changePct > 0 ? 'text-up' : ticker.changePct < 0 ? 'text-down' : null,
-            )}
-          >
-            {ticker.changePct > 0 ? '+' : ''}
-            {(ticker.changePct * 100).toFixed(2)}%
-          </span>
-        ) : null}
+        {ticker ? <ChangeText changePercent={change} /> : null}
       </Stat>
       <Stat
         label={t('trading.ticker.high24h')}
-        value={ticker ? fmt.amount(ticker.high, priceDecimals) : null}
+        value={ticker ? fmt.amount(ticker.highPrice, priceDecimals) : null}
       />
       <Stat
         label={t('trading.ticker.low24h')}
-        value={ticker ? fmt.amount(ticker.low, priceDecimals) : null}
+        value={ticker ? fmt.amount(ticker.lowPrice, priceDecimals) : null}
       />
       <Stat
         label={t('trading.ticker.volume24h', { base: pair.baseAsset })}
@@ -142,10 +149,10 @@ function FeeBadge({ fees, loading }: { fees: TradingFees | undefined; loading: b
         <TooltipContent side="bottom" className="text-xs">
           <p className="font-medium">{t('trading.ticker.feesTier', { tier: fees.tier })}</p>
           <p className="tabular-nums">
-            {t('trading.ticker.maker')}: {(fees.makerRate * 100).toFixed(3)}%
+            {t('trading.ticker.maker')}: {(fees.makerBps / 100).toFixed(3)}%
           </p>
           <p className="tabular-nums">
-            {t('trading.ticker.taker')}: {(fees.takerRate * 100).toFixed(3)}%
+            {t('trading.ticker.taker')}: {(fees.takerBps / 100).toFixed(3)}%
           </p>
         </TooltipContent>
       </Tooltip>

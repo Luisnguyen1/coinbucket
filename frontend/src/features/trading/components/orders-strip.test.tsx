@@ -2,33 +2,45 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 
+import type * as ClientModule from '@/lib/api/client'
 import { renderWithProviders } from '@/test/render'
 
-import { tradingHttp } from '../api/http'
 import type { TradingOrder, TradingPair } from '../api/types'
 import { OrdersStrip } from './orders-strip'
 
-// Mutable server truth, read by the http-layer mock (hoisted for vi.mock).
+// Mutable server truth, read by the typed-client mock (hoisted for vi.mock).
 const state = vi.hoisted(() => ({ openOrders: [] as TradingOrder[] }))
 
-// Mock at the http boundary so BOTH direct calls and queryOptions closures
-// (which capture the module-local tradingApi) see the mock.
-vi.mock('@/features/trading/api/http', () => ({
-  tradingHttp: {
-    get: vi.fn(async (path: string) => {
-      if (path.includes('/orders/open')) return state.openOrders
-      if (path.includes('/orders/history')) return { items: [], total: 0 }
-      if (path.includes('/trades/history')) return { items: [], total: 0 }
-      return []
-    }),
-    post: vi.fn(async () => ({})),
-    delete: vi.fn(async () => ({})),
-    patch: vi.fn(async () => ({})),
-  },
-}))
+// Mock at the typed-client boundary so BOTH direct calls and queryOptions
+// closures (which capture the module-local tradingApi) see the mock. unwrap and
+// ApiError are kept from the real module — only the fetch surface is faked, and
+// calls return the openapi-fetch result shape ({ data, response }) that unwrap
+// consumes.
+vi.mock('@/lib/api/client', async (importOriginal) => {
+  const actual = await importOriginal<typeof ClientModule>()
+  const ok = (data: unknown) => ({ data, response: { ok: true } })
+  return {
+    ...actual,
+    api: {
+      GET: vi.fn(async (path: string) => {
+        if (path.includes('/orders/open')) return ok(state.openOrders)
+        if (path.includes('/orders/history'))
+          return ok({ items: [], page: 0, pageSize: 10, totalCount: 0 })
+        if (path.includes('/trades/history'))
+          return ok({ items: [], page: 0, pageSize: 10, totalCount: 0 })
+        return ok([])
+      }),
+      POST: vi.fn(async () => ok({})),
+      DELETE: vi.fn(async () => ok({})),
+      PATCH: vi.fn(async () => ok({})),
+    },
+  }
+})
+
+import { api } from '@/lib/api/client'
 
 const PAIR: TradingPair = {
-  symbol: 'btcusdt',
+  symbol: 'BTCUSDT',
   baseAsset: 'BTC',
   quoteAsset: 'USDT',
   status: 'trading',
@@ -40,15 +52,20 @@ const PAIR: TradingPair = {
 function order(orderId: string, overrides: Partial<TradingOrder> = {}): TradingOrder {
   return {
     orderId,
-    pair: 'btcusdt',
+    clientOrderId: null,
+    pair: 'BTCUSDT',
     side: 'buy',
     type: 'limit',
     timeInForce: 'gtc',
     price: '50000.00',
+    stopPrice: null,
     quantity: '0.001',
     filledQuantity: '0',
+    avgFillPrice: null,
     status: 'new',
+    reason: null,
     createdAt: '2026-11-01T10:00:00Z',
+    updatedAt: '2026-11-01T10:00:00Z',
     ...overrides,
   }
 }
@@ -66,13 +83,15 @@ describe('OrdersStrip open-orders cancel flow', () => {
     expect(screen.getByText('Sell')).toBeInTheDocument()
 
     // Server truth drops the canceled order (as it would after the DELETE).
-    vi.mocked(tradingHttp.delete).mockImplementation(async () => {
+    vi.mocked(api.DELETE).mockImplementation(async () => {
       state.openOrders = [second]
-      return {}
+      return { data: {}, response: { ok: true } }
     })
 
     await userEvent.click(screen.getByRole('button', { name: 'Cancel order 11111111' }))
-    expect(tradingHttp.delete).toHaveBeenCalledWith(`/api/trading/orders/${first.orderId}`)
+    expect(api.DELETE).toHaveBeenCalledWith('/api/trading/orders/{orderId}', {
+      params: { path: { orderId: first.orderId } },
+    })
 
     // Optimistic onMutate removed the row from the cache immediately.
     expect(queryClient.getQueryData(['trading', 'orders', 'open', 'all'])).toEqual([second])

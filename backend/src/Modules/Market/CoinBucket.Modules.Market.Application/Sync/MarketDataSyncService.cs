@@ -1,4 +1,5 @@
 using CoinBucket.Modules.Market.Application.Abstractions;
+using CoinBucket.Modules.Market.Application.Alerts;
 using CoinBucket.Modules.Market.Domain.Coins;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -8,12 +9,14 @@ namespace CoinBucket.Modules.Market.Application.Sync;
 
 /// <summary>
 /// Pulls the latest quotes from the market data provider, upserts coins, appends price ticks,
-/// invalidates cached market reads and pushes tickers to connected clients.
+/// invalidates cached market reads, pushes tickers to connected clients and evaluates price
+/// alerts (GRW-001) against the fresh prices.
 /// </summary>
 public sealed partial class MarketDataSyncService(
     IMarketDbContext db,
     IMarketDataProvider provider,
     ITickerPublisher tickerPublisher,
+    IPriceAlertEvaluator alertEvaluator,
     HybridCache cache,
     TimeProvider timeProvider,
     ILogger<MarketDataSyncService> logger
@@ -63,6 +66,21 @@ public sealed partial class MarketDataSyncService(
         await db.SaveChangesAsync(cancellationToken);
         await cache.RemoveByTagAsync(MarketCacheTags.Market, cancellationToken);
         await tickerPublisher.PublishAsync(tickers, cancellationToken);
+
+        // GRW-001: alerts are evaluated on each tick batch, right after the prices land and clients are
+        // notified. Failures are contained inside the evaluator so a bad alert can never break ingestion.
+        try
+        {
+            await alertEvaluator.EvaluateAsync(tickers, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            LogAlertEvaluationFailed(logger, ex);
+        }
 
         LogSynced(logger, quotes.Count);
         return quotes.Count;
@@ -139,6 +157,12 @@ public sealed partial class MarketDataSyncService(
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Synced {Count} coins from the market data provider")]
     private static partial void LogSynced(ILogger logger, int count);
+
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "Price alert evaluation failed after sync; retrying on next tick"
+    )]
+    private static partial void LogAlertEvaluationFailed(ILogger logger, Exception exception);
 
     [LoggerMessage(Level = LogLevel.Information, Message = "Backfilled {Count} price ticks for {Coin}")]
     private static partial void LogBackfilled(ILogger logger, int count, string coin);

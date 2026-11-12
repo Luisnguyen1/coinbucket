@@ -1,4 +1,5 @@
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Market.Domain.Alerts;
 using CoinBucket.Modules.Market.Domain.Coins;
 using CoinBucket.Modules.Market.Domain.Watchlists;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +25,8 @@ public interface IMarketDbContext
     DbSet<CoinViewCount> CoinViewCounts { get; }
 
     DbSet<FxRate> FxRates { get; }
+
+    DbSet<PriceAlert> PriceAlerts { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }

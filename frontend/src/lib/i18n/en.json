@@ -15,6 +15,8 @@
     "watchlist": "Watchlist",
     "trade": "Trade",
     "assets": "Assets",
+    "more": "More",
+    "wallet": "Wallet",
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out",
@@ -256,6 +258,92 @@
       "totalRow": "Estimated total"
     }
   },
+  "wallet": {
+    "title": "Wallet",
+    "subtitle": "Deposit, withdraw and track transfers per network.",
+    "simulatedBadge": "Simulated environment — no real funds move",
+    "emptyTitle": "No networks yet",
+    "emptyBody": "The network registry is empty. Try again later.",
+    "loadError": "Could not load wallet data: {{message}}",
+    "deposit": {
+      "title": "Deposit via {{network}}",
+      "confirmations": "{{count}} confirmations required",
+      "addressLabel": "Your deposit address",
+      "addressError": "Could not create a deposit address. Try again shortly.",
+      "copy": "Copy",
+      "copiedToast": "Deposit address copied.",
+      "memoNote": "Required memo: {{memo}} — always include this memo when depositing, or the funds will be lost.",
+      "howTo": "Send only assets matching the {{network}} network to the address above. Transfers are detected automatically once they appear on-chain and reach the required confirmations.",
+      "simulateTitle": "Simulated deposit (development only)",
+      "simulateHint": "Creates a test deposit — its status updates live in the history below.",
+      "assetLabel": "Asset",
+      "amountLabel": "Amount",
+      "simulateAction": "Simulate deposit",
+      "simulating": "Creating…",
+      "simulatedToast": "Simulated deposit created — waiting for on-chain confirmations."
+    },
+    "withdraw": {
+      "title": "Withdraw via {{network}}",
+      "noAssets": "No asset is currently withdrawable on this network.",
+      "assetLabel": "Asset",
+      "amountLabel": "Amount to withdraw",
+      "max": "Max",
+      "balance": "Available",
+      "fee": "Network fee",
+      "min": "Minimum",
+      "addressLabel": "Destination address",
+      "addressPlaceholder": "Paste the destination wallet address",
+      "addressInvalid": "The address does not match this network's format.",
+      "memoLabel": "Memo",
+      "memoOptional": "optional",
+      "totalDeduction": "Total deducted (amount + fee)",
+      "submit": "Request withdrawal",
+      "submitting": "Submitting…",
+      "createdToast": "Withdrawal requested — track its status in the history.",
+      "amountRequired": "Enter an amount to withdraw.",
+      "amountInvalid": "Invalid amount.",
+      "belowMin": "The amount is below the network minimum.",
+      "insufficient": "Insufficient balance (the network fee is charged on top of the amount)."
+    },
+    "history": {
+      "title": "Transfer history",
+      "tabDeposits": "Deposits",
+      "tabWithdrawals": "Withdrawals",
+      "colTime": "Time",
+      "colAsset": "Asset",
+      "colNetwork": "Network",
+      "colAmount": "Amount",
+      "colConfirmations": "Confirmations",
+      "colStatus": "Status",
+      "colTx": "Transaction",
+      "emptyDeposits": "No deposits yet.",
+      "emptyWithdrawals": "No withdrawals yet.",
+      "confirmations": "{{current}}/{{required}}",
+      "done": "Done",
+      "copyTx": "Copy transaction hash",
+      "viewOnExplorer": "View on block explorer"
+    },
+    "status": {
+      "pending": "Pending",
+      "confirmed": "Confirmed",
+      "credited": "Credited",
+      "pendingReview": "Pending review",
+      "awaitingSecondApproval": "Awaiting 2nd approval",
+      "approved": "Approved",
+      "broadcasting": "Broadcasting",
+      "rejected": "Rejected"
+    },
+    "errors": {
+      "AmountBelowMinimum": "The amount is below the network's minimum withdrawal.",
+      "AddressInvalid": "The destination address is not valid for this network.",
+      "WithdrawalsDisabled": "Withdrawals are currently suspended on this network.",
+      "DepositsDisabled": "Deposits are currently suspended on this network.",
+      "NetworkUnavailable": "The network is currently unavailable.",
+      "AssetNotOnNetwork": "The asset is not supported on this network.",
+      "InsufficientFunds": "Insufficient available balance.",
+      "KycLimit": "This exceeds your KYC tier's limits. Verify your identity to raise them."
+    }
+  },
   "auth": {
     "unverified": "Unverified",
     "login": {
@@ -309,6 +397,7 @@
       "apiKeys": "API keys",
       "kyc": "Identity (KYC)",
       "notifications": "Notifications",
+      "alerts": "Price alerts",
       "profile": "Profile",
       "privacy": "Privacy"
     },
@@ -707,10 +796,75 @@
     },
     "users": {
       "title": "Users",
-      "subtitle": "Look up accounts, KYC status and activity.",
+      "subtitle": "Look up accounts, security posture and active sessions.",
       "searchLabel": "Search users",
-      "apiPending": "API not yet available",
-      "body": "User search ships in an upcoming phase. The interface below is ready to wire as soon as the API is published."
+      "searchPlaceholder": "email or display name",
+      "searchApply": "Search",
+      "empty": "No users match this search.",
+      "columns": {
+        "email": "Email",
+        "displayName": "Display name",
+        "security": "Security",
+        "createdAt": "Created"
+      },
+      "badges": {
+        "verified": "Email verified",
+        "unverified": "Email unverified",
+        "twoFactor": "2FA",
+        "locked": "Frozen"
+      },
+      "detail": {
+        "title": "User details",
+        "profile": "Profile",
+        "security": "Security",
+        "email": "Email",
+        "displayName": "Display name",
+        "createdAt": "Created",
+        "language": "Language",
+        "currency": "Currency",
+        "timeZone": "Time zone",
+        "emailConfirmed": "Email verified",
+        "twoFactor": "Two-factor",
+        "lockedOut": "Account frozen",
+        "lockoutEnd": "Frozen until",
+        "activeSessions": "Active sessions",
+        "lastLogin": "Last sign-in",
+        "roles": "Roles",
+        "noRoles": "No roles",
+        "yes": "Yes",
+        "no": "No",
+        "never": "Never"
+      },
+      "actions": {
+        "label": "Actions",
+        "view": "View details",
+        "freeze": "Freeze",
+        "unfreeze": "Unfreeze",
+        "forceLogout": "Sign out all devices",
+        "freezeTitle": "Freeze account",
+        "freezeWarning": "Freezing signs the account out of every device immediately.",
+        "unfreezeTitle": "Unfreeze account",
+        "unfreezeBody": "The account will be able to sign in again.",
+        "logoutTitle": "Sign out everywhere?",
+        "logoutBody": "Every session of {{email}} will be revoked. The account itself stays active.",
+        "logoutConfirm": "Sign out",
+        "reason": "Reason",
+        "reasonRequiredHint": "required",
+        "reasonPlaceholder": "Reason recorded in the audit log…",
+        "reasonMin": "The reason must be at least {{min}} characters.",
+        "reasonMax": "The reason must be at most {{max}} characters.",
+        "freezeSubmit": "Freeze account",
+        "unfreezeSubmit": "Unfreeze account",
+        "submitting": "Working…",
+        "frozen": "Account frozen.",
+        "unfrozen": "Account unfrozen.",
+        "loggedOut": "Signed out of all devices."
+      },
+      "errors": {
+        "notFound": "This user no longer exists.",
+        "self": "You cannot freeze your own account.",
+        "fallback": "The action failed: {{message}}"
+      }
     }
   }
 }

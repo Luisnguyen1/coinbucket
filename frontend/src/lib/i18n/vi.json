@@ -15,6 +15,8 @@
     "watchlist": "Danh sách theo dõi",
     "trade": "Giao dịch",
     "assets": "Tài sản",
+    "more": "Tiện ích",
+    "wallet": "Ví",
     "login": "Đăng nhập",
     "register": "Đăng ký",
     "logout": "Đăng xuất",
@@ -256,6 +258,92 @@
       "totalRow": "Tổng giá trị ước tính"
     }
   },
+  "wallet": {
+    "title": "Ví",
+    "subtitle": "Nạp, rút và theo dõi lịch sử giao dịch trên từng mạng.",
+    "simulatedBadge": "Môi trường mô phỏng — không chuyển tiền thật",
+    "emptyTitle": "Chưa có mạng nào",
+    "emptyBody": "Sổ đăng ký mạng đang trống. Thử lại sau.",
+    "loadError": "Không tải được dữ liệu ví: {{message}}",
+    "deposit": {
+      "title": "Nạp qua {{network}}",
+      "confirmations": "Cần {{count}} lần xác nhận",
+      "addressLabel": "Địa chỉ nạp của bạn",
+      "addressError": "Không tạo được địa chỉ nạp. Thử lại sau.",
+      "copy": "Sao chép",
+      "copiedToast": "Đã sao chép địa chỉ nạp.",
+      "memoNote": "Memo bắt buộc: {{memo}} — bắt buộc điền memo khi nạp, nếu không tài sản sẽ bị mất.",
+      "howTo": "Chỉ gửi tài sản tương ứng với mạng {{network}} đến địa chỉ trên. Giao dịch được ghi nhận tự động sau khi xuất hiện trên chuỗi và xác nhận đủ số lần yêu cầu.",
+      "simulateTitle": "Nạp mô phỏng (chỉ môi trường phát triển)",
+      "simulateHint": "Tạo một giao dịch nạp thử nghiệm — trạng thái cập nhật trực tiếp trong lịch sử bên dưới.",
+      "assetLabel": "Tài sản",
+      "amountLabel": "Số lượng",
+      "simulateAction": "Nạp thử nghiệm",
+      "simulating": "Đang tạo…",
+      "simulatedToast": "Đã tạo giao dịch nạp mô phỏng — đang chờ xác nhận trên chuỗi."
+    },
+    "withdraw": {
+      "title": "Rút qua {{network}}",
+      "noAssets": "Mạng này hiện không cho phép rút tài sản nào.",
+      "assetLabel": "Tài sản",
+      "amountLabel": "Số lượng rút",
+      "max": "Tối đa",
+      "balance": "Số dư khả dụng",
+      "fee": "Phí mạng",
+      "min": "Số lượng tối thiểu",
+      "addressLabel": "Địa chỉ nhận",
+      "addressPlaceholder": "Dán địa chỉ ví đích",
+      "addressInvalid": "Địa chỉ không đúng định dạng của mạng này.",
+      "memoLabel": "Memo",
+      "memoOptional": "không bắt buộc",
+      "totalDeduction": "Tổng trừ khỏi số dư (số lượng + phí)",
+      "submit": "Gửi yêu cầu rút",
+      "submitting": "Đang gửi…",
+      "createdToast": "Đã gửi yêu cầu rút — theo dõi trạng thái trong lịch sử.",
+      "amountRequired": "Nhập số lượng rút.",
+      "amountInvalid": "Số lượng không hợp lệ.",
+      "belowMin": "Số lượng dưới mức tối thiểu của mạng.",
+      "insufficient": "Số dư không đủ (phí mạng được tính thêm vào số lượng rút)."
+    },
+    "history": {
+      "title": "Lịch sử giao dịch",
+      "tabDeposits": "Nạp",
+      "tabWithdrawals": "Rút",
+      "colTime": "Thời gian",
+      "colAsset": "Tài sản",
+      "colNetwork": "Mạng",
+      "colAmount": "Số lượng",
+      "colConfirmations": "Xác nhận",
+      "colStatus": "Trạng thái",
+      "colTx": "Mã giao dịch",
+      "emptyDeposits": "Chưa có giao dịch nạp nào.",
+      "emptyWithdrawals": "Chưa có giao dịch rút nào.",
+      "confirmations": "{{current}}/{{required}}",
+      "done": "Đủ",
+      "copyTx": "Sao chép mã giao dịch",
+      "viewOnExplorer": "Xem trên block explorer"
+    },
+    "status": {
+      "pending": "Chờ xác nhận",
+      "confirmed": "Đã xác nhận",
+      "credited": "Đã ghi có",
+      "pendingReview": "Chờ duyệt",
+      "awaitingSecondApproval": "Chờ duyệt lần 2",
+      "approved": "Đã duyệt",
+      "broadcasting": "Đang phát giao dịch",
+      "rejected": "Bị từ chối"
+    },
+    "errors": {
+      "AmountBelowMinimum": "Số lượng rút dưới mức tối thiểu của mạng.",
+      "AddressInvalid": "Địa chỉ nhận không hợp lệ cho mạng này.",
+      "WithdrawalsDisabled": "Rút tài sản trên mạng này đang tạm dừng.",
+      "DepositsDisabled": "Nạp tài sản trên mạng này đang tạm dừng.",
+      "NetworkUnavailable": "Mạng hiện không khả dụng.",
+      "AssetNotOnNetwork": "Tài sản không được hỗ trợ trên mạng này.",
+      "InsufficientFunds": "Số dư khả dụng không đủ.",
+      "KycLimit": "Vượt hạn mức của hạng định danh hiện tại. Nâng cấp KYC để tăng hạn mức."
+    }
+  },
   "auth": {
     "unverified": "Chưa xác thực",
     "login": {
@@ -309,6 +397,7 @@
       "apiKeys": "API key",
       "kyc": "Định danh (KYC)",
       "notifications": "Thông báo",
+      "alerts": "Cảnh báo giá",
       "profile": "Hồ sơ",
       "privacy": "Quyền riêng tư"
     },
@@ -707,10 +796,75 @@
     },
     "users": {
       "title": "Người dùng",
-      "subtitle": "Tra cứu tài khoản, trạng thái KYC và hoạt động.",
+      "subtitle": "Tra cứu tài khoản, trạng thái bảo mật và phiên đăng nhập.",
       "searchLabel": "Tìm kiếm người dùng",
-      "apiPending": "API chưa sẵn sàng",
-      "body": "Tính năng tra cứu người dùng sẽ ra mắt trong giai đoạn kế tiếp. Giao diện dưới đây đã sẵn sàng để kết nối ngay khi API được xuất bản."
+      "searchPlaceholder": "email hoặc tên hiển thị",
+      "searchApply": "Tìm kiếm",
+      "empty": "Không có người dùng nào khớp với tìm kiếm.",
+      "columns": {
+        "email": "Email",
+        "displayName": "Tên hiển thị",
+        "security": "Bảo mật",
+        "createdAt": "Ngày tạo"
+      },
+      "badges": {
+        "verified": "Đã xác thực email",
+        "unverified": "Chưa xác thực email",
+        "twoFactor": "2FA",
+        "locked": "Bị đóng băng"
+      },
+      "detail": {
+        "title": "Chi tiết người dùng",
+        "profile": "Hồ sơ",
+        "security": "Bảo mật",
+        "email": "Email",
+        "displayName": "Tên hiển thị",
+        "createdAt": "Ngày tạo",
+        "language": "Ngôn ngữ",
+        "currency": "Tiền tệ",
+        "timeZone": "Múi giờ",
+        "emailConfirmed": "Xác thực email",
+        "twoFactor": "Xác thực hai bước",
+        "lockedOut": "Trạng thái đóng băng",
+        "lockoutEnd": "Đóng băng đến",
+        "activeSessions": "Phiên đang hoạt động",
+        "lastLogin": "Đăng nhập gần nhất",
+        "roles": "Vai trò",
+        "noRoles": "Không có vai trò nào",
+        "yes": "Có",
+        "no": "Không",
+        "never": "Chưa bao giờ"
+      },
+      "actions": {
+        "label": "Thao tác",
+        "view": "Xem chi tiết",
+        "freeze": "Đóng băng",
+        "unfreeze": "Mở băng",
+        "forceLogout": "Đăng xuất mọi thiết bị",
+        "freezeTitle": "Đóng băng tài khoản",
+        "freezeWarning": "Đóng băng sẽ đăng xuất tài khoản khỏi tất cả thiết bị.",
+        "unfreezeTitle": "Mở băng tài khoản",
+        "unfreezeBody": "Tài khoản sẽ có thể đăng nhập lại.",
+        "logoutTitle": "Đăng xuất mọi thiết bị?",
+        "logoutBody": "Mọi phiên của {{email}} sẽ bị thu hồi. Tài khoản vẫn hoạt động bình thường.",
+        "logoutConfirm": "Đăng xuất",
+        "reason": "Lý do",
+        "reasonRequiredHint": "bắt buộc",
+        "reasonPlaceholder": "Lý do được ghi vào nhật ký kiểm toán…",
+        "reasonMin": "Lý do tối thiểu {{min}} ký tự.",
+        "reasonMax": "Lý do tối đa {{max}} ký tự.",
+        "freezeSubmit": "Đóng băng tài khoản",
+        "unfreezeSubmit": "Mở băng tài khoản",
+        "submitting": "Đang xử lý…",
+        "frozen": "Đã đóng băng tài khoản.",
+        "unfrozen": "Đã mở băng tài khoản.",
+        "loggedOut": "Đã đăng xuất khỏi mọi thiết bị."
+      },
+      "errors": {
+        "notFound": "Không tìm thấy người dùng này.",
+        "self": "Bạn không thể đóng băng chính tài khoản của mình.",
+        "fallback": "Không thực hiện được thao tác: {{message}}"
+      }
     }
   }
 }

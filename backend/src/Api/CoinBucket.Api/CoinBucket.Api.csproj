@@ -28,5 +28,7 @@
     <ProjectReference Include="..\..\Modules\Notifications\CoinBucket.Modules.Notifications.Infrastructure\CoinBucket.Modules.Notifications.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Trading\CoinBucket.Modules.Trading.Infrastructure\CoinBucket.Modules.Trading.Infrastructure.csproj" />
     <ProjectReference Include="..\..\Modules\Ledger\CoinBucket.Modules.Ledger.Infrastructure\CoinBucket.Modules.Ledger.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\PublicApi\CoinBucket.Modules.PublicApi.Infrastructure\CoinBucket.Modules.PublicApi.Infrastructure.csproj" />
+    <ProjectReference Include="..\..\Modules\Wallet\CoinBucket.Modules.Wallet.Infrastructure\CoinBucket.Modules.Wallet.Infrastructure.csproj" />
   </ItemGroup>
 </Project>

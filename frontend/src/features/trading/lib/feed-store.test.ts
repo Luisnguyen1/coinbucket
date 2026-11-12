@@ -10,14 +10,21 @@ function flushFrames(frames = 2): Promise<void> {
 
 function depth(lastSequence: number): TradingDepth {
   return {
+    pair: 'BTCUSDT',
     lastSequence,
     bids: [['99.00', '1']],
     asks: [['100.00', '2']],
   }
 }
 
-function trade(id: string, price: string, timestamp: number): PublicTrade {
-  return { id, price, quantity: '1', side: 'buy', timestamp }
+/** Wire trade timestamps are ISO-8601 strings (unix-ms epoch base for ordering). */
+const EPOCH = Date.UTC(2026, 10, 11, 23, 48, 0)
+function iso(msOffset: number): string {
+  return new Date(EPOCH + msOffset).toISOString()
+}
+
+function trade(id: string, price: string, msOffset: number): PublicTrade {
+  return { id, price, quantity: '1', side: 'buy', timestamp: iso(msOffset) }
 }
 
 describe('ExchangeFeedStore (hub feed batching + depth resync)', () => {
@@ -35,13 +42,13 @@ describe('ExchangeFeedStore (hub feed batching + depth resync)', () => {
     const listener = vi.fn()
     store.subscribe(listener)
 
-    store.seed({ depth: depth(1), trades: [trade('a', '1', 1_000)] })
+    store.seed({ depth: depth(1), trades: [trade('a', '1', 0)] })
     const seedNotifies = listener.mock.calls.length // seed commits synchronously
 
     store.pushDepth(depth(2))
     store.pushDepth(depth(3)) // still pending — one frame, one commit
-    store.pushTrade(trade('b', '2', 2_000))
-    store.pushTrade(trade('c', '3', 3_000))
+    store.pushTrade(trade('b', '2', 1_000))
+    store.pushTrade(trade('c', '3', 2_000))
 
     await flushFrames()
     expect(listener.mock.calls.length).toBe(seedNotifies + 1)
@@ -83,22 +90,32 @@ describe('ExchangeFeedStore (hub feed batching + depth resync)', () => {
 
   it('dedupes trades by id and keeps the newest-first, capped list', async () => {
     const store = new ExchangeFeedStore()
-    const many = Array.from({ length: 550 }, (_, i) => trade(`id${i}`, '1', i + 1))
+    const many = Array.from({ length: 550 }, (_, i) => trade(`id${i}`, '1', (i + 1) * 100))
     store.seed({ trades: many })
     expect(store.getSnapshot().trades).toHaveLength(500)
     expect(store.getSnapshot().trades[0]!.id).toBe('id549')
 
-    store.pushTrade(trade('id549', '1', 549)) // duplicate id — dropped
-    store.pushTrade(trade('new', '2', 1_000))
+    store.pushTrade(trade('id549', '1', 54_900)) // duplicate id — dropped
+    store.pushTrade(trade('new', '2', 100_000))
     await flushFrames()
     expect(store.getSnapshot().trades[0]!.id).toBe('new')
     expect(store.getSnapshot().trades).toHaveLength(500)
     store.destroy()
   })
 
+  it('orders ISO-string timestamps newest-first regardless of arrival order', async () => {
+    const store = new ExchangeFeedStore()
+    store.seed({ trades: [trade('later', '1', 5_000)] })
+    store.pushTrade(trade('earlier', '1', 1_000))
+    store.pushTrade(trade('latest', '1', 9_000))
+    await flushFrames()
+    expect(store.getSnapshot().trades.map((t) => t.id)).toEqual(['latest', 'later', 'earlier'])
+    store.destroy()
+  })
+
   it('reset clears everything for a pair switch', () => {
     const store = new ExchangeFeedStore()
-    store.seed({ depth: depth(1), trades: [trade('a', '1', 1)] })
+    store.seed({ depth: depth(1), trades: [trade('a', '1', 0)] })
     store.reset()
     const snapshot = store.getSnapshot()
     expect(snapshot.book).toBeNull()

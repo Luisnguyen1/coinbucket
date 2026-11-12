@@ -8,6 +8,11 @@
     <ProjectReference Include="..\CoinBucket.Modules.Market.Domain\CoinBucket.Modules.Market.Domain.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Market.Contracts\CoinBucket.Modules.Market.Contracts.csproj" />
   </ItemGroup>
+  <!-- Cross-module surface: Contracts projects only (architecture rule 1). -->
+  <ItemGroup>
+    <ProjectReference Include="..\..\Identity\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\CoinBucket.Modules.Notifications.Contracts\CoinBucket.Modules.Notifications.Contracts.csproj" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CoinBucket.Modules.Market.UnitTests" />
   </ItemGroup>

@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   decimalsOfIncrement,
+  feeEstimate,
   floorToIncrement,
   isMultipleOf,
   multiply,
   orderTotal,
+  percentOf,
   sizeByPercent,
 } from './math'
 
@@ -81,6 +83,28 @@ describe('trading decimal math', () => {
       expect(
         sizeByPercent({ side: 'sell', percent: 0, available: '4', price: null, stepSize: step }),
       ).toBe('')
+    })
+  })
+
+  describe('ticker percent parsing + fee math (wire scale)', () => {
+    it('parses changePercent as a PERCENT value (no ×100 anywhere)', () => {
+      // Live payload: {"changePercent":"0.0214"} means +0.0214%.
+      expect(percentOf('1.5')).toBe(1.5)
+      expect(percentOf('0.0214')).toBeCloseTo(0.0214, 10)
+      expect(percentOf('-0.25')).toBe(-0.25)
+      expect(percentOf('0')).toBe(0)
+    })
+
+    it('parses null/empty changePercent (no trades in the 24h window) to null', () => {
+      expect(percentOf(null)).toBeNull()
+      expect(percentOf('')).toBeNull()
+      expect(percentOf(undefined)).toBeNull()
+    })
+
+    it('converts MyFeesDto basis points for display and estimates', () => {
+      // 10 bps = 0.1% displayed with 3 decimals, 0.001 fraction for estimates.
+      expect((10 / 100).toFixed(3)).toBe('0.100')
+      expect(feeEstimate('100', 10 / 10_000)).toBe('0.1')
     })
   })
 })

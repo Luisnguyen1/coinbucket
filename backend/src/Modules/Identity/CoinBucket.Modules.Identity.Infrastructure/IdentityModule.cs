@@ -24,6 +24,13 @@ using Microsoft.IdentityModel.Tokens;
 
 namespace CoinBucket.Modules.Identity.Infrastructure;
 
+/// <summary>Named authorization policies owned by the Identity module; roles are seeded by <see cref="AdminRoleSeeder"/>.</summary>
+public static class IdentityAuthorizationPolicies
+{
+    /// <summary>Admin user management console: search, freeze/unfreeze, force logout (ADM-002).</summary>
+    public const string UsersAdmin = "users-admin";
+}
+
 public static class IdentityModule
 {
     public static IServiceCollection AddIdentityModule(this IServiceCollection services, IConfiguration configuration)
@@ -139,6 +146,11 @@ public static class IdentityModule
                         .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthDefaults.Scheme)
                         .RequireAuthenticatedUser()
                         .AddRequirements(new ApiKeyReadScopeRequirement())
+            );
+            // Admin user management (ADM-002); the role is seeded by AdminRoleSeeder.
+            options.AddPolicy(
+                IdentityAuthorizationPolicies.UsersAdmin,
+                policy => policy.RequireRole(IdentityAuthorizationPolicies.UsersAdmin)
             );
         });
 

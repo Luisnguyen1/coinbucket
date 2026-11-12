@@ -1,4 +1,5 @@
 using CoinBucket.Modules.Market.Application.Abstractions;
+using CoinBucket.Modules.Market.Domain.Alerts;
 using CoinBucket.Modules.Market.Domain.Coins;
 using CoinBucket.Modules.Market.Domain.Watchlists;
 using Microsoft.EntityFrameworkCore;
@@ -22,6 +23,8 @@ public sealed class MarketDbContext(DbContextOptions<MarketDbContext> options) :
     public DbSet<CoinViewCount> CoinViewCounts => Set<CoinViewCount>();
 
     public DbSet<FxRate> FxRates => Set<FxRate>();
+
+    public DbSet<PriceAlert> PriceAlerts => Set<PriceAlert>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         // Crypto amounts need many decimal places; see docs/adr/0005-money-and-ledger.md.
@@ -93,6 +96,20 @@ public sealed class MarketDbContext(DbContextOptions<MarketDbContext> options) :
             rate.ToTable("fx_rates");
             rate.HasKey(r => r.Currency);
             rate.Property(r => r.Currency).HasMaxLength(3).IsRequired();
+        });
+
+        // User price alerts (GRW-001), swept by the evaluator after each sync batch.
+        modelBuilder.Entity<PriceAlert>(alert =>
+        {
+            alert.ToTable("price_alerts");
+            alert.HasKey(a => a.Id);
+            alert.Property(a => a.Kind).HasConversion<string>().HasMaxLength(16);
+            alert.Property(a => a.Status).HasConversion<string>().HasMaxLength(16);
+            alert.HasOne<Coin>().WithMany().HasForeignKey(a => a.CoinId).OnDelete(DeleteBehavior.Cascade);
+            alert.HasIndex(a => a.UserId);
+            // The evaluator's per-batch scan: active alerts of the coins just synced.
+            alert.HasIndex(a => new { a.Status, a.CoinId });
+            alert.Ignore(a => a.DomainEvents);
         });
     }
 }

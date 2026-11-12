@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
-import type { PlaceOrderRequest, TradingOrder } from './types'
+import type { PlaceOrderRequest, PlaceOrderResponse, TradingOrder } from './types'
 import { tradingApi } from './trading-api'
 import { tradingKeys } from './trading-api'
 
@@ -71,24 +71,41 @@ export function newIdempotencyKey(): string {
   return crypto.randomUUID()
 }
 
-function fromPlaced(
-  request: PlaceOrderRequest,
-  result: { orderId: string; clientOrderId: string; pair: string; status: TradingOrder['status'] },
-): TradingOrder {
+function fromPlaced(request: PlaceOrderRequest, result: PlaceOrderResponse): TradingOrder {
   return {
     orderId: result.orderId,
     clientOrderId: result.clientOrderId,
     pair: result.pair,
     side: request.side,
     type: request.type,
-    timeInForce: request.timeInForce,
+    // The server defaults a market order's tif to gtc (PlaceOrderHandler); mirror it.
+    timeInForce: request.timeInForce ?? 'gtc',
     price: request.price ?? '',
     stopPrice: request.stopPrice,
     quantity: request.quantity,
     filledQuantity: '0',
-    status: result.status,
+    avgFillPrice: null,
+    status: wireStatus(result.status),
+    reason: null,
     createdAt: new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
   }
+}
+
+/** The 202 body's status is a bare string; narrow it to the wire vocabulary. */
+function wireStatus(status: string): TradingOrder['status'] {
+  const known: TradingOrder['status'][] = [
+    'new',
+    'partiallyFilled',
+    'filled',
+    'canceled',
+    'rejected',
+    'expired',
+    'pendingTrigger',
+  ]
+  return known.includes(status as TradingOrder['status'])
+    ? (status as TradingOrder['status'])
+    : 'new'
 }
 
 function appendOptimisticOpenOrder(queryClient: QueryClient, order: TradingOrder) {

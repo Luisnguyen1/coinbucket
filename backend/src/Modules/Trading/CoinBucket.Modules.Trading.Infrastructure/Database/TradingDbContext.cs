@@ -1,5 +1,6 @@
 using CoinBucket.Modules.Trading.Application.Abstractions;
 using CoinBucket.Modules.Trading.Domain.Fees;
+using CoinBucket.Modules.Trading.Domain.Portfolio;
 using CoinBucket.Modules.Trading.Domain.Projections;
 using CoinBucket.Modules.Trading.Domain.TradingPairs;
 using Microsoft.EntityFrameworkCore;
@@ -57,6 +58,8 @@ public sealed class TradingDbContext(DbContextOptions<TradingDbContext> options)
     public DbSet<OrderRecord> Orders => Set<OrderRecord>();
 
     public DbSet<TradeExecutionRecord> TradeExecutions => Set<TradeExecutionRecord>();
+
+    public DbSet<PortfolioSnapshot> PortfolioSnapshots => Set<PortfolioSnapshot>();
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         // ADR-0005: exact decimal storage for every money amount.
@@ -154,6 +157,15 @@ public sealed class TradingDbContext(DbContextOptions<TradingDbContext> options)
             trade.HasIndex(t => new { t.TakerUserId, t.ExecutedAt });
             // Unsettled sweep by the settlement retry worker.
             trade.HasIndex(t => t.SettledAt).HasFilter("settled_at is null");
+        });
+
+        // Hourly portfolio valuations (GRW-003) powering the value chart and the 24h change read.
+        modelBuilder.Entity<PortfolioSnapshot>(snapshot =>
+        {
+            snapshot.ToTable("portfolio_snapshots");
+            snapshot.HasKey(s => s.Id);
+            snapshot.Property(s => s.AssetsJson).HasColumnType("jsonb").IsRequired();
+            snapshot.HasIndex(s => new { s.UserId, s.TakenAt });
         });
     }
 }

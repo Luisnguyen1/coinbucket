@@ -9,7 +9,7 @@ import { cn } from '@/lib/utils'
 import type { DepthLevel } from '../api/trading-api'
 import type { PairTicker, TradingDepth, TradingPair } from '../api/types'
 import { bookRows, spreadOf, type BookRow } from '../lib/book'
-import { decimalsOfIncrement } from '../lib/math'
+import { decimalsOfIncrement, percentOf } from '../lib/math'
 import { useTerminalFormat } from '../lib/format'
 
 const ROW_HEIGHT = 22
@@ -45,6 +45,9 @@ export function OrderBook({
     const bidRows = bookRows(depth?.bids ?? [], level)
     return { asks: askRows, bids: bidRows, spread: spreadOf(depth) }
   }, [depth, level])
+
+  // changePercent is a wire PERCENT value; null until the first trade in the window.
+  const change = ticker ? percentOf(ticker.changePercent) : null
 
   return (
     <section className="flex min-h-0 flex-col" aria-label={t('trading.book.title')}>
@@ -102,7 +105,11 @@ export function OrderBook({
               <span
                 className={cn(
                   'text-sm leading-5 font-semibold tabular-nums',
-                  ticker.changePct > 0 ? 'text-up' : ticker.changePct < 0 ? 'text-down' : null,
+                  change !== null && change > 0
+                    ? 'text-up'
+                    : change !== null && change < 0
+                      ? 'text-down'
+                      : null,
                 )}
               >
                 {fmt.amount(ticker.lastPrice, priceDecimals)}

@@ -11,6 +11,7 @@ import type {
   DepthUpdated,
   MyTradeExecuted,
   OrderUpdated,
+  PairTicker,
   PublicTrade,
   TickerUpdated,
   TradesUpdated,
@@ -88,7 +89,12 @@ export function useTradingHub(pair: string, depthLevel: DepthLevel): TradingHubR
 
     connection.on('DepthUpdated', (update: DepthUpdated) => {
       if (update.pair !== pairRef.current) return
-      store.pushDepth({ lastSequence: update.lastSequence, bids: update.bids, asks: update.asks })
+      store.pushDepth({
+        pair: update.pair,
+        lastSequence: update.lastSequence,
+        bids: update.bids,
+        asks: update.asks,
+      })
       if (store.pendingDepthHasGap()) scheduleResync()
     })
     connection.on('TradesUpdated', (update: TradesUpdated) => {
@@ -96,10 +102,12 @@ export function useTradingHub(pair: string, depthLevel: DepthLevel): TradingHubR
       store.pushTrade(update.trade)
     })
     connection.on('TickerUpdated', (update: TickerUpdated) => {
-      queryClient.setQueryData(tradingKeys.ticker(update.pair), update.stats)
-      queryClient.setQueryData<Record<string, TickerUpdated['stats']>>(
-        tradingKeys.tickers(),
-        (current) => (current ? { ...current, [update.pair]: update.stats } : current),
+      // The push stats lack the `pair` field the REST TickerDto carries; rebuild
+      // the full DTO so hub patches and REST seeds share one cache shape.
+      const ticker: PairTicker = { pair: update.pair, ...update.stats }
+      queryClient.setQueryData(tradingKeys.ticker(update.pair), ticker)
+      queryClient.setQueryData<Record<string, PairTicker>>(tradingKeys.tickers(), (current) =>
+        current ? { ...current, [update.pair]: ticker } : current,
       )
     })
     connection.on('OrderUpdated', (_update: OrderUpdated) => {

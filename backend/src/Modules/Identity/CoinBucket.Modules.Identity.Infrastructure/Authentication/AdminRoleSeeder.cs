@@ -25,6 +25,8 @@ internal sealed partial class AdminRoleSeeder(
         "audit-compliance",
         "ledger-admin",
         "trading-admin",
+        "users-admin",
+        "wallet-admin",
     ];
 
     public async Task StartAsync(CancellationToken cancellationToken)

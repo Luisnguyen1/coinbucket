@@ -15,7 +15,12 @@ import { useThemeStore, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 import type { PublicTrade, TradingCandle, TradingInterval, TradingPair } from '../api/types'
-import { TRADING_INTERVALS, mergeTradeIntoCandles, toChartCandles } from '../lib/candles'
+import {
+  TRADING_INTERVALS,
+  candleSeconds,
+  mergeTradeIntoCandles,
+  toChartCandles,
+} from '../lib/candles'
 import { decimalsOfIncrement } from '../lib/math'
 import { useTerminalFormat } from '../lib/format'
 
@@ -108,12 +113,13 @@ export function TradingChart({
       setLegend({
         time: Number(param.time),
         candle: {
-          time: Number(param.time),
+          // Chart times are unix seconds; CandleDto.openTime is unix ms.
+          openTime: Number(param.time) * 1000,
           open: String(point.open),
           high: String(point.high),
           low: String(point.low),
           close: String(point.close),
-          volume: volumePoint ? String(volumePoint.value) : '0',
+          volumeBase: volumePoint ? String(volumePoint.value) : '0',
         },
       })
     })
@@ -153,8 +159,8 @@ export function TradingChart({
     candleSeriesRef.current?.setData(toChartCandles(candles))
     volumeSeriesRef.current?.setData(
       candles.map((c) => ({
-        time: c.time as UTCTimestamp,
-        value: Number(c.volume),
+        time: candleSeconds(c) as UTCTimestamp,
+        value: Number(c.volumeBase),
         color: Number(c.close) >= Number(c.open) ? UP_VOLUME : DOWN_VOLUME,
       })),
     )
@@ -169,15 +175,15 @@ export function TradingChart({
     candlesRef.current = merged
     const last = merged[merged.length - 1]!
     candleSeriesRef.current?.update({
-      time: last.time as UTCTimestamp,
+      time: candleSeconds(last) as UTCTimestamp,
       open: Number(last.open),
       high: Number(last.high),
       low: Number(last.low),
       close: Number(last.close),
     })
     volumeSeriesRef.current?.update({
-      time: last.time as UTCTimestamp,
-      value: Number(last.volume),
+      time: candleSeconds(last) as UTCTimestamp,
+      value: Number(last.volumeBase),
       color: Number(last.close) >= Number(last.open) ? UP_VOLUME : DOWN_VOLUME,
     })
   }, [lastTrade, interval])
@@ -237,7 +243,7 @@ export function TradingChart({
         ))}
         <span className="tabular-nums">
           {t('trading.chart.volume')}{' '}
-          <span className="text-foreground">{shown ? fmt.compact(shown.volume) : '—'}</span>
+          <span className="text-foreground">{shown ? fmt.compact(shown.volumeBase) : '—'}</span>
         </span>
       </div>
 

@@ -69,27 +69,61 @@ doesn't need it. Orchestrator spawns sub-agents in waves and integrates/commits 
   (wallet UI, alerts, portfolio, convert), D4 polish pass (impeccable audit + browser visual QA of
   all pages, landing page taste pass, SEO LST-008, i18n completeness audit).
 
-## Current state
+## Current state — NIGHT FINAL
 
-- [x] WAVE 1 / WAVE 2 / WAVE 3 STAGE A COMMITTED.
-- [x] WAVE 3 STAGE B BACKEND LANDED (C3: zero contract deviations; 82+11 tests; settlement legs +
-  fee tiers seeded; demo bot VERIFIED LIVE on :5080 — real book/ticker/trades; trading-admin role
-  seeded by orchestrator; full build green). Full-suite run in flight during agent launches.
-- [ ] WAVE 4 RUNNING (4 agents): FE-recon (b85f795a: terminal types → real schema; changePercent is
-  PERCENT not fraction; PublicTrade.timestamp ISO; PagedResult shape check), BE-Wallet (06cf2151:
-  simulated custody: networks, deposit addresses + simulated deposits incl. self-serve simulate
-  endpoint, withdrawals + dual approval + broadcast, hourly reconciliation, wallet-admin role),
-  BE-Growth (425418f3: price alerts in Market, portfolio snapshots in Trading, convert quote/execute),
-  BE-PublicApi (55dad30d: /api/v1 Binance-convention endpoints, weights, Redis rate limits, listenKey
-  lifecycle, docs/public-api.md; raw WS deferred+documented). Wallet+PublicApi names pre-added to
-  ModuleBoundaryTests.
-- [ ] After Wave 4: FE wallet/alerts/portfolio/convert pages (D4), admin users search (ADM-002 backend
-  missed — check), stage commits, then FINAL: visual QA via browser, i18n audit, SEO/landing (LST-008),
-  backlog/docs status update, final report.
-- NOTE: local API running on :5080 (simulated, demo bot trading) for schema regen + live checks; kill
-  before heavy builds (file locks) and restart after.
+All waves committed through P3b. Wave 4 final state:
+- Growth BACKEND complete+tested (price alerts in Market, portfolio snapshots in Trading, convert
+  quote/execute) — landed before the agent hit its usage limit.
+- Wallet module complete (simulated custody loop) + wired + wallet-admin seeded.
+- PublicApi module complete + wired; unknown-symbol 400s; rate-limit test isolation via hot-adjust.
+- ADM-002 complete (admin users, freeze/unfreeze/force-logout + FE).
+- **Engine WAL hardening (integrator, found via suite halts: 23505 duplicate pk)**: CommandLogStore
+  now retries all non-cancellation failures w/ exponential backoff AND treats duplicate-key on retry
+  as "commit landed but ack lost" (verifies max sequence ≥ batch). Integration suite 162/162 after fix.
+- FE: growth UI (alerts/portfolio/convert pages) REMOVED (agent died mid-flight; typing drift) —
+  backend APIs remain; wallet UI COMPLETE (deposit/withdraw/history/status chips + tests) after i18n
+  keys + typing fixes + EVM 0X regex fix. FE 113/113, 0 TS errors, build green.
+- KNOWN REMAINING (documented, not done): growth FE pages rebuild, raw WS /ws/v1/stream (documented
+  roadmap), passkeys SEC-007, PublicApi→Trading.Application refactor to Contracts facade (arch debt),
+  PublicApi missing from ModuleNames (deliberate until refactor), SEO/landing pass, browser visual QA.
 
 ## Wave log
+
+### Wave 4 reports (cont.)
+
+**ADM-002 — DONE (88/88 unit, 11/11 integration, FE 6 new tests; users-admin role; freeze/unfreeze/
+force-logout with IAuditLog + Security notifications; Identity.Application → Notifications.Contracts
+ref (legal); FE users page wired; hand-added schema entries — REGEN schema at integration; 6 prettier
+warnings in features/trading/** to clean)**
+
+**PublicApi — DONE + WIRED by orchestrator (52 unit; 18/18 integration after fix: unknown-symbol
+errors switched from Error.NotFound to Validation → 400 w/ same codes Trading.PairNotFound /
+PublicApi.UnknownSymbol; one earlier failure was demo-bot timing flake). /api/v1 live. Weighted Redis
+rate limits + X-MBX-USED-WEIGHT-1M; listenKey lifecycle; docs/public-api.md (raw WS deferred,
+documented). ORCHESTRATOR TODO: PublicApi references Trading.Application (handler reuse) — refactor
+to ITradingOrdersApi in Trading.Contracts AFTER growth agent lands (it edits Trading), then add
+"PublicApi" to ModuleBoundaryTests ModuleNames.**
+
+**Wallet — DONE + WIRED by orchestrator (33/33 unit, 11/11 integration; migration InitialWallet;
+wallet-admin role seeded; simulated custody full loop: networks/addresses/deposits w/ confirmations
++ self-serve simulate, withdrawals dual-approval + broadcast + settle, hourly reconciliation; ADR-
+0007 appended). PINNED FE CONTRACT in report above (FE agent coding against it).**
+
+**Growth (alerts/portfolio/convert) — still running (agent 425418f3). Wave4-FE (agent ff79d850:
+wallet/portfolio/convert/alerts pages) — running against pins.**
+
+### Wave 4 reports
+
+**FE-recon — DONE (trading 43/43, full FE suite 99/99, build OK)**
+- 9 real deltas fixed + live-verified: changePercent PERCENT scale (was fraction ×100 bug), timestamps
+  ISO strings, candle openTime MS + volumeBase, PagedResult {items,totalCount}, enum camelCase
+  ("stopLimit"/"partiallyFilled"/"cancelNewest", tif "postOnly"), fees in BPS, MyAssets flat fields,
+  market orders must null tif/price/stopPrice (Trading.MarketOrderFields), UPPERCASE symbols (route
+  param was lowercased), hub user events FLAT (no {order}/{trade} wrapper), TickerUpdated.stats no pair.
+- api/types.ts now Schemas[...] aliases; http.ts deleted (typed client used). Remaining repo tsc
+  failures at report time were ADM-002 agent's in-flight admin/users files (expected).
+
+**Wallet / Growth / PublicApi / ADM-002 — still running.**
 
 ### Wave 3 Stage B reports
 
