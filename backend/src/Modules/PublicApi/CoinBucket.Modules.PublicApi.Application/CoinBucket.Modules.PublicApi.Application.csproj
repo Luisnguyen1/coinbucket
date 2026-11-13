@@ -2,15 +2,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
   </ItemGroup>
-  <!--
-    Cross-module reuse (API-001): the v1 endpoints delegate order placement/cancellation and order/trade
-    queries to the Trading module's own use cases (PlaceOrderCommand/CancelOrderCommand/Get*Query), so the
-    public API exercises exactly the same path as the web API. Coordinator-approved exception to the
-    Contracts-only rule, documented in docs/public-api.md and the wave report.
-  -->
-  <ItemGroup>
-    <ProjectReference Include="..\..\Trading\CoinBucket.Modules.Trading.Application\CoinBucket.Modules.Trading.Application.csproj" />
-  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CoinBucket.Modules.PublicApi.UnitTests" />
   </ItemGroup>

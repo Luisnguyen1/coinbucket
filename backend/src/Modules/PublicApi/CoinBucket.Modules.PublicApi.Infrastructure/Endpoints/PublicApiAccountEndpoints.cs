@@ -1,15 +1,10 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
-using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Ledger.Contracts;
 using CoinBucket.Modules.PublicApi.Application;
-using CoinBucket.Modules.Trading.Application;
-using CoinBucket.Modules.Trading.Application.Abstractions;
-using CoinBucket.Modules.Trading.Application.MarketData;
-using CoinBucket.Modules.Trading.Application.Orders;
-using CoinBucket.Modules.Trading.Application.Trades;
+using CoinBucket.Modules.Trading.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -53,14 +48,9 @@ internal sealed class V1TickerPriceEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
                 "api/v1/ticker/price",
-                async (
-                    string? symbols,
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> pairs,
-                    IExchangeMarketData market,
-                    CancellationToken ct
-                ) =>
+                async (string? symbols, ITradingMarketDataApi market, CancellationToken ct) =>
                 {
-                    var pairList = await pairs.Handle(new GetPublicPairsQuery(), ct);
+                    var pairList = await market.GetPairsAsync(ct);
                     if (!pairList.IsSuccess)
                     {
                         return V1Requests.ToProblem(pairList.Error);
@@ -105,7 +95,7 @@ internal sealed class V1TickerPriceEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
-    private static string PriceOf(string symbol, IExchangeMarketData market)
+    private static string PriceOf(string symbol, ITradingMarketDataApi market)
     {
         var stats = market.GetTicker(symbol);
         return stats is null ? "0" : AmountText.Format(stats.LastPrice ?? stats.BestAsk ?? stats.BestBid ?? 0m);
@@ -118,14 +108,9 @@ internal sealed class V1OpenOrdersEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
                 "api/v1/openOrders",
-                async (
-                    string? symbol,
-                    IUserContext user,
-                    IQueryHandler<GetOpenOrdersQuery, IReadOnlyList<OrderDto>> handler,
-                    CancellationToken ct
-                ) =>
+                async (string? symbol, IUserContext user, ITradingOrdersApi trading, CancellationToken ct) =>
                 {
-                    var result = await handler.Handle(new GetOpenOrdersQuery(user.UserId, symbol), ct);
+                    var result = await trading.GetOpenOrdersAsync(user.UserId, symbol, ct);
                     return result.Match(orders =>
                         Results.Ok((IReadOnlyList<OrderV1Dto>)[.. orders.Select(o => o.ToV1())])
                     );
@@ -155,14 +140,11 @@ internal sealed class V1HistoryOrdersEndpoint : IEndpoint
                     int? page,
                     IUserContext user,
                     HttpContext http,
-                    IQueryHandler<GetOrderHistoryQuery, PagedResult<OrderDto>> handler,
+                    ITradingOrdersApi trading,
                     CancellationToken ct
                 ) =>
                 {
-                    var result = await handler.Handle(
-                        new GetOrderHistoryQuery(user.UserId, symbol, page ?? 1, PageSize),
-                        ct
-                    );
+                    var result = await trading.GetOrderHistoryAsync(user.UserId, symbol, page ?? 1, PageSize, ct);
                     return result.Match(paged =>
                     {
                         http.Response.Headers["X-CBK-Total-Count"] = paged.TotalCount.ToString(
@@ -197,14 +179,11 @@ internal sealed class V1MyTradesEndpoint : IEndpoint
                     int? page,
                     IUserContext user,
                     HttpContext http,
-                    IQueryHandler<GetMyTradesQuery, PagedResult<MyTradeDto>> handler,
+                    ITradingOrdersApi trading,
                     CancellationToken ct
                 ) =>
                 {
-                    var result = await handler.Handle(
-                        new GetMyTradesQuery(user.UserId, symbol, page ?? 1, PageSize),
-                        ct
-                    );
+                    var result = await trading.GetMyTradesAsync(user.UserId, symbol, page ?? 1, PageSize, ct);
                     return result.Match(paged =>
                     {
                         http.Response.Headers["X-CBK-Total-Count"] = paged.TotalCount.ToString(

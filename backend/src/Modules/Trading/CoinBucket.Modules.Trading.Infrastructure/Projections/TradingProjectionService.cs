@@ -17,6 +17,7 @@ using OrderRejectReason = CoinBucket.Modules.Trading.Domain.Orders.OrderRejectRe
 using OrderSide = CoinBucket.Modules.Trading.Domain.Orders.OrderSide;
 using OrderStatus = CoinBucket.Modules.Trading.Domain.Orders.OrderStatus;
 using OrderType = CoinBucket.Modules.Trading.Domain.Orders.OrderType;
+using PublicTrade = CoinBucket.Modules.Trading.Application.Abstractions.PublicTrade;
 using SelfTradePreventionMode = CoinBucket.Modules.Trading.Domain.Orders.SelfTradePreventionMode;
 using TimeInForce = CoinBucket.Modules.Trading.Domain.Orders.TimeInForce;
 

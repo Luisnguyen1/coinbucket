@@ -69,25 +69,59 @@ doesn't need it. Orchestrator spawns sub-agents in waves and integrates/commits 
   (wallet UI, alerts, portfolio, convert), D4 polish pass (impeccable audit + browser visual QA of
   all pages, landing page taste pass, SEO LST-008, i18n completeness audit).
 
-## Current state — NIGHT FINAL
+## Current state — FINAL WAVE (post-quota-reset)
 
-All waves committed through P3b. Wave 4 final state:
-- Growth BACKEND complete+tested (price alerts in Market, portfolio snapshots in Trading, convert
-  quote/execute) — landed before the agent hit its usage limit.
-- Wallet module complete (simulated custody loop) + wired + wallet-admin seeded.
-- PublicApi module complete + wired; unknown-symbol 400s; rate-limit test isolation via hot-adjust.
-- ADM-002 complete (admin users, freeze/unfreeze/force-logout + FE).
-- **Engine WAL hardening (integrator, found via suite halts: 23505 duplicate pk)**: CommandLogStore
-  now retries all non-cancellation failures w/ exponential backoff AND treats duplicate-key on retry
-  as "commit landed but ack lost" (verifies max sequence ≥ batch). Integration suite 162/162 after fix.
-- FE: growth UI (alerts/portfolio/convert pages) REMOVED (agent died mid-flight; typing drift) —
-  backend APIs remain; wallet UI COMPLETE (deposit/withdraw/history/status chips + tests) after i18n
-  keys + typing fixes + EVM 0X regex fix. FE 113/113, 0 TS errors, build green.
-- KNOWN REMAINING (documented, not done): growth FE pages rebuild, raw WS /ws/v1/stream (documented
-  roadmap), passkeys SEC-007, PublicApi→Trading.Application refactor to Contracts facade (arch debt),
-  PublicApi missing from ModuleNames (deliberate until refactor), SEO/landing pass, browser visual QA.
+Waves 1-4 all COMMITTED (723/723 backend, FE green). Final parallel wave RUNNING (4 agents):
+- **E1 FE-features** (fe4ae771): /portfolio, /convert, alerts UI (coin page + /account/alerts), header
+  Portfolio/Convert nav + Cmd+K omnibox (LST-005), guest watchlist merge (WCH-002), coin-page SEO head
+  via seoMeta. Owns features/growth/**, those routes, header, coins.$slug.
+- **E2 Passkeys** (90025ea4): SEC-007 WebAuthn in Identity — register/verify, second-factor AND
+  passwordless flows, clone detection. Owns Modules/Identity.
+- **E3 Arch refactor** (a796d48b): ITradingOrdersApi/ITradingMarketDataApi facades in Trading.Contracts;
+  PublicApi → Contracts-only; add PublicApi to ModuleNames; PublicApi+Trading integration green.
+- **E4 SEO/landing** (ec248429): src/lib/seo.ts (seoMeta signature pinned for E1), index.html meta,
+  per-route head (owns __root/login/register/watchlist/assets heads), sitemap/robots static, compact
+  hero band on /, docs/seo.md. OG image: SVG + documented PNG gap.
+- Local API on :5080 (simulated, demo bot) running for agents' live verification.
+- After all land: integrate (schema regen, full backend+FE verify, csharpier, commit), then MAIN-AGENT
+  browser visual QA pass (browser-use skill), then final report.
 
 ## Wave log
+
+### Final wave reports
+
+**E1 FE-features — DONE (137/137 tests, lint 0 err, typecheck+build green). /portfolio (area chart,
+7/30/90d), /convert (debounced quote, 15s expiry ring, per-gesture idempotency, error map), alerts
+(bell dialog on coin page + /account/alerts + nav restore), header More menu + mobile, Cmd/Ctrl+K
+omnibox (cmdk, recents cb:recent-searches), guest watchlist (cb:guest-watchlist snapshots, dedupe
+merge on login incl. login-2fa, keep-on-failure), coin-page SEO head. Pinned types verified vs
+backend source: alerts numbers/lowercase/409 Market.AlertLimitReached; portfolio/convert strings.
+Also fixed pre-existing withdraw-form lint + orders-strip TS2589 (grown i18n dictionary).
+INTEGRATION: verify live login (E1 saw 500 mid-run during E2's in-flight Identity edits — E2's final
+59/59 suggests transient).**
+
+**E3 Arch refactor — still running.**
+
+**E2 Passkeys — DONE (SEC-007 closed; 59/59 Identity integration incl. 11 new; migration
+20261112164133_AddPasskeyCredentials). Endpoints /api/auth/passkeys/{register/options,register/verify,
+login/options,login/verify,passwordless/options,passwordless/verify} + GET/DELETE; exact FE contract
+in report above (base64url ceremony; usernameless via empty allowCredentials; opaque GUID handle).
+Clone detection → revoke + audit + Security notification. amr: pwd+webauthn / webauthn. Challenges in
+Redis (Lua single-use, purpose-bound, 3min). Transitive CVE: System.Formats.Cbor pinned 10.0.15 via
+CentralPackageTransitivePinningEnabled in Directory.Packages.props. DEFERRED: FE wiring + 2FA-status
+passkey flag. NOTE: killed stale local API exe lock (PID 32396) at integration time.**
+
+**E1 FE-features / E3 Arch refactor — still running.**
+
+**E4 SEO/landing — DONE (scoped eslint clean; tests 120/120; build green; dist carries
+robots/sitemap/og/favicon + VI static meta). seoMeta({title,description,image?,noIndex?}) → router
+head fn {meta} (verified vs router .d.ts); coinSeoMeta(coin) CMC-style VI sentence; __root defaults
+w/ <HeadContent/>; noindex on private routes; lang=vi synced by i18n. Sitemap=static "/" only + TODO
+(server-side coin URLs); og-default.svg shipped — PNG export = documented top TODO. Hero band live-
+stats row on / with reserved omnibox slot. tsc/8-lint errors at report time were E1's in-flight
+files.**
+
+**E1 FE-features / E2 Passkeys / E3 Arch refactor — still running.**
 
 ### Wave 4 reports (cont.)
 

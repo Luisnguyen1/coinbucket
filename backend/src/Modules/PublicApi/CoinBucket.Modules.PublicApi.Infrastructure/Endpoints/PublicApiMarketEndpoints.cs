@@ -1,10 +1,7 @@
-using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.PublicApi.Application;
-using CoinBucket.Modules.Trading.Application;
-using CoinBucket.Modules.Trading.Application.Abstractions;
-using CoinBucket.Modules.Trading.Application.MarketData;
+using CoinBucket.Modules.Trading.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -20,12 +17,9 @@ internal sealed class V1ExchangeInfoEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
                 "api/v1/exchangeInfo",
-                async (
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> handler,
-                    CancellationToken ct
-                ) =>
+                async (ITradingMarketDataApi market, CancellationToken ct) =>
                 {
-                    var result = await handler.Handle(new GetPublicPairsQuery(), ct);
+                    var result = await market.GetPairsAsync(ct);
                     return result.Match(pairs =>
                         Results.Ok(
                             new ExchangeInfoDto([
@@ -56,13 +50,7 @@ internal sealed class V1DepthEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
                 "api/v1/depth",
-                async (
-                    string? symbol,
-                    int? limit,
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> pairs,
-                    IExchangeMarketData market,
-                    CancellationToken ct
-                ) =>
+                async (string? symbol, int? limit, ITradingMarketDataApi market, CancellationToken ct) =>
                 {
                     var levels = limit ?? 100;
                     if (!V1Requests.DepthLimits.Contains(levels))
@@ -70,19 +58,15 @@ internal sealed class V1DepthEndpoint : IEndpoint
                         return V1Requests.ToProblem(PublicApiErrors.InvalidDepthLimit(levels));
                     }
 
-                    var normalized = await V1Requests.NormalizeSymbolAsync(symbol, pairs, ct);
+                    var normalized = await V1Requests.NormalizeSymbolAsync(symbol, market, ct);
                     if (!normalized.IsSuccess)
                     {
                         return V1Requests.ToProblem(normalized.Error);
                     }
 
-                    var (bids, asks) = market.GetDepth(normalized.Value, levels);
+                    var book = market.GetDepth(normalized.Value, levels);
                     return Results.Ok(
-                        new DepthV1Dto(
-                            market.GetLastSequence(normalized.Value),
-                            [.. bids.Select(Level)],
-                            [.. asks.Select(Level)]
-                        )
+                        new DepthV1Dto(book.LastSequence, [.. book.Bids.Select(Level)], [.. book.Asks.Select(Level)])
                     );
                 }
             )
@@ -104,13 +88,7 @@ internal sealed class V1TradesEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
                 "api/v1/trades",
-                async (
-                    string? symbol,
-                    int? limit,
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> pairs,
-                    IExchangeMarketData market,
-                    CancellationToken ct
-                ) =>
+                async (string? symbol, int? limit, ITradingMarketDataApi market, CancellationToken ct) =>
                 {
                     var take = limit ?? DefaultLimit;
                     if (take is < 1 or > MaxLimit)
@@ -120,7 +98,7 @@ internal sealed class V1TradesEndpoint : IEndpoint
                         );
                     }
 
-                    var normalized = await V1Requests.NormalizeSymbolAsync(symbol, pairs, ct);
+                    var normalized = await V1Requests.NormalizeSymbolAsync(symbol, market, ct);
                     if (!normalized.IsSuccess)
                     {
                         return V1Requests.ToProblem(normalized.Error);
@@ -158,14 +136,9 @@ internal sealed class V1Ticker24hEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
                 "api/v1/ticker/24hr",
-                async (
-                    string? symbol,
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> pairs,
-                    IExchangeMarketData market,
-                    CancellationToken ct
-                ) =>
+                async (string? symbol, ITradingMarketDataApi market, CancellationToken ct) =>
                 {
-                    var pairList = await pairs.Handle(new GetPublicPairsQuery(), ct);
+                    var pairList = await market.GetPairsAsync(ct);
                     if (!pairList.IsSuccess)
                     {
                         return V1Requests.ToProblem(pairList.Error);
@@ -194,7 +167,7 @@ internal sealed class V1Ticker24hEndpoint : IEndpoint
             .Produces<IReadOnlyList<Ticker24hV1Dto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
-    private static Ticker24hV1Dto Build(PublicPairDto pair, IExchangeMarketData market)
+    private static Ticker24hV1Dto Build(PublicPairDto pair, ITradingMarketDataApi market)
     {
         var stats = market.GetTicker(pair.Symbol);
         return new Ticker24hV1Dto(
@@ -229,8 +202,7 @@ internal sealed class V1KlinesEndpoint : IEndpoint
                     string? symbol,
                     string? interval,
                     int? limit,
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> pairs,
-                    IQueryHandler<GetCandlesQuery, IReadOnlyList<CandleDto>> candles,
+                    ITradingMarketDataApi market,
                     CancellationToken ct
                 ) =>
                 {
@@ -240,13 +212,13 @@ internal sealed class V1KlinesEndpoint : IEndpoint
                     }
 
                     var take = limit is null ? DefaultLimit : Math.Clamp(limit.Value, 1, MaxLimit);
-                    var normalized = await V1Requests.NormalizeSymbolAsync(symbol, pairs, ct);
+                    var normalized = await V1Requests.NormalizeSymbolAsync(symbol, market, ct);
                     if (!normalized.IsSuccess)
                     {
                         return V1Requests.ToProblem(normalized.Error);
                     }
 
-                    var result = await candles.Handle(new GetCandlesQuery(normalized.Value, interval!, take), ct);
+                    var result = await market.GetCandlesAsync(normalized.Value, interval!, take, ct);
                     return result.Match(rows =>
                         Results.Ok(
                             (IReadOnlyList<object[]>)

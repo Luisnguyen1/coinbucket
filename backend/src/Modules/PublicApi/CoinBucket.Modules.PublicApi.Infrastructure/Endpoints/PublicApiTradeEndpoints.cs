@@ -1,12 +1,10 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
-using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Identity.Contracts;
-using CoinBucket.Modules.Trading.Application;
-using CoinBucket.Modules.Trading.Application.Orders;
-using CoinBucket.Modules.Trading.Domain;
+using CoinBucket.Modules.PublicApi.Application;
+using CoinBucket.Modules.Trading.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -34,10 +32,11 @@ internal static class V1Problem
 
 /// <summary>
 /// POST /api/v1/order (api_trade, weight 1) — Binance-style placement body, delegated 1:1 to the Trading
-/// module's placement use case (filters → ledger lock → durable engine submit), so the public API and the
-/// web API share one path and one set of error codes. Accepts type LIMIT|MARKET|STOP_LIMIT, side BUY|SELL,
-/// timeInForce GTC|IOC|FOK (limits default to GTC; market orders take neither price nor timeInForce).
-/// 202 body: {symbol, orderId, clientOrderId, status: "NEW"|"REJECTED", reason?}.
+/// module's placement use case via its Contracts facade (filters → ledger lock → durable engine submit), so
+/// the public API and the web API share one path and one set of error codes. Accepts type
+/// LIMIT|MARKET|STOP_LIMIT, side BUY|SELL, timeInForce GTC|IOC|FOK (limits default to GTC; market orders
+/// take neither price nor timeInForce). 202 body: {symbol, orderId, clientOrderId, status: "NEW"|"REJECTED",
+/// reason?}.
 /// </summary>
 internal sealed class V1PlaceOrderEndpoint : IEndpoint
 {
@@ -55,12 +54,7 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost(
                 "api/v1/order",
-                async (
-                    PlaceOrderRequest request,
-                    IUserContext user,
-                    ICommandHandler<PlaceOrderCommand, PlacedOrderDto> handler,
-                    CancellationToken ct
-                ) =>
+                async (PlaceOrderRequest request, IUserContext user, ITradingOrdersApi trading, CancellationToken ct) =>
                 {
                     var command = Map(user.UserId, request);
                     if (command is null)
@@ -78,7 +72,7 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
                         );
                     }
 
-                    var result = await handler.Handle(command, ct);
+                    var result = await trading.PlaceOrderAsync(command, ct);
                     return result.IsSuccess
                         ? Results.Accepted(
                             (string?)null,
@@ -105,7 +99,7 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
     /// <summary>Translates the Binance-convention names onto Trading's wire names (buy/limit/gtc/stopLimit).
     /// Returns null when a v1-only field is invalid (side/type/timeInForce spelling) so the endpoint
     /// answers 400 instead of silently dropping the value.</summary>
-    internal static PlaceOrderCommand? Map(Guid userId, PlaceOrderRequest request)
+    internal static PlaceOrderRequestDto? Map(Guid userId, PlaceOrderRequest request)
     {
         var side = request.Side?.Trim().ToUpperInvariant() switch
         {
@@ -151,7 +145,7 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
             timeInForce = "gtc";
         }
 
-        return new PlaceOrderCommand(
+        return new PlaceOrderRequestDto(
             userId,
             request.Symbol,
             side,
@@ -180,7 +174,7 @@ internal sealed class V1CancelOrderEndpoint : IEndpoint
                     Guid? orderId,
                     string? symbol,
                     IUserContext user,
-                    ICommandHandler<CancelOrderCommand, OrderActionDto> handler,
+                    ITradingOrdersApi trading,
                     CancellationToken ct
                 ) =>
                 {
@@ -193,7 +187,7 @@ internal sealed class V1CancelOrderEndpoint : IEndpoint
                         );
                     }
 
-                    var result = await handler.Handle(new CancelOrderCommand(user.UserId, orderId.Value), ct);
+                    var result = await trading.CancelOrderAsync(user.UserId, orderId.Value, ct);
                     return result.Match(action =>
                         Results.Accepted(
                             (string?)null,
@@ -226,14 +220,9 @@ internal sealed class V1CancelAllOrdersEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapDelete(
                 "api/v1/openOrders",
-                async (
-                    string? symbol,
-                    IUserContext user,
-                    ICommandHandler<CancelAllOrdersCommand, CancelAllResultDto> handler,
-                    CancellationToken ct
-                ) =>
+                async (string? symbol, IUserContext user, ITradingOrdersApi trading, CancellationToken ct) =>
                 {
-                    var result = await handler.Handle(new CancelAllOrdersCommand(user.UserId, symbol, null), ct);
+                    var result = await trading.CancelAllOrdersAsync(user.UserId, symbol, null, ct);
                     return result.Match(dto => Results.Accepted((string?)null, dto));
                 }
             )

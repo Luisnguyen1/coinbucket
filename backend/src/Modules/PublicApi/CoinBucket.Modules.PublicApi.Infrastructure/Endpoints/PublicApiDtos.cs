@@ -1,6 +1,5 @@
-using CoinBucket.Modules.Trading.Application;
-using CoinBucket.Modules.Trading.Application.Orders;
-using CoinBucket.Modules.Trading.Application.Trades;
+using CoinBucket.Modules.PublicApi.Application;
+using CoinBucket.Modules.Trading.Contracts;
 
 namespace CoinBucket.Modules.PublicApi.Infrastructure.Endpoints;
 

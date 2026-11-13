@@ -1,8 +1,7 @@
-using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.PublicApi.Application;
-using CoinBucket.Modules.Trading.Application.MarketData;
+using CoinBucket.Modules.Trading.Contracts;
 using Microsoft.AspNetCore.Http;
 
 namespace CoinBucket.Modules.PublicApi.Infrastructure.Endpoints;
@@ -31,7 +30,7 @@ internal static class V1Requests
     /// </summary>
     public static async Task<Result<string>> NormalizeSymbolAsync(
         string? symbol,
-        IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> pairs,
+        ITradingMarketDataApi market,
         CancellationToken cancellationToken
     )
     {
@@ -41,7 +40,7 @@ internal static class V1Requests
         }
 
         var normalized = symbol.Trim().ToUpperInvariant();
-        var list = await pairs.Handle(new GetPublicPairsQuery(), cancellationToken);
+        var list = await market.GetPairsAsync(cancellationToken);
         return list.IsSuccess && list.Value.Any(p => p.Symbol == normalized)
             ? Result.Success(normalized)
             : PublicApiErrors.InvalidSymbol(normalized);

@@ -117,6 +117,9 @@ public static class TradingModule
             .AddPolicy(TradingAuthorizationPolicies.Admin, policy => policy.RequireRole("trading-admin"));
 
         services.AddTradingApplication();
+        // Cross-module surface (API-001): scoped facades delegating to the same handlers the web API uses.
+        services.AddScoped<ITradingOrdersApi, Application.Facades.TradingOrdersApi>();
+        services.AddScoped<ITradingMarketDataApi, Application.Facades.TradingMarketDataApi>();
         services.AddScoped<Application.Fees.FeeResolver>();
         services.AddEndpoints(typeof(TradingModule).Assembly);
 

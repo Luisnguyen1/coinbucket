@@ -5,6 +5,8 @@ namespace CoinBucket.ArchitectureTests;
 
 /// <summary>
 /// Enforces the modular-monolith rules from docs/architecture.md. When you add a module, add it to <see cref="ModuleNames"/>.
+/// Modules without a given layer (e.g. the stateless PublicApi module, which has no Domain/Contracts projects)
+/// skip the per-layer checks for that layer.
 /// </summary>
 public class ModuleBoundaryTests
 {
@@ -20,6 +22,7 @@ public class ModuleBoundaryTests
         "Trading",
         "Ledger",
         "Wallet",
+        "PublicApi",
     ];
 
     public static readonly TheoryData<string> Modules = new(ModuleNames);
@@ -48,8 +51,14 @@ public class ModuleBoundaryTests
     [MemberData(nameof(Modules))]
     public void Domain_should_not_depend_on_application_or_infrastructure(string module)
     {
+        var domain = LoadIfExists($"{Root}.{module}.Domain");
+        if (domain is null)
+        {
+            return; // module has no domain layer
+        }
+
         var result = Types
-            .InAssembly(Load($"{Root}.{module}.Domain"))
+            .InAssembly(domain)
             .ShouldNot()
             .HaveDependencyOnAny($"{Root}.{module}.Application", $"{Root}.{module}.Infrastructure")
             .GetResult();
@@ -61,8 +70,14 @@ public class ModuleBoundaryTests
     [MemberData(nameof(Modules))]
     public void Application_should_not_depend_on_infrastructure(string module)
     {
+        var application = LoadIfExists($"{Root}.{module}.Application");
+        if (application is null)
+        {
+            return; // module has no application layer
+        }
+
         var result = Types
-            .InAssembly(Load($"{Root}.{module}.Application"))
+            .InAssembly(application)
             .ShouldNot()
             .HaveDependencyOnAny($"{Root}.{module}.Infrastructure", "Microsoft.AspNetCore.Http", "Npgsql")
             .GetResult();
@@ -74,8 +89,14 @@ public class ModuleBoundaryTests
     [MemberData(nameof(Modules))]
     public void Contracts_should_only_depend_on_building_blocks(string module)
     {
+        var contracts = LoadIfExists($"{Root}.{module}.Contracts");
+        if (contracts is null)
+        {
+            return; // module has no contracts layer
+        }
+
         var result = Types
-            .InAssembly(Load($"{Root}.{module}.Contracts"))
+            .InAssembly(contracts)
             .ShouldNot()
             .HaveDependencyOnAny(Layers.Select(layer => $"{Root}.{module}.{layer}").ToArray())
             .GetResult();
@@ -87,8 +108,17 @@ public class ModuleBoundaryTests
     [MemberData(nameof(Modules))]
     public void Handlers_and_endpoints_should_not_be_public(string module)
     {
+        var assemblies = new[]
+        {
+            LoadIfExists($"{Root}.{module}.Application"),
+            LoadIfExists($"{Root}.{module}.Infrastructure"),
+        }
+            .OfType<Assembly>()
+            .ToArray();
+        assemblies.ShouldNotBeEmpty($"module {module} must have an Application or Infrastructure project");
+
         var result = Types
-            .InAssemblies([Load($"{Root}.{module}.Application"), Load($"{Root}.{module}.Infrastructure")])
+            .InAssemblies(assemblies)
             .That()
             .HaveNameEndingWith("Handler")
             .Or()
@@ -101,9 +131,19 @@ public class ModuleBoundaryTests
     }
 
     private static Assembly[] ModuleAssemblies(string module) =>
-        [.. Layers.Append("Contracts").Select(layer => Load($"{Root}.{module}.{layer}"))];
+        [.. Layers.Append("Contracts").Select(layer => LoadIfExists($"{Root}.{module}.{layer}")).OfType<Assembly>()];
 
-    private static Assembly Load(string name) => Assembly.Load(name);
+    private static Assembly? LoadIfExists(string name)
+    {
+        try
+        {
+            return Assembly.Load(name);
+        }
+        catch (FileNotFoundException)
+        {
+            return null; // the module has no project for this layer
+        }
+    }
 
     private static string Describe(NetArchTest.Rules.TestResult result) =>
         "Violating types: " + string.Join(", ", result.FailingTypeNames ?? []);

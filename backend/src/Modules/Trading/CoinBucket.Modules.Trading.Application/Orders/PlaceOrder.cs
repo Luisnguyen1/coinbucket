@@ -8,6 +8,7 @@ using CoinBucket.Modules.Trading.Domain.Projections;
 using CoinBucket.Modules.Trading.Domain.TradingPairs;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
+using InsufficientFundsError = CoinBucket.Modules.Trading.Domain.InsufficientFundsError;
 using OrderRejectReason = CoinBucket.Modules.Trading.Domain.Orders.OrderRejectReason;
 using OrderSide = CoinBucket.Modules.Trading.Domain.Orders.OrderSide;
 using OrderStatus = CoinBucket.Modules.Trading.Domain.Orders.OrderStatus;
