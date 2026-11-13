@@ -46,9 +46,17 @@ export function PrivacyCards() {
   return (
     <div className="flex flex-col gap-6">
       <Card>
-        <CardHeader>
-          <CardTitle>{t('account.privacy.export.title')}</CardTitle>
-          <CardDescription>{t('account.privacy.export.description')}</CardDescription>
+        <CardHeader className="flex-row items-start gap-3">
+          <span
+            aria-hidden
+            className="mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg bg-muted text-muted-foreground"
+          >
+            <FileJson className="size-4.5" />
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <CardTitle>{t('account.privacy.export.title')}</CardTitle>
+            <CardDescription>{t('account.privacy.export.description')}</CardDescription>
+          </div>
         </CardHeader>
         <CardContent className="flex flex-wrap items-center gap-4">
           <Button

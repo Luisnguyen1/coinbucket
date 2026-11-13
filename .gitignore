@@ -35,3 +35,4 @@ appsettings.*.local.json
 # Claude Code (personal settings stay local; shared config in .claude/ is committed)
 .claude/settings.local.json
 CLAUDE.local.md
+.taste-skill/

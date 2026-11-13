@@ -1,7 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import type { TFunction } from 'i18next'
-import { useEffect, useMemo } from 'react'
+import { Check, Loader2 } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -117,6 +118,7 @@ export function ProfileForm() {
   const setCurrency = useCurrencyStore((s) => s.setCurrency)
   const setThemePreference = useThemeStore((s) => s.setPreference)
   const queryClient = useQueryClient()
+  const [justSaved, setJustSaved] = useState(false)
 
   const schema = useMemo(() => makeSchema(t), [t])
   const form = useForm<ProfileValues>({ resolver: zodResolver(schema) })
@@ -141,6 +143,8 @@ export function ProfileForm() {
         setThemePreference(saved.theme)
       }
       toast.success(t('account.profile.savedToast'))
+      setJustSaved(true)
+      window.setTimeout(() => setJustSaved(false), 2_000)
     } catch (error) {
       applyServerErrors(
         error,
@@ -185,12 +189,28 @@ export function ProfileForm() {
   }
 
   const errors = form.formState.errors
+  const displayName = profile.data.displayName.trim()
+  const initials = displayName
+    ? displayName
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join('')
+    : '@'
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('account.profile.title')}</CardTitle>
-        <CardDescription>{t('account.profile.description')}</CardDescription>
+      <CardHeader className="flex-row items-center gap-4">
+        <span
+          aria-hidden
+          className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary/15 text-base font-semibold text-primary"
+        >
+          {initials}
+        </span>
+        <div className="flex min-w-0 flex-col gap-0.5">
+          <CardTitle>{t('account.profile.title')}</CardTitle>
+          <CardDescription className="truncate">{profile.data.email}</CardDescription>
+        </div>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="grid max-w-md gap-5" noValidate>
@@ -306,8 +326,20 @@ export function ProfileForm() {
             </p>
           )}
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={form.formState.isSubmitting}>
-              {form.formState.isSubmitting ? t('account.common.saving') : t('account.common.save')}
+            <Button type="submit" disabled={form.formState.isSubmitting} aria-busy={form.formState.isSubmitting}>
+              {form.formState.isSubmitting ? (
+                <>
+                  <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+                  {t('account.common.saving')}
+                </>
+              ) : justSaved ? (
+                <>
+                  <Check aria-hidden className="size-4 text-up" />
+                  {t('account.common.saved')}
+                </>
+              ) : (
+                t('account.common.save')
+              )}
             </Button>
             <Button
               type="button"

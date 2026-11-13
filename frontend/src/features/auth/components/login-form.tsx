@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { ArrowLeft, LoaderCircle, ShieldCheck } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -7,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { isTwoFactorChallenge } from '@/lib/api/types'
 import { applyServerErrors } from '@/lib/forms'
 
@@ -74,86 +74,111 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
 
   if (ticket) {
     return (
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">{t('auth.twoFactor.title')}</CardTitle>
-          <CardDescription>{t('auth.twoFactor.description')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={onSubmitCode} className="grid gap-4" noValidate>
-            <FormField
-              id="two-factor-code"
-              label={t('auth.twoFactor.codeLabel')}
-              type="text"
-              inputMode="text"
-              autoComplete="one-time-code"
-              autoFocus
-              error={codeForm.formState.errors.code?.message}
-              {...codeForm.register('code')}
-            />
-            {codeForm.formState.errors.root?.server && (
-              <p role="alert" className="text-sm text-destructive">
-                {codeForm.formState.errors.root.server.message}
-              </p>
+      <div className="grid gap-6">
+        <div className="flex items-center gap-3">
+          <span
+            aria-hidden
+            className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"
+          >
+            <ShieldCheck className="size-4.5" />
+          </span>
+          <div>
+            <h2 className="text-base font-semibold tracking-tight">{t('auth.twoFactor.title')}</h2>
+            <p className="text-[13px] leading-snug text-muted-foreground">
+              {t('auth.twoFactor.description')}
+            </p>
+          </div>
+        </div>
+        <form onSubmit={onSubmitCode} className="grid gap-5" noValidate>
+          <FormField
+            id="two-factor-code"
+            label={t('auth.twoFactor.codeLabel')}
+            type="text"
+            inputMode="text"
+            autoComplete="one-time-code"
+            autoFocus
+            onFocus={(event) => event.currentTarget.select()}
+            className="h-11 text-center text-lg tracking-[0.35em] uppercase"
+            error={codeForm.formState.errors.code?.message}
+            {...codeForm.register('code')}
+          />
+          {codeForm.formState.errors.root?.server && (
+            <p role="alert" className="text-sm text-destructive">
+              {codeForm.formState.errors.root.server.message}
+            </p>
+          )}
+          <Button
+            type="submit"
+            size="lg"
+            disabled={codeForm.formState.isSubmitting}
+            className="w-full transition-transform active:scale-[0.98]"
+          >
+            {codeForm.formState.isSubmitting ? (
+              <>
+                <LoaderCircle aria-hidden className="size-4 animate-spin" />
+                {t('auth.login.submitting')}
+              </>
+            ) : (
+              t('auth.twoFactor.submit')
             )}
-            <Button type="submit" disabled={codeForm.formState.isSubmitting}>
-              {codeForm.formState.isSubmitting
-                ? t('auth.login.submitting')
-                : t('auth.twoFactor.submit')}
-            </Button>
-            <button
-              type="button"
-              className="text-sm text-muted-foreground hover:text-foreground"
-              onClick={() => setTicket(null)}
-            >
-              {t('auth.twoFactor.back')}
-            </button>
-          </form>
-        </CardContent>
-      </Card>
+          </Button>
+          <button
+            type="button"
+            className="mx-auto flex cursor-pointer items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+            onClick={() => setTicket(null)}
+          >
+            <ArrowLeft aria-hidden className="size-3.5" />
+            {t('auth.twoFactor.back')}
+          </button>
+        </form>
+      </div>
     )
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-xl">{t('auth.login.title')}</CardTitle>
-        <CardDescription>{t('auth.login.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-          <FormField
-            id="email"
-            label={t('auth.fields.email')}
-            type="email"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <FormField
-            id="password"
-            label={t('auth.fields.password')}
-            type="password"
-            autoComplete="current-password"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-          {errors.root?.server && (
-            <p role="alert" className="text-sm text-destructive">
-              {errors.root.server.message}
-            </p>
-          )}
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? t('auth.login.submitting') : t('auth.login.submit')}
-          </Button>
-          <p className="text-center text-sm text-muted-foreground">
-            {t('auth.login.noAccount')}{' '}
-            <Link to="/register" className="text-link hover:underline">
-              {t('auth.login.createOne')}
-            </Link>
-          </p>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={onSubmit} className="grid gap-5" noValidate>
+      <FormField
+        id="email"
+        label={t('auth.fields.email')}
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      <FormField
+        id="password"
+        label={t('auth.fields.password')}
+        type="password"
+        autoComplete="current-password"
+        error={errors.password?.message}
+        {...register('password')}
+      />
+      {errors.root?.server && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.root.server.message}
+        </p>
+      )}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={isSubmitting}
+        className="w-full transition-transform active:scale-[0.98]"
+      >
+        {isSubmitting ? (
+          <>
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            {t('auth.login.submitting')}
+          </>
+        ) : (
+          t('auth.login.submit')
+        )}
+      </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        {t('auth.login.noAccount')}{' '}
+        <Link to="/register" className="text-link font-medium hover:underline">
+          {t('auth.login.createOne')}
+        </Link>
+      </p>
+    </form>
   )
 }

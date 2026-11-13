@@ -31,7 +31,7 @@ import { useAdminFormat } from '@/features/admin/lib/format'
 import { useFormat } from '@/lib/format'
 import { Pagination } from '@/features/market/components/pagination'
 
-import { AdminDataTable, AdminEmptyState, AdminErrorState, AdminPageHeader } from '../admin-states'
+import { AdminDataTable, AdminEmptyState, AdminErrorState, AdminPageHeader, Monogram, nameInitials } from '../admin-states'
 import { ForceLogoutDialog, UserReasonDialog } from './user-action-dialogs'
 import { UserDetailDialog } from './user-detail-dialog'
 
@@ -223,14 +223,22 @@ function UserRow({
   return (
     <TableRow>
       <TableCell>
-        <span className="flex items-center gap-1.5">
-          <span title={user.id} className="font-mono text-xs text-muted-foreground">
-            {shortId(user.id)}
+        <span className="flex items-center gap-2.5">
+          <Monogram initials={nameInitials(user.displayName, user.email)} />
+          <span className="flex min-w-0 flex-col">
+            <span className="flex items-center gap-1.5">
+              <span className="truncate font-medium">{user.email}</span>
+              {user.emailConfirmed ? (
+                <BadgeCheck
+                  aria-label={t('admin.users.badges.verified')}
+                  className="size-4 shrink-0 text-up"
+                />
+              ) : null}
+            </span>
+            <span className="truncate font-mono text-xs text-muted-foreground" title={user.id}>
+              {shortId(user.id)}
+            </span>
           </span>
-          <span className="font-medium">{user.email}</span>
-          {user.emailConfirmed ? (
-            <BadgeCheck aria-label={t('admin.users.badges.verified')} className="size-4 text-up" />
-          ) : null}
         </span>
       </TableCell>
       <TableCell className="max-w-48 truncate" title={user.displayName}>

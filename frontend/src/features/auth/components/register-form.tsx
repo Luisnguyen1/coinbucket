@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link, useNavigate } from '@tanstack/react-router'
+import { LoaderCircle } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useMemo } from 'react'
 import { useForm } from 'react-hook-form'
@@ -7,7 +8,6 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { applyServerErrors } from '@/lib/forms'
 
 import { useLogin, useRegister } from '../hooks/use-auth'
@@ -68,60 +68,64 @@ export function RegisterForm() {
   })
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-xl">{t('auth.register.title')}</CardTitle>
-        <CardDescription>{t('auth.register.description')}</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-          <FormField
-            id="displayName"
-            label={t('auth.fields.displayName')}
-            autoComplete="nickname"
-            error={errors.displayName?.message}
-            {...register('displayName')}
-          />
-          <FormField
-            id="email"
-            label={t('auth.fields.email')}
-            type="email"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          <FormField
-            id="password"
-            label={t('auth.fields.password')}
-            type="password"
-            autoComplete="new-password"
-            error={errors.password?.message}
-            {...register('password')}
-          />
-          <FormField
-            id="confirmPassword"
-            label={t('auth.fields.confirmPassword')}
-            type="password"
-            autoComplete="new-password"
-            error={errors.confirmPassword?.message}
-            {...register('confirmPassword')}
-          />
-          {errors.root?.server && (
-            <p role="alert" className="text-sm text-destructive">
-              {errors.root.server.message}
-            </p>
-          )}
-          <Button type="submit" disabled={isSubmitting}>
-            {isSubmitting ? t('auth.register.submitting') : t('auth.register.submit')}
-          </Button>
-          <p className="text-center text-sm text-muted-foreground">
-            {t('auth.register.hasAccount')}{' '}
-            <Link to="/login" className="text-link hover:underline">
-              {t('nav.login')}
-            </Link>
-          </p>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={onSubmit} className="grid gap-5" noValidate>
+      <FormField
+        id="displayName"
+        label={t('auth.fields.displayName')}
+        autoComplete="nickname"
+        error={errors.displayName?.message}
+        {...register('displayName')}
+      />
+      <FormField
+        id="email"
+        label={t('auth.fields.email')}
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      <FormField
+        id="password"
+        label={t('auth.fields.password')}
+        type="password"
+        autoComplete="new-password"
+        error={errors.password?.message}
+        {...register('password')}
+      />
+      <FormField
+        id="confirmPassword"
+        label={t('auth.fields.confirmPassword')}
+        type="password"
+        autoComplete="new-password"
+        error={errors.confirmPassword?.message}
+        {...register('confirmPassword')}
+      />
+      {errors.root?.server && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.root.server.message}
+        </p>
+      )}
+      <Button
+        type="submit"
+        size="lg"
+        disabled={isSubmitting}
+        className="w-full transition-transform active:scale-[0.98]"
+      >
+        {isSubmitting ? (
+          <>
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            {t('auth.register.submitting')}
+          </>
+        ) : (
+          t('auth.register.submit')
+        )}
+      </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        {t('auth.register.hasAccount')}{' '}
+        <Link to="/login" className="text-link font-medium hover:underline">
+          {t('nav.login')}
+        </Link>
+      </p>
+    </form>
   )
 }

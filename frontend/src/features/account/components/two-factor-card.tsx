@@ -152,19 +152,25 @@ export function TwoFactorCard() {
         <CardDescription>{t('account.security.twoFactor.description')}</CardDescription>
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            {enabled ? (
-              <ShieldCheck aria-hidden className="size-5 text-up" />
-            ) : (
-              <ShieldOff aria-hidden className="size-5 text-muted-foreground" />
-            )}
-            <span className="text-sm font-medium">{t('account.security.twoFactor.status')}</span>
-            <Badge variant={enabled ? 'up' : 'secondary'}>
-              {enabled
-                ? t('account.security.twoFactor.enabled')
-                : t('account.security.twoFactor.disabled')}
-            </Badge>
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <span
+              aria-hidden
+              className={
+                'flex size-9 items-center justify-center rounded-lg ' +
+                (enabled ? 'bg-up/10 text-up' : 'bg-primary/10 text-primary')
+              }
+            >
+              {enabled ? <ShieldCheck className="size-4.5" /> : <ShieldOff className="size-4.5" />}
+            </span>
+            <div className="flex items-center gap-2">
+              <span className="text-sm font-medium">{t('account.security.twoFactor.status')}</span>
+              <Badge variant={enabled ? 'up' : 'warning'}>
+                {enabled
+                  ? t('account.security.twoFactor.enabled')
+                  : t('account.security.twoFactor.disabled')}
+              </Badge>
+            </div>
           </div>
           {step === 'idle' &&
             (enabled ? (

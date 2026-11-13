@@ -1,8 +1,8 @@
+import { ArrowDownToLine, ArrowUpFromLine, Check, Copy, ExternalLink } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { ExternalLink } from 'lucide-react'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -19,6 +19,9 @@ import type { WalletDeposit, WalletWithdrawal } from '../api/types'
 import { useDeposits, useWithdrawals } from '../hooks/use-wallet-queries'
 import { DepositStatusChip, WithdrawalStatusChip, explorerTxUrl } from './status-chip'
 
+/** Client-side page size — the API returns the full history. */
+const PAGE_SIZE = 8
+
 /** Crypto amounts: up to 8dp, grouped, tabular. */
 function fmtAmount(value: number): string {
   return new Intl.NumberFormat('en-US', { maximumFractionDigits: 8 }).format(value)
@@ -30,9 +33,10 @@ function truncateHash(hash: string): string {
 }
 
 /**
- * Deposit + withdrawal history with status chips (incl. review states),
- * truncated tx hashes with copy + explorer links, and confirmation progress
- * for pending deposits. Both lists poll every 5s.
+ * Deposit + withdrawal history: direction arrows, status chips with glyphs,
+ * truncated tx hashes with copy + explorer links, confirmation progress for
+ * pending deposits and client-side pagination. Both lists poll every 5s.
+ * Rendered inside the wallet operations card (no chrome of its own).
  */
 export function TransferHistory() {
   const { t } = useTranslation()
@@ -40,67 +44,61 @@ export function TransferHistory() {
   const withdrawals = useWithdrawals(true)
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t('wallet.history.title')}</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <Tabs defaultValue="deposits">
-          <TabsList className="mb-3">
-            <TabsTrigger value="deposits">{t('wallet.history.tabDeposits')}</TabsTrigger>
-            <TabsTrigger value="withdrawals">{t('wallet.history.tabWithdrawals')}</TabsTrigger>
-          </TabsList>
+    <Tabs defaultValue="deposits">
+      <TabsList className="mb-3">
+        <TabsTrigger value="deposits">{t('wallet.history.tabDeposits')}</TabsTrigger>
+        <TabsTrigger value="withdrawals">{t('wallet.history.tabWithdrawals')}</TabsTrigger>
+      </TabsList>
 
-          <TabsContent value="deposits">
-            <HistoryTableState
-              isError={deposits.isError}
-              error={deposits.error?.message}
-              isLoading={deposits.isLoading}
-              count={deposits.data?.length ?? 0}
-              emptyKey="wallet.history.emptyDeposits"
-              headers={[
-                t('wallet.history.colTime'),
-                t('wallet.history.colAsset'),
-                t('wallet.history.colNetwork'),
-                t('wallet.history.colAmount'),
-                t('wallet.history.colConfirmations'),
-                t('wallet.history.colStatus'),
-                t('wallet.history.colTx'),
-              ]}
-            >
-              {(deposits.data ?? []).map((d) => (
-                <DepositRow key={d.id} deposit={d} />
-              ))}
-            </HistoryTableState>
-          </TabsContent>
+      <TabsContent value="deposits">
+        <HistoryTableState
+          isError={deposits.isError}
+          error={deposits.error?.message}
+          isLoading={deposits.isLoading}
+          count={deposits.data?.length ?? 0}
+          emptyKey="wallet.history.emptyDeposits"
+          headers={[
+            t('wallet.history.colTime'),
+            t('wallet.history.colAsset'),
+            t('wallet.history.colNetwork'),
+            t('wallet.history.colAmount'),
+            t('wallet.history.colConfirmations'),
+            t('wallet.history.colStatus'),
+            t('wallet.history.colTx'),
+          ]}
+        >
+          {(deposits.data ?? []).map((d) => (
+            <DepositRow key={d.id} deposit={d} />
+          ))}
+        </HistoryTableState>
+      </TabsContent>
 
-          <TabsContent value="withdrawals">
-            <HistoryTableState
-              isError={withdrawals.isError}
-              error={withdrawals.error?.message}
-              isLoading={withdrawals.isLoading}
-              count={withdrawals.data?.length ?? 0}
-              emptyKey="wallet.history.emptyWithdrawals"
-              headers={[
-                t('wallet.history.colTime'),
-                t('wallet.history.colAsset'),
-                t('wallet.history.colNetwork'),
-                t('wallet.history.colAmount'),
-                t('wallet.history.colStatus'),
-                t('wallet.history.colTx'),
-              ]}
-            >
-              {(withdrawals.data ?? []).map((w) => (
-                <WithdrawalRow key={w.id} withdrawal={w} />
-              ))}
-            </HistoryTableState>
-          </TabsContent>
-        </Tabs>
-      </CardContent>
-    </Card>
+      <TabsContent value="withdrawals">
+        <HistoryTableState
+          isError={withdrawals.isError}
+          error={withdrawals.error?.message}
+          isLoading={withdrawals.isLoading}
+          count={withdrawals.data?.length ?? 0}
+          emptyKey="wallet.history.emptyWithdrawals"
+          headers={[
+            t('wallet.history.colTime'),
+            t('wallet.history.colAsset'),
+            t('wallet.history.colNetwork'),
+            t('wallet.history.colAmount'),
+            t('wallet.history.colStatus'),
+            t('wallet.history.colTx'),
+          ]}
+        >
+          {(withdrawals.data ?? []).map((w) => (
+            <WithdrawalRow key={w.id} withdrawal={w} />
+          ))}
+        </HistoryTableState>
+      </TabsContent>
+    </Tabs>
   )
 }
 
+/** Rows are paged after mapping so the page count stays honest to filtered data. */
 function HistoryTableState({
   isError,
   error,
@@ -119,6 +117,15 @@ function HistoryTableState({
   children: React.ReactNode
 }) {
   const { t } = useTranslation()
+  const [page, setPage] = useState(1)
+  const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE))
+  const safePage = Math.min(page, totalPages)
+
+  // A live poll can grow the list; keep the view pinned inside the new range.
+  useEffect(() => {
+    if (page > totalPages) setPage(totalPages)
+  }, [page, totalPages])
+
   if (isError) {
     return <p className="py-8 text-center text-sm text-destructive">{error}</p>
   }
@@ -126,7 +133,7 @@ function HistoryTableState({
     return (
       <div className="flex flex-col gap-2">
         {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-10 w-full" />
+          <Skeleton key={i} className="skeleton-shimmer h-10 w-full" />
         ))}
       </div>
     )
@@ -134,18 +141,49 @@ function HistoryTableState({
   if (count === 0) {
     return <p className="py-8 text-center text-sm text-muted-foreground">{t(emptyKey)}</p>
   }
+
+  const rows = Array.isArray(children) ? children : [children]
+  const start = (safePage - 1) * PAGE_SIZE
+
   return (
-    <div className="overflow-x-auto">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            {headers.map((h) => (
-              <TableHead key={h}>{h}</TableHead>
-            ))}
-          </TableRow>
-        </TableHeader>
-        <TableBody>{children}</TableBody>
-      </Table>
+    <div className="flex flex-col gap-3">
+      <div className="overflow-x-auto">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              {headers.map((h) => (
+                <TableHead key={h}>{h}</TableHead>
+              ))}
+            </TableRow>
+          </TableHeader>
+          <TableBody>{rows.slice(start, start + PAGE_SIZE)}</TableBody>
+        </Table>
+      </div>
+      {totalPages > 1 && (
+        <div className="flex items-center justify-between gap-4 text-sm text-muted-foreground">
+          <span className="tabular-nums">
+            {t('wallet.history.pageOf', { page: safePage, total: totalPages })}
+          </span>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage <= 1}
+              onClick={() => setPage(Math.max(1, safePage - 1))}
+            >
+              {t('wallet.history.prevPage')}
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={safePage >= totalPages}
+              onClick={() => setPage(Math.min(totalPages, safePage + 1))}
+            >
+              {t('wallet.history.nextPage')}
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   )
 }
@@ -154,22 +192,41 @@ function DepositRow({ deposit }: { deposit: WalletDeposit }) {
   const { t } = useTranslation()
   const fmt = useFormat()
   const pending = deposit.status === 'Pending'
+  const progress = Math.min(100, (deposit.confirmations / Math.max(1, deposit.required)) * 100)
   return (
-    <TableRow>
+    <TableRow className="transition-colors hover:bg-accent/40">
       <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
         {fmt.dateTime(deposit.detectedAt)}
       </TableCell>
       <TableCell className="font-medium">{deposit.assetCode}</TableCell>
       <TableCell className="text-muted-foreground">{deposit.network}</TableCell>
-      <TableCell className="tabular-nums">{fmtAmount(deposit.amount)}</TableCell>
-      <TableCell className="tabular-nums">
+      <TableCell>
+        <span className="flex items-center gap-1.5 tabular-nums">
+          <ArrowDownToLine aria-hidden className="size-3.5 shrink-0 text-up" />
+          <span className="text-up">{fmtAmount(deposit.amount)}</span>
+        </span>
+      </TableCell>
+      <TableCell>
         {pending ? (
-          t('wallet.history.confirmations', {
-            current: deposit.confirmations,
-            required: deposit.required,
-          })
+          <div className="flex min-w-16 flex-col gap-1">
+            <span className="text-xs tabular-nums">
+              {t('wallet.history.confirmations', {
+                current: deposit.confirmations,
+                required: deposit.required,
+              })}
+            </span>
+            <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-muted">
+              <span
+                className="block h-full rounded-full bg-primary transition-[width] duration-500"
+                style={{ width: `${progress}%` }}
+              />
+            </span>
+          </div>
         ) : (
-          <span className="text-muted-foreground">{t('wallet.history.done')}</span>
+          <span className="inline-flex items-center gap-1 text-muted-foreground">
+            <Check aria-hidden className="size-3.5 text-up" />
+            {t('wallet.history.done')}
+          </span>
         )}
       </TableCell>
       <TableCell>
@@ -185,13 +242,18 @@ function DepositRow({ deposit }: { deposit: WalletDeposit }) {
 function WithdrawalRow({ withdrawal }: { withdrawal: WalletWithdrawal }) {
   const fmt = useFormat()
   return (
-    <TableRow>
+    <TableRow className="transition-colors hover:bg-accent/40">
       <TableCell className="whitespace-nowrap text-muted-foreground tabular-nums">
         {fmt.dateTime(withdrawal.createdAt)}
       </TableCell>
       <TableCell className="font-medium">{withdrawal.assetCode}</TableCell>
       <TableCell className="text-muted-foreground">{withdrawal.network}</TableCell>
-      <TableCell className="tabular-nums">{fmtAmount(withdrawal.amount)}</TableCell>
+      <TableCell>
+        <span className="flex items-center gap-1.5 tabular-nums">
+          <ArrowUpFromLine aria-hidden className="size-3.5 shrink-0 text-down" />
+          <span className="text-down">{fmtAmount(withdrawal.amount)}</span>
+        </span>
+      </TableCell>
       <TableCell>
         <div className="flex flex-col gap-0.5">
           <WithdrawalStatusChip status={withdrawal.status} />
@@ -215,28 +277,41 @@ function WithdrawalRow({ withdrawal }: { withdrawal: WalletWithdrawal }) {
 
 function TxCell({ network, txHash }: { network: string; txHash: string }) {
   const { t } = useTranslation()
+  const [copied, setCopied] = useState(false)
   const url = explorerTxUrl(network, txHash)
+
+  useEffect(() => {
+    if (!copied) return
+    const timer = window.setTimeout(() => setCopied(false), 2_000)
+    return () => window.clearTimeout(timer)
+  }, [copied])
+
   return (
     <div className="flex items-center gap-1">
       <code className="font-mono text-xs whitespace-nowrap">{truncateHash(txHash)}</code>
       <Button
         type="button"
         variant="ghost"
-        size="sm"
-        className="size-7 p-0"
+        size="icon"
+        className="size-7"
         aria-label={t('wallet.history.copyTx')}
-        onClick={() => void navigator.clipboard.writeText(txHash)}
+        onClick={() => {
+          void navigator.clipboard.writeText(txHash)
+          setCopied(true)
+        }}
       >
-        <span aria-hidden className="font-mono text-xs">
-          ⧉
-        </span>
+        {copied ? (
+          <Check aria-hidden className="size-3.5 text-up" />
+        ) : (
+          <Copy aria-hidden className="size-3.5" />
+        )}
       </Button>
       {url && (
         <a
           href={url}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+          className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
           aria-label={t('wallet.history.viewOnExplorer')}
         >
           <ExternalLink aria-hidden className="size-3.5" />

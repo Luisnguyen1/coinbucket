@@ -8,6 +8,8 @@ import { adminQueries, type AdminUserSummary } from '@/features/admin/api/admin-
 import { useFormat } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
+import { Monogram, nameInitials } from '../admin-states'
+
 /** Profile + security summary + roles for one account, over GET /api/auth/admin/users/{id}. */
 export function UserDetailDialog({
   user,
@@ -26,9 +28,21 @@ export function UserDetailDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogTitle>{t('admin.users.detail.title')}</DialogTitle>
-        <DialogDescription>
+        <DialogDescription className="sr-only">
           {user.displayName} · {user.email}
         </DialogDescription>
+
+        {/* Identity strip: initials disc, real name, real email. */}
+        <div className="flex items-center gap-3 border-b pb-4">
+          <Monogram
+            initials={nameInitials(user.displayName, user.email)}
+            className="size-10 text-xs"
+          />
+          <div className="flex min-w-0 flex-col">
+            <span className="truncate text-sm font-medium">{user.displayName}</span>
+            <span className="truncate text-xs text-muted-foreground">{user.email}</span>
+          </div>
+        </div>
 
         {detail.isError ? (
           <p role="alert" className="text-sm text-destructive">

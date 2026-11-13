@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -31,6 +31,7 @@ import { ApiError } from '@/lib/api/client'
 import { useFormat } from '@/lib/format'
 
 import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-security'
+import { SecurityCardHeader } from './security-card-header'
 
 /** Active sessions: device, IP, last used, current badge; revoke one or all. */
 export function SessionsCard() {
@@ -67,11 +68,11 @@ export function SessionsCard() {
 
   return (
     <Card>
-      <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1.5">
-          <CardTitle>{t('account.security.sessions.title')}</CardTitle>
-          <CardDescription>{t('account.security.sessions.description')}</CardDescription>
-        </div>
+      <SecurityCardHeader
+        icon={MonitorSmartphone}
+        title={t('account.security.sessions.title')}
+        description={t('account.security.sessions.description')}
+      >
         <AlertDialog>
           <AlertDialogTrigger asChild>
             <Button
@@ -104,7 +105,7 @@ export function SessionsCard() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </CardHeader>
+      </SecurityCardHeader>
       <CardContent>
         {sessions.isError ? (
           <p className="py-6 text-center text-sm text-destructive">

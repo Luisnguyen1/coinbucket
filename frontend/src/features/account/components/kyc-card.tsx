@@ -189,35 +189,56 @@ function KycStatusPanel({ profile }: { profile: KycProfile }) {
           </AlertDescription>
         </Alert>
       ) : (
-        <ol className="grid gap-3 sm:grid-cols-4">
+        <ol className="grid gap-4 sm:grid-cols-4 sm:gap-0">
           {FLOW_STEPS.map((step, index) => {
             const done = index < active || status === 'approved'
             const current = index === active && status !== 'approved'
+            const last = index === FLOW_STEPS.length - 1
             const Icon = step.icon
             return (
               <li
                 key={step.status}
-                className={
-                  'flex items-center gap-2.5 rounded-lg border px-3 py-2.5 text-sm ' +
-                  (done
-                    ? 'border-up/40 text-foreground'
-                    : current
-                      ? 'border-primary/50 bg-primary/5 text-foreground'
-                      : 'text-muted-foreground')
-                }
+                className="relative flex gap-3 sm:flex-col sm:items-center sm:gap-2 sm:text-center"
               >
-                {done ? (
-                  <Check aria-hidden className="size-4 shrink-0 text-up" />
-                ) : (
-                  <Icon
+                {/* Connector line to the next step: filled behind completed stages */}
+                {!last && (
+                  <span
                     aria-hidden
                     className={
-                      'size-4 shrink-0 ' +
-                      (current && step.status === 'pending' ? 'animate-spin text-primary' : '')
+                      'absolute top-8 -bottom-4 left-[15px] w-0.5 rounded-full sm:top-4 sm:bottom-auto sm:left-[calc(50%+1rem)] sm:h-0.5 sm:w-[calc(100%-2rem)] ' +
+                      (index < active || status === 'approved' ? 'bg-primary' : 'bg-border')
                     }
                   />
                 )}
-                <span className={current ? 'font-medium' : undefined}>{t(step.key)}</span>
+                <span
+                  aria-hidden
+                  className={
+                    'relative z-10 flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold tabular-nums ' +
+                    (done
+                      ? 'border-transparent bg-primary text-primary-foreground'
+                      : current
+                        ? 'border-primary text-primary ring-4 ring-primary/15'
+                        : 'border-border bg-card text-muted-foreground')
+                  }
+                >
+                  {done ? <Check aria-hidden className="size-4" /> : index + 1}
+                </span>
+                <span className="flex flex-col gap-0.5 pt-1 sm:items-center sm:pt-0">
+                  <span
+                    className={'text-sm ' + (current ? 'font-semibold text-foreground' : done ? 'font-medium' : 'text-muted-foreground')}
+                  >
+                    {t(step.key)}
+                  </span>
+                  {current && (
+                    <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <Icon
+                        aria-hidden
+                        className={'size-3.5 ' + (step.status === 'pending' ? 'animate-spin text-primary motion-reduce:animate-none' : 'text-primary')}
+                      />
+                      {t(STATUS_KEY[step.status])}
+                    </span>
+                  )}
+                </span>
               </li>
             )
           })}

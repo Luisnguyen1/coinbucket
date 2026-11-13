@@ -6,6 +6,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { cn } from '@/lib/utils'
 
+import '../trading.css'
+
 import type { DepthLevel } from '../api/trading-api'
 import type { TradingInterval } from '../api/types'
 import { spreadOf } from '../lib/book'
@@ -96,8 +98,10 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
         </div>
       )}
 
-      {/* Zone 0: stats strip (pair dropdown below xl). */}
-      <div className="rounded-lg border bg-card">
+      {/* Zone 0: stats strip (pair dropdown below xl). Entrance choreography:
+          panels fade + rise once on load, 60ms stagger (trading.css, honors
+          prefers-reduced-motion). */}
+      <div className="cb-panel-in rounded-lg border bg-card">
         <TickerBar pair={pair} showPairDropdown hubStatus={hub.status} />
       </div>
 
@@ -105,12 +109,12 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
           (chart → form → book/trades → orders). */}
       <div className="grid min-w-0 grid-cols-1 items-stretch gap-2 lg:grid-cols-[minmax(0,1fr)_300px] xl:h-[calc(100dvh-190px)] xl:grid-cols-[240px_minmax(0,1fr)_300px_300px] xl:grid-rows-[minmax(0,1fr)_260px]">
         {/* Zone 1: pair sidebar (≥xl only). */}
-        <aside className="hidden min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex">
+        <aside className="cb-panel-in hidden min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card xl:col-start-1 xl:row-span-2 xl:row-start-1 xl:flex">
           <PairSelector activePair={pairSymbol} variant="sidebar" />
         </aside>
 
         {/* Zone 2: chart. */}
-        <div className="order-1 flex min-h-[440px] min-w-0 flex-col overflow-hidden rounded-lg border bg-card lg:order-none xl:col-start-2 xl:row-start-1 xl:min-h-0">
+        <div className="cb-panel-in cb-panel-in-1 order-1 flex min-h-[440px] min-w-0 flex-col overflow-hidden rounded-lg border bg-card lg:order-none xl:col-start-2 xl:row-start-1 xl:min-h-0">
           {candlesQuery.isError || candlesQuery.data?.length === 0 ? (
             <p className="flex flex-1 items-center justify-center p-6 text-center text-xs text-muted-foreground">
               {t(candlesQuery.isError ? 'trading.chart.unavailable' : 'trading.chart.noHistory')}
@@ -127,7 +131,7 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
         </div>
 
         {/* Orders strip: under the chart at lg+, collapsible at the bottom on mobile. */}
-        <div className="order-4 flex h-[300px] min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card lg:order-none xl:col-start-2 xl:row-start-2 xl:h-auto">
+        <div className="cb-panel-in cb-panel-in-4 order-4 flex h-[300px] min-h-0 min-w-0 flex-col overflow-hidden rounded-lg border bg-card lg:order-none xl:col-start-2 xl:row-start-2 xl:h-auto">
           <OrdersStrip pair={pair} isAuthenticated={isAuthenticated} collapsible />
         </div>
 
@@ -144,7 +148,7 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
                 type="button"
                 aria-pressed={mobilePanel === panel}
                 className={cn(
-                  'rounded-md border px-2 py-1 text-xs transition-colors',
+                  'min-h-11 rounded-md border px-2 text-xs transition-colors',
                   mobilePanel === panel
                     ? 'bg-secondary font-medium text-secondary-foreground'
                     : 'text-muted-foreground',
@@ -157,7 +161,7 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
           </div>
           <div
             className={cn(
-              'flex min-h-[360px] flex-col overflow-hidden rounded-lg border bg-card xl:min-h-0 xl:flex-1',
+              'cb-panel-in cb-panel-in-2 flex min-h-[360px] flex-col overflow-hidden rounded-lg border bg-card xl:min-h-0 xl:flex-1',
               mobilePanel === 'trades' && 'hidden lg:flex',
             )}
           >
@@ -172,7 +176,7 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
           </div>
           <div
             className={cn(
-              'flex min-h-[360px] flex-col overflow-hidden rounded-lg border bg-card xl:min-h-0 xl:flex-1',
+              'cb-panel-in cb-panel-in-2 flex min-h-[360px] flex-col overflow-hidden rounded-lg border bg-card xl:min-h-0 xl:flex-1',
               mobilePanel === 'book' && 'hidden lg:flex',
             )}
           >
@@ -181,7 +185,7 @@ export function TradingTerminal({ pairSymbol }: { pairSymbol: string }) {
         </div>
 
         {/* Zone 4: order ticket. */}
-        <div className="order-2 min-h-0 min-w-0 overflow-y-auto rounded-lg border bg-card lg:order-none xl:col-start-4 xl:row-span-2 xl:row-start-1">
+        <div className="cb-panel-in cb-panel-in-3 order-2 min-h-0 min-w-0 overflow-y-auto rounded-lg border bg-card lg:order-none xl:col-start-4 xl:row-span-2 xl:row-start-1">
           <OrderForm
             pair={pair}
             halted={halted}

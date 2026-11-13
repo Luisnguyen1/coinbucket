@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import { CircleCheck, CircleX } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useEffect, useMemo } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -116,17 +117,26 @@ export function DecisionDialog({
     }
   })
 
-  const choice = (value: DecisionValues['decision'], label: string, activeClass: string) => (
-    <Button
-      type="button"
-      variant="outline"
-      aria-pressed={decision === value}
-      className={cn('flex-1', decision === value && activeClass)}
-      onClick={() => setValue('decision', value, { shouldDirty: true })}
-    >
-      {label}
-    </Button>
-  )
+  const choice = (
+    value: DecisionValues['decision'],
+    label: string,
+    activeClass: string,
+    icon: 'approve' | 'reject',
+  ) => {
+    const Glyph = icon === 'approve' ? CircleCheck : CircleX
+    return (
+      <Button
+        type="button"
+        variant="outline"
+        aria-pressed={decision === value}
+        className={cn('flex-1', decision === value && activeClass)}
+        onClick={() => setValue('decision', value, { shouldDirty: true })}
+      >
+        <Glyph aria-hidden className="size-4" />
+        {label}
+      </Button>
+    )
+  }
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -145,11 +155,17 @@ export function DecisionDialog({
             role="group"
             aria-label={t('admin.kyc.decision.title')}
           >
-            {choice('approve', t('admin.kyc.decision.approve'), 'border-up text-up hover:text-up')}
+            {choice(
+              'approve',
+              t('admin.kyc.decision.approve'),
+              'border-up bg-up/10 text-up hover:text-up',
+              'approve',
+            )}
             {choice(
               'reject',
               t('admin.kyc.decision.reject'),
-              'border-down text-down hover:text-down',
+              'border-down bg-down/10 text-down hover:text-down',
+              'reject',
             )}
           </div>
 

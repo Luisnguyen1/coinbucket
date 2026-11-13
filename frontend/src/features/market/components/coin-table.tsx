@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, ArrowUpDown } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, SearchX, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils'
 import { CoinIcon } from './coin-icon'
 import { LivePrice } from './live-price'
 import { PriceChange } from './price-change'
+import { Sparkline } from './sparkline'
 import { WatchButton } from './watch-button'
 
 type SortableColumn = 'rank' | 'price' | 'change' | 'marketCap' | 'volume'
@@ -55,14 +56,32 @@ type CoinTableProps = {
   /** Omit to render static (non-sortable) headers, e.g. on the watchlist page. */
   sort?: CoinSort
   onSortChange?: (sort: CoinSort) => void
-  /** When provided, a star column is shown (user is logged in). */
+  /** When provided, a star column is shown (logged in OR guest with local stars). */
   watchedSlugs?: Set<string>
+  /** Render the stars as static marks instead of toggles (guest read-only view, WCH-002). */
+  watchDisabled?: boolean
+  /**
+   * 7-day close series by slug (see `useSparklines`). When provided, a quiet
+   * trend column is rendered after the numeric columns; coins without a usable
+   * series simply show an em dash.
+   */
+  sparklines?: Record<string, number[]>
 }
 
-export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }: CoinTableProps) {
+export function CoinTable({
+  coins,
+  isLoading,
+  sort,
+  onSortChange,
+  watchedSlugs,
+  watchDisabled,
+  sparklines,
+}: CoinTableProps) {
   const { t } = useTranslation()
   const { compactCurrency } = useFormat()
   const showWatch = watchedSlugs !== undefined
+  const showSpark = sparklines !== undefined
+  const columnCount = (showWatch ? 1 : 0) + 6 + (showSpark ? 1 : 0)
 
   const header = (column: SortableColumn, label: string, className?: string) => {
     if (!sort || !onSortChange) return <TableHead className={className}>{label}</TableHead>
@@ -77,7 +96,7 @@ export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }
           type="button"
           onClick={() => onSortChange(nextSort(column, sort))}
           className={cn(
-            'inline-flex items-center gap-1 hover:text-foreground',
+            'inline-flex items-center gap-1 transition-colors duration-150 hover:text-foreground',
             direction && 'text-foreground',
           )}
         >
@@ -107,63 +126,146 @@ export function CoinTable({ coins, isLoading, sort, onSortChange, watchedSlugs }
             t('market.columns.volume24h'),
             'hidden text-right lg:table-cell [&>button]:ml-auto',
           )}
+          {showSpark && (
+            <TableHead
+              aria-label={t('market.columns.sparkline')}
+              className="hidden w-[136px] lg:table-cell"
+            />
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
         {isLoading && coins.length === 0
           ? Array.from({ length: 10 }, (_, i) => (
-              <TableRow key={i}>
-                <TableCell colSpan={showWatch ? 7 : 6}>
-                  <Skeleton className="h-6 w-full" />
-                </TableCell>
-              </TableRow>
-            ))
-          : coins.map((coin) => (
-              <TableRow key={coin.id} className="group">
+              <TableRow key={i} className="hover:bg-transparent">
                 {showWatch && (
                   <TableCell className="px-1">
-                    <WatchButton coin={coin} watched={watchedSlugs.has(coin.slug)} />
+                    <Skeleton className="size-5 rounded-full" />
                   </TableCell>
                 )}
-                <TableCell className="text-muted-foreground tabular-nums">
-                  {coin.rank ?? '—'}
+                <TableCell>
+                  <Skeleton className="h-4 w-6" />
                 </TableCell>
                 <TableCell>
-                  <Link
-                    to="/coins/$slug"
-                    params={{ slug: coin.slug }}
-                    className="flex items-center gap-2 font-medium group-hover:text-link"
-                  >
-                    <CoinIcon src={coin.imageUrl} symbol={coin.symbol} />
-                    <span>{coin.name}</span>
-                    <span className="text-xs text-muted-foreground uppercase">{coin.symbol}</span>
-                  </Link>
+                  <div className="flex items-center gap-3">
+                    <Skeleton className="size-7 rounded-full" />
+                    <div className="flex flex-col gap-1">
+                      <Skeleton className="h-4 w-24" />
+                      <Skeleton className="h-3 w-10" />
+                    </div>
+                  </div>
                 </TableCell>
                 <TableCell className="text-right">
-                  <LivePrice valueUsd={coin.price} />
+                  <Skeleton className="ml-auto h-4 w-20" />
                 </TableCell>
                 <TableCell className="text-right">
-                  <PriceChange value={coin.change24hPct} />
+                  <Skeleton className="ml-auto h-5 w-16 rounded-full" />
                 </TableCell>
-                <TableCell className="hidden text-right tabular-nums md:table-cell">
-                  {compactCurrency(coin.marketCap)}
+                <TableCell className="hidden text-right md:table-cell">
+                  <Skeleton className="ml-auto h-4 w-14" />
                 </TableCell>
-                <TableCell className="hidden text-right tabular-nums lg:table-cell">
-                  {compactCurrency(coin.volume24h)}
+                <TableCell className="hidden text-right lg:table-cell">
+                  <Skeleton className="ml-auto h-4 w-14" />
                 </TableCell>
+                {showSpark && (
+                  <TableCell className="hidden lg:table-cell">
+                    <Skeleton className="h-8 w-[120px]" />
+                  </TableCell>
+                )}
               </TableRow>
-            ))}
+            ))
+          : coins.map((coin) => {
+              const series = sparklines?.[coin.slug]
+              return (
+                <TableRow key={coin.id} className="group">
+                  {showWatch && (
+                    <TableCell className="px-1">
+                      {watchDisabled ? (
+                        <span
+                          className="inline-flex size-7 items-center justify-center"
+                          aria-hidden
+                        >
+                          <StarMark watched={watchedSlugs.has(coin.slug)} />
+                        </span>
+                      ) : (
+                        <WatchButton coin={coin} watched={watchedSlugs.has(coin.slug)} />
+                      )}
+                    </TableCell>
+                  )}
+                  <TableCell className="text-[13px] text-muted-foreground tabular-nums">
+                    {coin.rank ?? '—'}
+                  </TableCell>
+                  <TableCell>
+                    <Link
+                      to="/coins/$slug"
+                      params={{ slug: coin.slug }}
+                      className="flex w-fit items-center gap-3"
+                    >
+                      <CoinIcon
+                        src={coin.imageUrl}
+                        symbol={coin.symbol}
+                        slug={coin.slug}
+                        className="size-7"
+                      />
+                      <span className="flex min-w-0 flex-col">
+                        <span className="relative w-fit text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-0 after:bg-current after:transition-[width] after:duration-200 after:ease-out group-hover:after:w-full">
+                          {coin.name}
+                        </span>
+                        <span className="text-[11px] leading-tight text-muted-foreground uppercase">
+                          {coin.symbol}
+                        </span>
+                      </span>
+                    </Link>
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <LivePrice valueUsd={coin.price} className="text-[13px]" />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <PriceChange value={coin.change24hPct} />
+                  </TableCell>
+                  <TableCell className="hidden text-right text-[13px] tabular-nums md:table-cell">
+                    {compactCurrency(coin.marketCap)}
+                  </TableCell>
+                  <TableCell className="hidden text-right text-[13px] tabular-nums lg:table-cell">
+                    {compactCurrency(coin.volume24h)}
+                  </TableCell>
+                  {showSpark && (
+                    <TableCell className="hidden lg:table-cell">
+                      {series ? (
+                        <Sparkline prices={series} className="ml-auto h-8 w-[120px]" />
+                      ) : (
+                        <span className="text-muted-foreground/50">—</span>
+                      )}
+                    </TableCell>
+                  )}
+                </TableRow>
+              )
+            })}
         {!isLoading && coins.length === 0 && (
           <TableRow className="hover:bg-transparent">
-            <TableCell
-              colSpan={showWatch ? 7 : 6}
-              className="py-10 text-center text-muted-foreground"
-            >
-              {t('market.table.empty')}
+            <TableCell colSpan={columnCount} className="py-14">
+              <div className="flex flex-col items-center gap-3 text-center">
+                <span
+                  aria-hidden
+                  className="flex size-11 items-center justify-center rounded-full bg-muted"
+                >
+                  <SearchX className="size-5 text-muted-foreground" />
+                </span>
+                <p className="text-sm text-muted-foreground">{t('market.table.empty')}</p>
+              </div>
             </TableCell>
           </TableRow>
         )}
       </TableBody>
     </Table>
+  )
+}
+
+function StarMark({ watched }: { watched: boolean }) {
+  return (
+    <Star
+      aria-hidden
+      className={cn('size-4', watched ? 'fill-link text-link' : 'text-muted-foreground/40')}
+    />
   )
 }

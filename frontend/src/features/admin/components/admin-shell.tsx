@@ -32,7 +32,7 @@ const NAV_ITEMS = [
 ] as const
 
 const navLinkClass =
-  'flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&.active]:bg-secondary [&.active]:font-medium [&.active]:text-secondary-foreground'
+  'relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none [&.active]:bg-secondary [&.active]:font-medium [&.active]:text-secondary-foreground'
 
 /**
  * The back-office shell: fixed overlay with its own sidebar + scroll container, so the
@@ -87,8 +87,16 @@ export function AdminShell() {
         )}
       >
         <div className="flex h-14 items-center gap-2 border-b px-3">
-          <Link to="/admin" className="flex min-w-0 items-center gap-2 rounded-md font-semibold">
-            <Coins aria-hidden className="size-5 shrink-0 text-primary" />
+          <Link
+            to="/admin"
+            className="flex min-w-0 items-center gap-2 rounded-md font-semibold focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <span
+              aria-hidden
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"
+            >
+              <Coins className="size-4" />
+            </span>
             {!collapsed ? (
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">CoinBucket</span>
@@ -117,8 +125,31 @@ export function AdminShell() {
                   className={cn(navLinkClass, collapsed && 'justify-center px-0')}
                   onClick={() => setMobileOpen(false)}
                 >
-                  <Icon aria-hidden className="size-4 shrink-0" />
-                  {!collapsed ? <span>{t(key)}</span> : <span className="sr-only">{t(key)}</span>}
+                  {({ isActive }) => (
+                    <>
+                      {/* Active tick: one quiet amber dot — the console's only flourish. */}
+                      <span
+                        aria-hidden
+                        className={cn(
+                          'absolute top-1/2 left-0 size-1.5 -translate-y-1/2 rounded-full bg-primary transition-opacity',
+                          collapsed && 'left-0.5',
+                          isActive ? 'opacity-100' : 'opacity-0',
+                        )}
+                      />
+                      <Icon
+                        aria-hidden
+                        className={cn(
+                          'size-4 shrink-0 transition-colors',
+                          isActive && 'text-primary',
+                        )}
+                      />
+                      {!collapsed ? (
+                        <span>{t(key)}</span>
+                      ) : (
+                        <span className="sr-only">{t(key)}</span>
+                      )}
+                    </>
+                  )}
                 </Link>
               </li>
             ))}
@@ -170,7 +201,12 @@ export function AdminShell() {
             <Menu aria-hidden className="size-5" />
           </button>
           <span className="flex items-center gap-2 font-semibold">
-            <Coins aria-hidden className="size-5 text-primary" />
+            <span
+              aria-hidden
+              className="flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/15 text-primary"
+            >
+              <Coins className="size-4" />
+            </span>
             CoinBucket
             <Badge variant="secondary">{t('admin.nav.label')}</Badge>
           </span>

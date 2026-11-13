@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Link } from '@tanstack/react-router'
-import { RotateCw, ShieldAlert } from 'lucide-react'
+import { RotateCw, ShieldAlert, UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { buttonVariants } from '@/components/ui/button'
@@ -27,6 +27,55 @@ export function AdminPageHeader({
       </div>
       {actions ? <div className="flex items-center gap-2">{actions}</div> : null}
     </div>
+  )
+}
+
+/** First letters of the first two words of a display name, falling back to an id/email slice. */
+export function nameInitials(name: string | null | undefined, fallback: string): string {
+  const words = (name ?? '').trim().split(/\s+/).filter(Boolean)
+  if (words.length > 0) {
+    return words
+      .slice(0, 2)
+      .map((word) => word.charAt(0))
+      .join('')
+      .toUpperCase()
+  }
+  return fallback.slice(0, 2).toUpperCase()
+}
+
+/** Neutral initials disc for real people (users, reviewers). */
+export function Monogram({
+  initials,
+  className,
+}: {
+  initials: string
+  className?: string
+}) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-semibold tracking-wide text-secondary-foreground ring-1 ring-foreground/10 ring-inset',
+        className,
+      )}
+    >
+      {initials}
+    </span>
+  )
+}
+
+/** Anonymous person glyph for rows that only carry a raw id (KYC applicants). */
+export function PersonAvatar({ className }: { className?: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        'inline-flex size-8 shrink-0 items-center justify-center rounded-full bg-secondary text-muted-foreground ring-1 ring-foreground/10 ring-inset',
+        className,
+      )}
+    >
+      <UserRound className="size-4" />
+    </span>
   )
 }
 

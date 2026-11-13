@@ -17,6 +17,8 @@
     "assets": "Assets",
     "more": "More",
     "wallet": "Wallet",
+    "portfolio": "Portfolio",
+    "convert": "Convert",
     "login": "Log in",
     "register": "Sign up",
     "logout": "Log out",
@@ -31,12 +33,19 @@
   },
   "footer": {
     "product": "Product",
+    "services": "Services",
+    "tagline": "Live crypto prices, charts and watchlists — continuously updated, in Vietnamese and English.",
     "disclaimer": "Market data is for information only and is not financial advice.",
     "copyright": "© {{year}} CoinBucket — All rights reserved."
   },
   "market": {
     "title": "Cryptocurrency prices",
     "subtitle": "Live prices by market cap, updated in real time.",
+    "hero": {
+      "title": "The crypto market in real time",
+      "subtitleLive": "Total market cap ${{marketCap}} · {{coins}} coins — prices update in real time.",
+      "startTrading": "Start trading"
+    },
     "search": {
       "placeholder": "Search coins…",
       "label": "Search coins"
@@ -46,13 +55,15 @@
       "price": "Price",
       "change24h": "24h %",
       "marketCap": "Market cap",
-      "volume24h": "Volume (24h)"
+      "volume24h": "Volume (24h)",
+      "sparkline": "7d"
     },
     "table": {
       "watchColumn": "Watchlist",
       "empty": "No coins found."
     },
     "loadError": "Could not load market data: {{message}}",
+    "errorRetry": "Retry",
     "stats": {
       "marketCap": "Market cap",
       "volume24h": "24h volume",
@@ -71,7 +82,8 @@
       "chartUnavailable": "Chart unavailable.",
       "noHistory": "Not enough price history yet.",
       "notFound": "Coin not found",
-      "error": "Something went wrong."
+      "error": "Something went wrong.",
+      "categories": "Categories"
     },
     "coinStats": {
       "marketCap": "Market cap",
@@ -86,26 +98,170 @@
     "watch": {
       "add": "Add {{name}} to watchlist",
       "remove": "Remove {{name}} from watchlist"
+    },
+    "alerts": {
+      "openButton": "Create a price alert for {{name}}",
+      "dialogTitle": "Price alert",
+      "dialogDescription": "Get notified when {{name}} meets the condition below. Up to 25 active alerts.",
+      "kindLabel": "Alert type",
+      "kind_above": "Price rises above",
+      "kind_below": "Price falls below",
+      "kind_percentUp": "Rises by",
+      "kind_percentDown": "Falls by",
+      "valueLabel": "Price level (USD)",
+      "valuePlaceholder": "e.g. 65000",
+      "percentLabel": "Percent (%)",
+      "percentPlaceholder": "e.g. 10",
+      "percentSuffix": "%",
+      "submit": "Create alert",
+      "submitting": "Creating…",
+      "createdToast": "Price alert created.",
+      "myAlerts": "Your alerts for {{symbol}}",
+      "noAlerts": "No alerts for this coin yet.",
+      "loginToCreate": "Sign in to create and manage price alerts.",
+      "validation": {
+        "valueRequired": "Enter a price level.",
+        "valuePositive": "The price level must be greater than 0.",
+        "percentRequired": "Enter a percent.",
+        "percentPositive": "The percent must be greater than 0.",
+        "percentMax": "The percent can be at most 1000."
+      }
+    }
+  },
+  "palette": {
+    "open": "Open quick search",
+    "label": "Quick search",
+    "placeholder": "Search coins by name or symbol…",
+    "hint": "Ctrl K",
+    "noResults": "No coins found.",
+    "recent": "Recent searches",
+    "clearRecent": "Clear recent searches",
+    "results": "Results",
+    "navigate": "Go to {{name}}"
+  },
+  "alerts": {
+    "pageTitle": "Price alerts",
+    "pageDescription": "Manage the alerts you created. Triggered alerts send an in-app notification.",
+    "statusFilterLabel": "Filter by status",
+    "statusAll": "All",
+    "status_active": "Active",
+    "status_triggered": "Triggered",
+    "status_canceled": "Canceled",
+    "kindDesc_above": "Price rises above {{value}}",
+    "kindDesc_below": "Price falls below {{value}}",
+    "kindDesc_percentUp": "Up {{percent}}% since creation",
+    "kindDesc_percentDown": "Down {{percent}}% since creation",
+    "colCoin": "Coin",
+    "colCurrent": "Current price",
+    "colCondition": "Condition",
+    "colStatus": "Status",
+    "colCreated": "Created",
+    "colTriggered": "Triggered",
+    "colActions": "Actions",
+    "triggerPrice": "at {{price}}",
+    "cancel": "Cancel alert",
+    "canceledToast": "Alert canceled.",
+    "emptyTitle": "No price alerts yet",
+    "empty": "No price alerts yet. Open a coin page and press the bell to create your first alert.",
+    "loadError": "Could not load alerts: {{message}}",
+    "errors": {
+      "AlertLimitReached": "You already have 25 active alerts. Cancel an old one before creating a new alert.",
+      "CoinNotFound": "Coin not found.",
+      "Unknown": "Could not create the alert: {{message}}"
+    }
+  },
+  "portfolio": {
+    "title": "Portfolio",
+    "subtitle": "Your account value and how it moves over time.",
+    "valueLabel": "Portfolio value",
+    "change24h": "24h",
+    "noChange": "No 24h data yet",
+    "chartTitle": "Portfolio value over time",
+    "rangeLabel": "Choose a range",
+    "range_7": "7 days",
+    "range_30": "30 days",
+    "range_90": "90 days",
+    "rangeChange": "This period ({{range}}d)",
+    "chartEmpty": "No snapshots in this range yet.",
+    "snapshotsPendingTitle": "History is warming up",
+    "snapshotsPendingBody": "Portfolio snapshots are taken hourly. Within about an hour of your first balance, the chart and 24h change will appear here.",
+    "assetsTitle": "Assets in your portfolio",
+    "colAsset": "Asset",
+    "colAmount": "Amount",
+    "colValue": "Value",
+    "colShare": "Share",
+    "emptyTitle": "Your portfolio is empty",
+    "emptyBody": "No assets in this account yet. Deposit test funds or trade to start tracking your portfolio.",
+    "loadError": "Could not load portfolio: {{message}}"
+  },
+  "convert": {
+    "title": "Convert",
+    "subtitle": "Instantly swap between assets at live order-book prices.",
+    "fromLabel": "From asset",
+    "toLabel": "To asset",
+    "amountLabel": "Amount",
+    "balance": "Available: {{amount}} {{asset}}",
+    "receiveLabel": "You receive (estimate)",
+    "quoteTitle": "Quote",
+    "rate": "1 {{from}} ≈ {{price}} {{to}}",
+    "routeLabel": "Price route",
+    "expiresIn": "Expires in {{seconds}}s",
+    "expired": "Quote expired",
+    "requote": "Get a new quote",
+    "execute": "Convert now",
+    "executing": "Converting…",
+    "swap": "Swap from/to",
+    "successToast": "Converted {{fromAmount}} {{fromAsset}} → {{toAmount}} {{toAsset}}.",
+    "quoteWaiting": "Enter an amount to get a live quote.",
+    "quoteLoading": "Getting quote…",
+    "quoteFailed": "Could not get a quote.",
+    "refresh": "Refresh quote",
+    "cancel": "Cancel",
+    "confirmTitle": "Review this conversion",
+    "confirmDescription": "The quote is single-use and expires in seconds. Check the amounts before you continue.",
+    "validation": {
+      "amountRequired": "Enter an amount to convert.",
+      "amountPositive": "The amount must be greater than 0.",
+      "sameAsset": "The two assets must differ."
+    },
+    "errors": {
+      "ConvertRouteNotFound": "There is no price route between these two assets.",
+      "ConvertQuoteExpired": "The quote expired — get a fresh quote.",
+      "ConvertSlippageExceeded": "The price just moved too much. Get a new quote and try again.",
+      "ConvertBelowMinimum": "The conversion is below the pair's minimum order size.",
+      "InsufficientFunds": "Insufficient available balance.",
+      "Unknown": "Could not convert: {{message}}"
     }
   },
   "watchlist": {
     "title": "Watchlist",
     "subtitle": "Coins you are tracking.",
+    "emptyTitle": "Nothing starred yet",
+    "emptyGuestTitle": "Your local list is empty",
     "empty": "Your watchlist is empty. Star coins on the markets page to track them here.",
     "browse": "Browse markets",
-    "loadError": "Could not load watchlist: {{message}}"
+    "loadError": "Could not load watchlist: {{message}}",
+    "guestBadge": "Not synced",
+    "guestHint": "This list lives only on this device. Sign in to sync it to your account and track it everywhere.",
+    "guestLogin": "Sign in to sync",
+    "guestMergedToast": "Watchlist synced to your account."
   },
   "trading": {
     "pairNotFound": "Pair {{pair}} not found",
     "pairNotFoundHint": "Double-check the address or pick another pair from the list.",
     "haltedBanner": "Trading paused — new orders are disabled for this pair.",
     "panelSwitch": "Choose panel",
+    "marquee": {
+      "label": "24h market ticker"
+    },
     "pairs": {
       "label": "Trading pairs",
       "search": "Search pair (BTC, ETH…)",
       "empty": "No pairs found.",
       "select": "Select trading pair",
-      "selectHint": "Search by asset name or pair symbol."
+      "selectHint": "Search by asset name or pair symbol.",
+      "favoriteAdd": "Add to favorites",
+      "favoriteRemove": "Remove from favorites"
     },
     "pair": {
       "haltedTag": "Halted"
@@ -129,7 +285,9 @@
       "open": "O",
       "high": "H",
       "low": "L",
-      "close": "C"
+      "close": "C",
+      "fullscreen": "Fullscreen",
+      "exitFullscreen": "Exit fullscreen"
     },
     "book": {
       "title": "Order book",
@@ -163,6 +321,8 @@
       "marketHint": "Current market price ({{quote}})",
       "fee": "Est. fee",
       "percentLabel": "Quick size by balance share",
+      "stepDown": "Decrease by tick",
+      "stepUp": "Increase by tick",
       "advanced": "Advanced",
       "tif": "Time in force",
       "tifGtc": "GTC — good till canceled",
@@ -211,7 +371,13 @@
       "tabTrades": "Trade history",
       "allPairs": "All pairs",
       "cancelAll": "Cancel all",
+      "cancelAllTitle": "Cancel all open orders?",
+      "cancelAllBody": "All open orders on {{pair}} will be pulled from the book. This cannot be undone.",
+      "confirmCancelAll": "Cancel all",
+      "keepOrders": "Keep orders",
       "cancelOne": "Cancel order {{id}}",
+      "roleMaker": "Maker",
+      "roleTaker": "Taker",
       "loginRequired": "Log in to see your orders.",
       "emptyOpen": "No open orders.",
       "emptyHistory": "No order history yet.",
@@ -245,6 +411,8 @@
       "title": "Trading assets",
       "subtitle": "Balances and estimated value of your account.",
       "hideSmall": "Hide small balances",
+      "totalValue": "Estimated total value",
+      "assetsCount": "{{total}} assets",
       "loadError": "Could not load balances: {{message}}",
       "emptyTitle": "No assets yet",
       "emptyBody": "Test-environment balances are adjusted manually by an administrator — ask an admin to top up test funds. Real deposits and withdrawals ship in a later phase.",
@@ -262,8 +430,35 @@
     "title": "Wallet",
     "subtitle": "Deposit, withdraw and track transfers per network.",
     "simulatedBadge": "Simulated environment — no real funds move",
+    "panel": {
+      "label": "Wallet operations",
+      "deposit": "Deposit",
+      "withdraw": "Withdraw",
+      "history": "History",
+      "networkLabel": "Network"
+    },
     "emptyTitle": "No networks yet",
     "emptyBody": "The network registry is empty. Try again later.",
+    "hero": {
+      "totalValue": "Estimated total value",
+      "available": "Available",
+      "inOrders": "In orders",
+      "show": "Show balances",
+      "hide": "Hide balances"
+    },
+    "assets": {
+      "title": "Your assets",
+      "description": "Coin balances and their estimated value.",
+      "search": "Search assets",
+      "searchPlaceholder": "Search asset (BTC, ETH…)",
+      "hideSmall": "Hide small balances (under $10)",
+      "empty": "No balances yet. Deposit or trade to get started.",
+      "noMatch": "No asset matches your search.",
+      "colAsset": "Asset",
+      "colAvailable": "Available",
+      "colInOrders": "In orders",
+      "colValue": "Estimated value"
+    },
     "loadError": "Could not load wallet data: {{message}}",
     "deposit": {
       "title": "Deposit via {{network}}",
@@ -272,6 +467,7 @@
       "addressError": "Could not create a deposit address. Try again shortly.",
       "copy": "Copy",
       "copiedToast": "Deposit address copied.",
+      "copied": "Copied",
       "memoNote": "Required memo: {{memo}} — always include this memo when depositing, or the funds will be lost.",
       "howTo": "Send only assets matching the {{network}} network to the address above. Transfers are detected automatically once they appear on-chain and reach the required confirmations.",
       "simulateTitle": "Simulated deposit (development only)",
@@ -297,6 +493,11 @@
       "memoLabel": "Memo",
       "memoOptional": "optional",
       "totalDeduction": "Total deducted (amount + fee)",
+      "receive": "You receive at the destination",
+      "confirmTitle": "Review this withdrawal",
+      "confirmDescription": "Check the destination address carefully — withdrawals cannot be canceled once approved.",
+      "confirmAction": "Confirm withdrawal",
+      "confirmCancel": "Go back",
       "submit": "Request withdrawal",
       "submitting": "Submitting…",
       "createdToast": "Withdrawal requested — track its status in the history.",
@@ -318,6 +519,9 @@
       "colTx": "Transaction",
       "emptyDeposits": "No deposits yet.",
       "emptyWithdrawals": "No withdrawals yet.",
+      "pageOf": "Page {{page}} of {{total}}",
+      "prevPage": "Prev",
+      "nextPage": "Next",
       "confirmations": "{{current}}/{{required}}",
       "done": "Done",
       "copyTx": "Copy transaction hash",
@@ -346,6 +550,12 @@
   },
   "auth": {
     "unverified": "Unverified",
+    "brand": {
+      "fact": "Prices straight from the market — real-time data, refreshed every second.",
+      "trustTokens": "Access tokens live in memory only; sessions renew through an HttpOnly cookie.",
+      "trustTwoFactor": "An extra layer of protection with two-factor authentication (TOTP) and recovery codes.",
+      "footer": "CoinBucket — real-time cryptocurrency market data."
+    },
     "login": {
       "title": "Log in",
       "description": "Welcome back to CoinBucket.",
@@ -365,7 +575,9 @@
       "email": "Email",
       "password": "Password",
       "displayName": "Display name",
-      "confirmPassword": "Confirm password"
+      "confirmPassword": "Confirm password",
+      "showPassword": "Show password",
+      "hidePassword": "Hide password"
     },
     "errors": {
       "emailInvalid": "Enter a valid email",
@@ -403,6 +615,7 @@
     },
     "common": {
       "save": "Save changes",
+      "saved": "Saved",
       "saving": "Saving…",
       "cancel": "Cancel",
       "continue": "Continue",
@@ -549,6 +762,9 @@
         "keyId": "Key ID (sent as the X-API-KEY header)",
         "secret": "Secret (used to sign HMAC-SHA256)",
         "acknowledge": "I have stored the secret somewhere safe.",
+        "reveal": "Reveal secret",
+        "hide": "Hide secret",
+        "hiddenAria": "Secret hidden — use the reveal button to show it",
         "done": "Done"
       },
       "signing": {
@@ -614,6 +830,10 @@
       "bellLabel": "Notifications ({{count}} unread)",
       "bellHeading": "Notifications",
       "bellEmpty": "No new notifications.",
+      "justNow": "Just now",
+      "minutesAgo": "{{count}} min ago",
+      "hoursAgo": "{{count}} h ago",
+      "daysAgo": "{{count}} d ago",
       "category": {
         "security": "Security",
         "account": "Account",
@@ -698,6 +918,8 @@
     "dashboard": {
       "title": "Dashboard",
       "subtitle": "CoinBucket operations status.",
+      "recentActivity": "Recent activity",
+      "noActivity": "No activity recorded yet.",
       "auditTitle": "Audit chain",
       "entryCount": "Entries",
       "headHash": "Head hash",

@@ -17,6 +17,8 @@
     "assets": "Tài sản",
     "more": "Tiện ích",
     "wallet": "Ví",
+    "portfolio": "Danh mục",
+    "convert": "Chuyển đổi",
     "login": "Đăng nhập",
     "register": "Đăng ký",
     "logout": "Đăng xuất",
@@ -31,12 +33,19 @@
   },
   "footer": {
     "product": "Sản phẩm",
+    "services": "Dịch vụ",
+    "tagline": "Giá coin trực tiếp, biểu đồ và danh sách theo dõi — cập nhật liên tục, bằng tiếng Việt.",
     "disclaimer": "Dữ liệu thị trường chỉ mang tính thông tin, không phải lời khuyên đầu tư.",
     "copyright": "© {{year}} CoinBucket — Bảo lưu mọi quyền."
   },
   "market": {
     "title": "Giá tiền mã hóa",
     "subtitle": "Giá trực tiếp theo vốn hóa thị trường, cập nhật liên tục.",
+    "hero": {
+      "title": "Thị trường tiền mã hoá theo thời gian thực",
+      "subtitleLive": "Vốn hóa toàn thị trường {{marketCap}} USD · {{coins}} đồng tiền — giá cập nhật liên tục.",
+      "startTrading": "Bắt đầu giao dịch"
+    },
     "search": {
       "placeholder": "Tìm kiếm đồng tiền…",
       "label": "Tìm kiếm đồng tiền"
@@ -46,13 +55,15 @@
       "price": "Giá",
       "change24h": "Thay đổi 24h",
       "marketCap": "Vốn hóa thị trường",
-      "volume24h": "Khối lượng 24h"
+      "volume24h": "Khối lượng 24h",
+      "sparkline": "Xu hướng 7 ngày"
     },
     "table": {
       "watchColumn": "Theo dõi",
       "empty": "Không tìm thấy đồng tiền nào."
     },
     "loadError": "Không tải được dữ liệu thị trường: {{message}}",
+    "errorRetry": "Thử lại",
     "stats": {
       "marketCap": "Vốn hóa thị trường",
       "volume24h": "Khối lượng 24h",
@@ -71,7 +82,8 @@
       "chartUnavailable": "Không tải được biểu đồ.",
       "noHistory": "Chưa đủ dữ liệu lịch sử giá.",
       "notFound": "Không tìm thấy đồng tiền.",
-      "error": "Đã xảy ra lỗi."
+      "error": "Đã xảy ra lỗi.",
+      "categories": "Phân loại"
     },
     "coinStats": {
       "marketCap": "Vốn hóa thị trường",
@@ -86,26 +98,170 @@
     "watch": {
       "add": "Thêm {{name}} vào danh sách theo dõi",
       "remove": "Xóa {{name}} khỏi danh sách theo dõi"
+    },
+    "alerts": {
+      "openButton": "Tạo cảnh báo giá cho {{name}}",
+      "dialogTitle": "Cảnh báo giá",
+      "dialogDescription": "Nhận thông báo khi {{name}} đạt điều kiện bên dưới. Tối đa 25 cảnh báo đang hoạt động.",
+      "kindLabel": "Loại cảnh báo",
+      "kind_above": "Giá cao hơn mức",
+      "kind_below": "Giá thấp hơn mức",
+      "kind_percentUp": "Tăng thêm",
+      "kind_percentDown": "Giảm đi",
+      "valueLabel": "Mức giá (USD)",
+      "valuePlaceholder": "VD 65000",
+      "percentLabel": "Phần trăm (%)",
+      "percentPlaceholder": "VD 10",
+      "percentSuffix": "%",
+      "submit": "Tạo cảnh báo",
+      "submitting": "Đang tạo…",
+      "createdToast": "Đã tạo cảnh báo giá.",
+      "myAlerts": "Cảnh báo của bạn cho {{symbol}}",
+      "noAlerts": "Chưa có cảnh báo nào cho đồng tiền này.",
+      "loginToCreate": "Đăng nhập để tạo và quản lý cảnh báo giá.",
+      "validation": {
+        "valueRequired": "Nhập mức giá.",
+        "valuePositive": "Mức giá phải lớn hơn 0.",
+        "percentRequired": "Nhập phần trăm.",
+        "percentPositive": "Phần trăm phải lớn hơn 0.",
+        "percentMax": "Phần trăm tối đa 1000."
+      }
+    }
+  },
+  "palette": {
+    "open": "Mở tìm kiếm nhanh",
+    "label": "Tìm kiếm nhanh",
+    "placeholder": "Tìm đồng tiền theo tên hoặc ký hiệu…",
+    "hint": "Ctrl K",
+    "noResults": "Không tìm thấy đồng tiền nào.",
+    "recent": "Tìm kiếm gần đây",
+    "clearRecent": "Xóa danh sách tìm kiếm gần đây",
+    "results": "Kết quả",
+    "navigate": "Đi đến {{name}}"
+  },
+  "alerts": {
+    "pageTitle": "Cảnh báo giá",
+    "pageDescription": "Quản lý các cảnh báo đã tạo. Cảnh báo được kích hoạt sẽ gửi thông báo trong ứng dụng.",
+    "statusFilterLabel": "Lọc theo trạng thái",
+    "statusAll": "Tất cả",
+    "status_active": "Đang hoạt động",
+    "status_triggered": "Đã kích hoạt",
+    "status_canceled": "Đã hủy",
+    "kindDesc_above": "Giá đạt trên {{value}}",
+    "kindDesc_below": "Giá giảm dưới {{value}}",
+    "kindDesc_percentUp": "Tăng {{percent}}% so với lúc tạo",
+    "kindDesc_percentDown": "Giảm {{percent}}% so với lúc tạo",
+    "colCoin": "Đồng tiền",
+    "colCurrent": "Giá hiện tại",
+    "colCondition": "Điều kiện",
+    "colStatus": "Trạng thái",
+    "colCreated": "Ngày tạo",
+    "colTriggered": "Kích hoạt",
+    "colActions": "Thao tác",
+    "triggerPrice": "tại {{price}}",
+    "cancel": "Hủy cảnh báo",
+    "canceledToast": "Đã hủy cảnh báo.",
+    "emptyTitle": "Chưa có cảnh báo giá nào",
+    "empty": "Chưa có cảnh báo giá nào. Mở trang một đồng tiền và nhấn biểu tượng chuông để tạo cảnh báo đầu tiên.",
+    "loadError": "Không tải được danh sách cảnh báo: {{message}}",
+    "errors": {
+      "AlertLimitReached": "Bạn đã có tối đa 25 cảnh báo đang hoạt động. Hủy bớt cảnh báo cũ trước khi tạo mới.",
+      "CoinNotFound": "Không tìm thấy đồng tiền.",
+      "Unknown": "Không tạo được cảnh báo: {{message}}"
+    }
+  },
+  "portfolio": {
+    "title": "Danh mục",
+    "subtitle": "Tổng giá trị tài khoản và biến động theo thời gian.",
+    "valueLabel": "Giá trị danh mục",
+    "change24h": "24h",
+    "noChange": "Chưa có dữ liệu 24h",
+    "chartTitle": "Biến động giá trị danh mục",
+    "rangeLabel": "Chọn khoảng thời gian",
+    "range_7": "7 ngày",
+    "range_30": "30 ngày",
+    "range_90": "90 ngày",
+    "rangeChange": "Kỳ này ({{range}} ngày)",
+    "chartEmpty": "Chưa có ảnh chụp nào trong khoảng thời gian này.",
+    "snapshotsPendingTitle": "Đang chờ dữ liệu lịch sử",
+    "snapshotsPendingBody": "Giá trị danh mục được chụp mỗi giờ. Trong vòng ~1 giờ sau lần đầu có số dư, biểu đồ và thay đổi 24h sẽ xuất hiện tại đây.",
+    "assetsTitle": "Tài sản trong danh mục",
+    "colAsset": "Tài sản",
+    "colAmount": "Số lượng",
+    "colValue": "Giá trị",
+    "colShare": "Tỷ trọng",
+    "emptyTitle": "Danh mục đang trống",
+    "emptyBody": "Chưa có tài sản nào trong tài khoản. Nạp tài sản thử nghiệm hoặc giao dịch để danh mục bắt đầu ghi nhận.",
+    "loadError": "Không tải được danh mục: {{message}}"
+  },
+  "convert": {
+    "title": "Chuyển đổi nhanh",
+    "subtitle": "Quy đổi tức thời giữa các tài sản theo giá sổ lệnh trực tiếp.",
+    "fromLabel": "Từ tài sản",
+    "toLabel": "Sang tài sản",
+    "amountLabel": "Số lượng",
+    "balance": "Số dư khả dụng: {{amount}} {{asset}}",
+    "receiveLabel": "Bạn nhận được (ước tính)",
+    "quoteTitle": "Báo giá",
+    "rate": "1 {{from}} ≈ {{price}} {{to}}",
+    "routeLabel": "Đường dẫn giá",
+    "expiresIn": "Hết hạn sau {{seconds}}s",
+    "expired": "Báo giá đã hết hạn",
+    "requote": "Lấy báo giá mới",
+    "execute": "Chuyển đổi ngay",
+    "executing": "Đang chuyển đổi…",
+    "swap": "Đảo chiều từ/sang",
+    "successToast": "Đã chuyển {{fromAmount}} {{fromAsset}} → {{toAmount}} {{toAsset}}.",
+    "quoteWaiting": "Nhập số lượng để nhận báo giá trực tiếp.",
+    "quoteLoading": "Đang lấy báo giá…",
+    "quoteFailed": "Không lấy được báo giá.",
+    "refresh": "Làm mới báo giá",
+    "cancel": "Hủy",
+    "confirmTitle": "Xác nhận lệnh chuyển đổi",
+    "confirmDescription": "Báo giá chỉ dùng một lần và hết hạn sau vài giây. Vui lòng kiểm tra lại số lượng trước khi tiếp tục.",
+    "validation": {
+      "amountRequired": "Nhập số lượng cần chuyển.",
+      "amountPositive": "Số lượng phải lớn hơn 0.",
+      "sameAsset": "Hai tài sản phải khác nhau."
+    },
+    "errors": {
+      "ConvertRouteNotFound": "Không có đường dẫn giá giữa hai tài sản này.",
+      "ConvertQuoteExpired": "Báo giá đã hết hạn — hãy lấy báo giá mới.",
+      "ConvertSlippageExceeded": "Giá vừa thay đổi quá mức cho phép. Lấy báo giá mới và thử lại.",
+      "ConvertBelowMinimum": "Số lượng chuyển đổi dưới mức tối thiểu của cặp giao dịch.",
+      "InsufficientFunds": "Số dư khả dụng không đủ.",
+      "Unknown": "Không chuyển đổi được: {{message}}"
     }
   },
   "watchlist": {
     "title": "Danh sách theo dõi",
     "subtitle": "Các đồng tiền bạn đang theo dõi.",
+    "emptyTitle": "Chưa có đồng tiền được gắn sao",
+    "emptyGuestTitle": "Danh sách trên thiết bị đang trống",
     "empty": "Danh sách theo dõi của bạn đang trống. Hãy gắn sao các đồng tiền ở trang thị trường để theo dõi tại đây.",
     "browse": "Xem thị trường",
-    "loadError": "Không tải được danh sách theo dõi: {{message}}"
+    "loadError": "Không tải được danh sách theo dõi: {{message}}",
+    "guestBadge": "Chưa đồng bộ",
+    "guestHint": "Danh sách này chỉ nằm trên thiết bị của bạn. Đăng nhập để đồng bộ vào tài khoản và theo dõi trên mọi thiết bị.",
+    "guestLogin": "Đăng nhập để đồng bộ",
+    "guestMergedToast": "Đã đồng bộ danh sách theo dõi vào tài khoản của bạn."
   },
   "trading": {
     "pairNotFound": "Không tìm thấy cặp {{pair}}",
     "pairNotFoundHint": "Kiểm tra lại địa chỉ hoặc chọn cặp khác từ danh sách.",
     "haltedBanner": "Giao dịch tạm dừng — không thể đặt lệnh mới cho cặp này.",
     "panelSwitch": "Chọn bảng hiển thị",
+    "marquee": {
+      "label": "Bảng giá 24h toàn sàn"
+    },
     "pairs": {
       "label": "Danh sách cặp giao dịch",
       "search": "Tìm cặp (BTC, ETH…)",
       "empty": "Không tìm thấy cặp nào.",
       "select": "Chọn cặp giao dịch",
-      "selectHint": "Tìm theo tên tài sản hoặc ký hiệu cặp."
+      "selectHint": "Tìm theo tên tài sản hoặc ký hiệu cặp.",
+      "favoriteAdd": "Thêm vào yêu thích",
+      "favoriteRemove": "Xóa khỏi yêu thích"
     },
     "pair": {
       "haltedTag": "Tạm dừng"
@@ -129,7 +285,9 @@
       "open": "M",
       "high": "C",
       "low": "T",
-      "close": "Đ"
+      "close": "Đ",
+      "fullscreen": "Toàn màn hình",
+      "exitFullscreen": "Thoát toàn màn hình"
     },
     "book": {
       "title": "Sổ lệnh",
@@ -163,6 +321,8 @@
       "marketHint": "Giá thị trường hiện tại ({{quote}})",
       "fee": "Phí ước tính",
       "percentLabel": "Chọn nhanh theo tỷ lệ số dư",
+      "stepDown": "Giảm một bước giá",
+      "stepUp": "Tăng một bước giá",
       "advanced": "Nâng cao",
       "tif": "Thời gian hiệu lực",
       "tifGtc": "GTC — hiệu lực đến khi hủy",
@@ -211,7 +371,13 @@
       "tabTrades": "Lịch sử giao dịch",
       "allPairs": "Tất cả các cặp",
       "cancelAll": "Hủy tất cả",
+      "cancelAllTitle": "Hủy toàn bộ lệnh mở?",
+      "cancelAllBody": "Toàn bộ lệnh mở trên {{pair}} sẽ bị rút khỏi sổ lệnh. Thao tác này không thể hoàn tác.",
+      "confirmCancelAll": "Hủy tất cả",
+      "keepOrders": "Giữ nguyên lệnh",
       "cancelOne": "Hủy lệnh {{id}}",
+      "roleMaker": "Maker",
+      "roleTaker": "Taker",
       "loginRequired": "Đăng nhập để xem lệnh của bạn.",
       "emptyOpen": "Không có lệnh nào đang mở.",
       "emptyHistory": "Chưa có lịch sử lệnh.",
@@ -245,6 +411,8 @@
       "title": "Tài sản giao dịch",
       "subtitle": "Số dư và giá trị ước tính của tài khoản.",
       "hideSmall": "Ẩn tài sản nhỏ",
+      "totalValue": "Tổng giá trị ước tính",
+      "assetsCount": "{{total}} tài sản",
       "loadError": "Không tải được số dư: {{message}}",
       "emptyTitle": "Chưa có tài sản nào",
       "emptyBody": "Số dư trên môi trường thử nghiệm được quản trị viên điều chỉnh thủ công — hãy liên hệ quản trị để nạp tài sản thử nghiệm. Nạp/rút tiền thật sẽ ra mắt ở giai đoạn sau.",
@@ -262,8 +430,35 @@
     "title": "Ví",
     "subtitle": "Nạp, rút và theo dõi lịch sử giao dịch trên từng mạng.",
     "simulatedBadge": "Môi trường mô phỏng — không chuyển tiền thật",
+    "panel": {
+      "label": "Nghiệp vụ ví",
+      "deposit": "Nạp",
+      "withdraw": "Rút",
+      "history": "Lịch sử",
+      "networkLabel": "Mạng"
+    },
     "emptyTitle": "Chưa có mạng nào",
     "emptyBody": "Sổ đăng ký mạng đang trống. Thử lại sau.",
+    "hero": {
+      "totalValue": "Tổng giá trị ước tính",
+      "available": "Khả dụng",
+      "inOrders": "Đang trong lệnh",
+      "show": "Hiện số dư",
+      "hide": "Ẩn số dư"
+    },
+    "assets": {
+      "title": "Tài sản của bạn",
+      "description": "Số dư theo từng tài sản và giá trị ước tính.",
+      "search": "Tìm tài sản",
+      "searchPlaceholder": "Tìm tài sản (BTC, ETH…)",
+      "hideSmall": "Ẩn số dư nhỏ (dưới 10 USD)",
+      "empty": "Chưa có số dư nào. Nạp tiền hoặc giao dịch để bắt đầu.",
+      "noMatch": "Không có tài sản nào khớp từ khóa tìm kiếm.",
+      "colAsset": "Tài sản",
+      "colAvailable": "Khả dụng",
+      "colInOrders": "Đang trong lệnh",
+      "colValue": "Giá trị ước tính"
+    },
     "loadError": "Không tải được dữ liệu ví: {{message}}",
     "deposit": {
       "title": "Nạp qua {{network}}",
@@ -272,6 +467,7 @@
       "addressError": "Không tạo được địa chỉ nạp. Thử lại sau.",
       "copy": "Sao chép",
       "copiedToast": "Đã sao chép địa chỉ nạp.",
+      "copied": "Đã sao chép",
       "memoNote": "Memo bắt buộc: {{memo}} — bắt buộc điền memo khi nạp, nếu không tài sản sẽ bị mất.",
       "howTo": "Chỉ gửi tài sản tương ứng với mạng {{network}} đến địa chỉ trên. Giao dịch được ghi nhận tự động sau khi xuất hiện trên chuỗi và xác nhận đủ số lần yêu cầu.",
       "simulateTitle": "Nạp mô phỏng (chỉ môi trường phát triển)",
@@ -297,6 +493,11 @@
       "memoLabel": "Memo",
       "memoOptional": "không bắt buộc",
       "totalDeduction": "Tổng trừ khỏi số dư (số lượng + phí)",
+      "receive": "Bạn nhận về tại địa chỉ đích",
+      "confirmTitle": "Xem lại yêu cầu rút tiền",
+      "confirmDescription": "Kiểm tra kỹ địa chỉ đích — yêu cầu rút không thể hủy sau khi được duyệt.",
+      "confirmAction": "Xác nhận rút",
+      "confirmCancel": "Quay lại",
       "submit": "Gửi yêu cầu rút",
       "submitting": "Đang gửi…",
       "createdToast": "Đã gửi yêu cầu rút — theo dõi trạng thái trong lịch sử.",
@@ -318,6 +519,9 @@
       "colTx": "Mã giao dịch",
       "emptyDeposits": "Chưa có giao dịch nạp nào.",
       "emptyWithdrawals": "Chưa có giao dịch rút nào.",
+      "pageOf": "Trang {{page}} / {{total}}",
+      "prevPage": "Trước",
+      "nextPage": "Sau",
       "confirmations": "{{current}}/{{required}}",
       "done": "Đủ",
       "copyTx": "Sao chép mã giao dịch",
@@ -346,6 +550,12 @@
   },
   "auth": {
     "unverified": "Chưa xác thực",
+    "brand": {
+      "fact": "Giá trực tiếp từ thị trường — dữ liệu thời gian thực, cập nhật từng giây.",
+      "trustTokens": "Token truy cập chỉ nằm trong bộ nhớ; phiên được gia hạn qua cookie HttpOnly.",
+      "trustTwoFactor": "Lớp bảo vệ bổ sung với xác thực hai bước (TOTP) và mã dự phòng.",
+      "footer": "CoinBucket — dữ liệu thị trường tiền mã hoá theo thời gian thực."
+    },
     "login": {
       "title": "Đăng nhập",
       "description": "Chào mừng trở lại CoinBucket.",
@@ -365,7 +575,9 @@
       "email": "Email",
       "password": "Mật khẩu",
       "displayName": "Tên hiển thị",
-      "confirmPassword": "Xác nhận mật khẩu"
+      "confirmPassword": "Xác nhận mật khẩu",
+      "showPassword": "Hiện mật khẩu",
+      "hidePassword": "Ẩn mật khẩu"
     },
     "errors": {
       "emailInvalid": "Email không hợp lệ.",
@@ -403,6 +615,7 @@
     },
     "common": {
       "save": "Lưu thay đổi",
+      "saved": "Đã lưu",
       "saving": "Đang lưu…",
       "cancel": "Hủy",
       "continue": "Tiếp tục",
@@ -549,6 +762,9 @@
         "keyId": "Key ID (gửi ở header X-API-KEY)",
         "secret": "Secret (dùng để ký HMAC-SHA256)",
         "acknowledge": "Tôi đã lưu secret ở nơi an toàn.",
+        "reveal": "Hiện secret",
+        "hide": "Ẩn secret",
+        "hiddenAria": "Secret đang ẩn — dùng nút hiện để xem",
         "done": "Hoàn tất"
       },
       "signing": {
@@ -614,6 +830,10 @@
       "bellLabel": "Thông báo ({{count}} chưa đọc)",
       "bellHeading": "Thông báo",
       "bellEmpty": "Không có thông báo mới.",
+      "justNow": "Vừa xong",
+      "minutesAgo": "{{count}} phút trước",
+      "hoursAgo": "{{count}} giờ trước",
+      "daysAgo": "{{count}} ngày trước",
       "category": {
         "security": "Bảo mật",
         "account": "Tài khoản",
@@ -698,6 +918,8 @@
     "dashboard": {
       "title": "Tổng quan",
       "subtitle": "Trạng thái vận hành của CoinBucket.",
+      "recentActivity": "Hoạt động gần đây",
+      "noActivity": "Chưa có hoạt động nào được ghi lại.",
       "auditTitle": "Chuỗi kiểm toán",
       "entryCount": "Số bản ghi",
       "headHash": "Hash đầu",

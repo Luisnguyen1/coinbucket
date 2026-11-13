@@ -4,7 +4,6 @@ import { SlidersHorizontal } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
-import { Skeleton } from '@/components/ui/skeleton'
 import { TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { adminQueries, type KycLimit } from '@/features/admin/api/admin-api'
 import { useUpdateKycLimits } from '@/features/admin/hooks/use-admin-mutations'
@@ -109,7 +108,18 @@ export function LimitsEditorPage() {
       {limits.isError ? (
         <AdminErrorState error={limits.error} onRetry={() => void limits.refetch()} />
       ) : limits.isLoading ? (
-        <Skeleton className="h-72 w-full rounded-xl" />
+        <div className="rounded-xl border bg-card" aria-hidden>
+          <div className="flex flex-col divide-y">
+            {Array.from({ length: 9 }, (_, i) => (
+              <div key={i} className="flex items-center gap-4 px-4 py-2">
+                <div className="skeleton-shimmer h-4 w-28 rounded bg-muted" />
+                <div className="min-w-0 flex-1" />
+                <div className="skeleton-shimmer h-8 w-32 rounded bg-muted" />
+                <div className="skeleton-shimmer h-8 w-32 rounded bg-muted" />
+              </div>
+            ))}
+          </div>
+        </div>
       ) : limits.data && limits.data.length === 0 ? (
         <AdminDataTable>
           <TableBody>
@@ -135,8 +145,16 @@ export function LimitsEditorPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {TIERS.flatMap((tier) =>
-                ACTIONS.map((action) => (
+              {TIERS.flatMap((tier) => [
+                <TableRow key={`tier-header-${tier}`} className="hover:bg-transparent">
+                  <TableCell
+                    colSpan={4}
+                    className="h-9 bg-muted/40 text-xs font-medium tracking-wide uppercase text-muted-foreground"
+                  >
+                    {t('admin.common.tier', { tier })}
+                  </TableCell>
+                </TableRow>,
+                ...ACTIONS.map((action) => (
                   <LimitRow
                     key={limitKey(tier, action, 'daily')}
                     tier={tier}
@@ -146,7 +164,7 @@ export function LimitsEditorPage() {
                     onChange={update}
                   />
                 )),
-              )}
+              ])}
             </TableBody>
           </AdminDataTable>
           {invalidKeys.length > 0 ? (

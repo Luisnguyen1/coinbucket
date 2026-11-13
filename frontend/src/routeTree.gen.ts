@@ -13,11 +13,14 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteRouteImport } from './routes/account/route'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AssetsRouteImport } from './routes/assets'
+import { Route as ConvertRouteImport } from './routes/convert'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
+import { Route as AccountAlertsRouteImport } from './routes/account/alerts'
 import { Route as AccountApiKeysRouteImport } from './routes/account/api-keys'
 import { Route as AccountKycRouteImport } from './routes/account/kyc'
 import { Route as AccountNotificationsRouteImport } from './routes/account/notifications'
@@ -53,9 +56,19 @@ const AssetsRoute = AssetsRouteImport.update({
   path: '/assets',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ConvertRoute = ConvertRouteImport.update({
+  id: '/convert',
+  path: '/convert',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PortfolioRoute = PortfolioRouteImport.update({
+  id: '/portfolio',
+  path: '/portfolio',
   getParentRoute: () => rootRouteImport,
 } as any)
 const RegisterRoute = RegisterRouteImport.update({
@@ -76,6 +89,11 @@ const WatchlistRoute = WatchlistRouteImport.update({
 const AccountIndexRoute = AccountIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
+const AccountAlertsRoute = AccountAlertsRouteImport.update({
+  id: '/alerts',
+  path: '/alerts',
   getParentRoute: () => AccountRouteRoute,
 } as any)
 const AccountApiKeysRoute = AccountApiKeysRouteImport.update({
@@ -154,10 +172,13 @@ export interface FileRoutesByFullPath {
   '/account': typeof AccountRouteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/assets': typeof AssetsRoute
+  '/convert': typeof ConvertRoute
   '/login': typeof LoginRoute
+  '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
+  '/account/alerts': typeof AccountAlertsRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/kyc': typeof AccountKycRoute
   '/account/notifications': typeof AccountNotificationsRoute
@@ -177,10 +198,13 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assets': typeof AssetsRoute
+  '/convert': typeof ConvertRoute
   '/login': typeof LoginRoute
+  '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
+  '/account/alerts': typeof AccountAlertsRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/kyc': typeof AccountKycRoute
   '/account/notifications': typeof AccountNotificationsRoute
@@ -203,10 +227,13 @@ export interface FileRoutesById {
   '/account': typeof AccountRouteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
   '/assets': typeof AssetsRoute
+  '/convert': typeof ConvertRoute
   '/login': typeof LoginRoute
+  '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
+  '/account/alerts': typeof AccountAlertsRoute
   '/account/api-keys': typeof AccountApiKeysRoute
   '/account/kyc': typeof AccountKycRoute
   '/account/notifications': typeof AccountNotificationsRoute
@@ -230,10 +257,13 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/assets'
+    | '/convert'
     | '/login'
+    | '/portfolio'
     | '/register'
     | '/wallet'
     | '/watchlist'
+    | '/account/alerts'
     | '/account/api-keys'
     | '/account/kyc'
     | '/account/notifications'
@@ -253,10 +283,13 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/assets'
+    | '/convert'
     | '/login'
+    | '/portfolio'
     | '/register'
     | '/wallet'
     | '/watchlist'
+    | '/account/alerts'
     | '/account/api-keys'
     | '/account/kyc'
     | '/account/notifications'
@@ -278,10 +311,13 @@ export interface FileRouteTypes {
     | '/account'
     | '/admin'
     | '/assets'
+    | '/convert'
     | '/login'
+    | '/portfolio'
     | '/register'
     | '/wallet'
     | '/watchlist'
+    | '/account/alerts'
     | '/account/api-keys'
     | '/account/kyc'
     | '/account/notifications'
@@ -304,7 +340,9 @@ export interface RootRouteChildren {
   AccountRouteRoute: typeof AccountRouteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
   AssetsRoute: typeof AssetsRoute
+  ConvertRoute: typeof ConvertRoute
   LoginRoute: typeof LoginRoute
+  PortfolioRoute: typeof PortfolioRoute
   RegisterRoute: typeof RegisterRoute
   WalletRoute: typeof WalletRoute
   WatchlistRoute: typeof WatchlistRoute
@@ -343,11 +381,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AssetsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/convert': {
+      id: '/convert'
+      path: '/convert'
+      fullPath: '/convert'
+      preLoaderRoute: typeof ConvertRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/portfolio': {
+      id: '/portfolio'
+      path: '/portfolio'
+      fullPath: '/portfolio'
+      preLoaderRoute: typeof PortfolioRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/register': {
@@ -376,6 +428,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/account/'
       preLoaderRoute: typeof AccountIndexRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
+    '/account/alerts': {
+      id: '/account/alerts'
+      path: '/alerts'
+      fullPath: '/account/alerts'
+      preLoaderRoute: typeof AccountAlertsRouteImport
       parentRoute: typeof AccountRouteRoute
     }
     '/account/api-keys': {
@@ -480,6 +539,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AccountRouteRouteChildren {
+  AccountAlertsRoute: typeof AccountAlertsRoute
   AccountApiKeysRoute: typeof AccountApiKeysRoute
   AccountKycRoute: typeof AccountKycRoute
   AccountNotificationsRoute: typeof AccountNotificationsRoute
@@ -490,6 +550,7 @@ interface AccountRouteRouteChildren {
 }
 
 const AccountRouteRouteChildren: AccountRouteRouteChildren = {
+  AccountAlertsRoute: AccountAlertsRoute,
   AccountApiKeysRoute: AccountApiKeysRoute,
   AccountKycRoute: AccountKycRoute,
   AccountNotificationsRoute: AccountNotificationsRoute,
@@ -526,7 +587,9 @@ const rootRouteChildren: RootRouteChildren = {
   AccountRouteRoute: AccountRouteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
   AssetsRoute: AssetsRoute,
+  ConvertRoute: ConvertRoute,
   LoginRoute: LoginRoute,
+  PortfolioRoute: PortfolioRoute,
   RegisterRoute: RegisterRoute,
   WalletRoute: WalletRoute,
   WatchlistRoute: WatchlistRoute,

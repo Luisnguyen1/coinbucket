@@ -101,3 +101,43 @@ live quotes.
 No eyebrow/kicker labels, no gradient text, no icon-card page scaffolds, no glass decoration, no
 colored left borders on cards, no hard offset shadows, no mono-as-costume, no emoji/unicode-glyph
 icons (lucide only), no border+shadow double elevation, contrast ≥4.5:1 body text.
+
+---
+
+## Elevation layer (2026-11-13 UI excellence pass — binding for this pass)
+
+The identity above stands. This pass elevates every surface to award-grade craft. Modes: **Operate**
+for terminal/account/admin/wallet surfaces, **Persuade** for home marketing hero and auth screens.
+When this section and an older ban conflict, this section wins for the listed exceptions only.
+
+### Allowed new vocabulary (the only additions)
+
+- **Ambient brand glow:** at most one radial amber glow per page, `color-mix(var(--primary) 4–8%,
+  transparent)`, behind the hero/page top on dark. Never a gradient text, never on data panels.
+- **Chart area gradient fills** under line/area charts (up-green→transparent, down-red→transparent,
+  portfolio→amber→transparent). Standard exchange language, not decoration.
+- **Entrance choreography (load, not scroll):** staggered fade + 8–12px rise on first paint of a
+  page's sections (60–80ms stagger, ≤350ms ease-out). Hero/lead content only; tables may fade as one
+  unit. Nothing scroll-linked. Nothing enters twice. Honor `prefers-reduced-motion`.
+- **Hover layer:** linked cards lift 2px (`translate-y`) with border brighten; buttons brighten on
+  hover and scale 0.98 on press; nav underline draws; row hover = full-row tint. 150–200ms.
+- **Ticker marquee:** duplicated track, 30–60s loop, pauses on hover, `aria-hidden` on the clone,
+  disabled under reduced motion.
+- **Shimmer skeletons:** sweep highlight instead of pulse, 1.4–1.8s loop, paused under reduced motion.
+- **Count-up** on hero/global stat numerals on first paint only (≤800ms, tabular, no layout shift).
+- **Depth bars** in the order book: horizontal bid/ask depth tint behind each price row
+  (up/down at 8–14% alpha), rows animate width via CSS transition only.
+- **Coin brand logos:** local `/coins/<slug>.svg` (18 already downloaded from thesvg.org) with
+  API-image and letter-avatar fallbacks. Real brand art everywhere a coin appears.
+
+### Bans that still hold (unchanged)
+
+No violet accent, no gradient text, no glass/blur cards, no colored left borders, no emoji icons,
+lucide only, no tilt/parallax/scroll-jacking, contrast ≥4.5:1 body text, tabular numerals, no
+border+shadow double elevation on resting surfaces, no invented data — all numbers come from the
+live API/hooks.
+
+### Motion budget per page
+
+One entrance choreography + one continuous element (marquee, shimmer, or glow) + the live flash
+layer. Never more. Auth screens may add one brand moment (animated amber field, ≤3 elements).

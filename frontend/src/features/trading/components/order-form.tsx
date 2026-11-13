@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { ChevronDown, Minus, Plus } from 'lucide-react'
+import { ChevronDown, Loader2, Minus, Plus } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -13,8 +13,11 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import {
+  Tabs,
+  TabsList,
+  TabsTrigger,
+} from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 import { newIdempotencyKey, usePlaceOrder } from '../api/mutations'
@@ -128,6 +131,7 @@ export function OrderForm({
   )
   /** Market orders take; resting limit orders make (unless they cross). Bps → fraction. */
   const feeRate = fees ? (type === 'market' ? fees.takerBps : fees.makerBps) / 10_000 : undefined
+  const fee = total && feeRate !== undefined ? feeEstimate(total, feeRate) : ''
 
   const input: OrderFormInput = { side, type, timeInForce, stp, price, quantity, stopPrice }
   const issues = useMemo(
@@ -138,6 +142,7 @@ export function OrderForm({
   const showErrors = submitted || placeOrder.isError
 
   const disabled = halted || !isAuthenticated
+  const pending = placeOrder.isPending
 
   function applyPercent(percent: number) {
     if (!available) return
@@ -166,7 +171,7 @@ export function OrderForm({
   function handleSubmit(event: React.FormEvent) {
     event.preventDefault()
     setSubmitted(true)
-    if (issues.length > 0 || disabled) return
+    if (issues.length > 0 || disabled || pending) return
 
     placeOrder.mutate(
       {
@@ -216,26 +221,34 @@ export function OrderForm({
 
   return (
     <form
-      className="flex min-h-0 flex-col gap-3 p-3"
+      className="flex min-h-0 flex-col gap-2.5 p-3"
       onSubmit={handleSubmit}
       aria-label={t('trading.form.title')}
     >
       <Tabs value={type} onValueChange={(value) => setType(value as OrderType)}>
-        <TabsList className="w-full">
+        <TabsList className="h-8 w-full bg-muted/70 p-0.5">
           {ORDER_TYPES.map(({ value, labelKey }) => (
-            <TabsTrigger key={value} value={value} className="text-xs">
+            <TabsTrigger key={value} value={value} className="h-7 px-2 text-xs">
               {t(labelKey)}
             </TabsTrigger>
           ))}
         </TabsList>
       </Tabs>
 
-      {/* Buy/Sell side toggle — direction colors are reserved for exactly this. */}
+      {/* Buy/Sell side toggle — direction colors are reserved for exactly this.
+          The tinted thumb slides between the two halves (150ms, transform only). */}
       <div
-        className="grid grid-cols-2 gap-1 rounded-lg bg-muted p-1"
+        className="relative grid grid-cols-2 rounded-lg bg-muted p-1"
         role="group"
         aria-label={t('trading.form.sideLabel')}
       >
+        <span
+          aria-hidden
+          className={cn(
+            'absolute top-1 bottom-1 left-1 w-[calc(50%-0.25rem)] rounded-md transition-[transform,background-color] duration-150 ease-out motion-reduce:transition-none',
+            side === 'buy' ? 'translate-x-0 bg-up/15' : 'translate-x-full bg-down/15',
+          )}
+        />
         {(['buy', 'sell'] as const).map((option) => (
           <button
             key={option}
@@ -243,10 +256,10 @@ export function OrderForm({
             aria-pressed={side === option}
             onClick={() => setSide(option)}
             className={cn(
-              'h-8 rounded-md text-sm font-medium transition-colors',
+              'relative z-10 h-8 rounded-md text-sm font-semibold transition-colors duration-150',
+              side === option && option === 'buy' && 'text-up',
+              side === option && option === 'sell' && 'text-down',
               side !== option && 'text-muted-foreground hover:text-foreground',
-              side === option && option === 'buy' && 'bg-up/15 text-up',
-              side === option && option === 'sell' && 'bg-down/15 text-down',
             )}
           >
             {t(`trading.side.${option}`)}
@@ -257,7 +270,7 @@ export function OrderForm({
       <div className="flex items-center justify-between text-xs">
         <span className="text-muted-foreground">{t('trading.form.available')}</span>
         {isAuthenticated ? (
-          <span className="tabular-nums">
+          <span className="font-medium tabular-nums">
             {available !== undefined
               ? `${fmt.amount(available, 6)} ${side === 'buy' ? pair.quoteAsset : pair.baseAsset}`
               : '—'}
@@ -274,6 +287,7 @@ export function OrderForm({
           label={t('trading.form.stopPrice', { quote: pair.quoteAsset })}
           error={showErrors ? t0(issueForField(issues, 'stopPrice'), tAny) : undefined}
         >
+          <UnitSuffix unit={pair.quoteAsset} />
           <Input
             value={stopPrice}
             onChange={(e) => setStopPrice(e.target.value)}
@@ -281,7 +295,7 @@ export function OrderForm({
             autoComplete="off"
             placeholder="0"
             aria-label={t('trading.form.stopPrice', { quote: pair.quoteAsset })}
-            className="h-9 text-right tabular-nums"
+            className="h-9 pr-11 text-right tabular-nums"
             aria-invalid={(showErrors && !!issueForField(issues, 'stopPrice')) || undefined}
             disabled={disabled}
           />
@@ -297,6 +311,9 @@ export function OrderForm({
             onMinus={() => stepPrice(-1)}
             onPlus={() => stepPrice(1)}
             disabled={disabled}
+            unit={pair.quoteAsset}
+            downLabel={t('trading.form.stepDown')}
+            upLabel={t('trading.form.stepUp')}
           />
           <Input
             ref={priceInputRef}
@@ -306,16 +323,20 @@ export function OrderForm({
             autoComplete="off"
             placeholder="0"
             aria-label={t('trading.form.price', { quote: pair.quoteAsset })}
-            className="h-9 pr-16 text-right tabular-nums"
+            className="h-9 pr-[104px] text-right tabular-nums"
             aria-invalid={(showErrors && !!issueForField(issues, 'price')) || undefined}
             disabled={disabled}
           />
         </Field>
       ) : (
-        <p className="text-xs text-muted-foreground">
-          {t('trading.form.marketHint', { quote: pair.quoteAsset })}
-          {referencePrice ? ` ≈ ${fmt.amount(referencePrice, 8)}` : ''}
-        </p>
+        <div className="flex items-center justify-between rounded-md bg-muted/50 px-2.5 py-2 text-xs">
+          <span className="text-muted-foreground">
+            {t('trading.form.marketHint', { quote: pair.quoteAsset })}
+          </span>
+          <span className="font-medium tabular-nums">
+            {referencePrice ? `≈ ${fmt.amount(referencePrice, 8)}` : '—'}
+          </span>
+        </div>
       )}
 
       <Field
@@ -326,6 +347,9 @@ export function OrderForm({
           onMinus={() => stepQuantity(-1)}
           onPlus={() => stepQuantity(1)}
           disabled={disabled}
+          unit={pair.baseAsset}
+          downLabel={t('trading.form.stepDown')}
+          upLabel={t('trading.form.stepUp')}
         />
         <Input
           value={quantity}
@@ -334,14 +358,14 @@ export function OrderForm({
           autoComplete="off"
           placeholder="0"
           aria-label={t('trading.form.quantity', { base: pair.baseAsset })}
-          className="h-9 pr-16 text-right tabular-nums"
+          className="h-9 pr-[104px] text-right tabular-nums"
           aria-invalid={(showErrors && !!issueForField(issues, 'quantity')) || undefined}
           disabled={disabled}
         />
       </Field>
 
       <div
-        className="grid grid-cols-4 gap-1"
+        className="grid grid-cols-4 gap-1.5"
         role="group"
         aria-label={t('trading.form.percentLabel')}
       >
@@ -351,7 +375,7 @@ export function OrderForm({
             type="button"
             size="sm"
             variant="outline"
-            className="h-6 text-[11px] tabular-nums"
+            className="h-7 text-[11px] font-medium tabular-nums transition-colors hover:border-primary/40 hover:text-primary max-lg:h-11"
             disabled={disabled}
             onClick={() => applyPercent(percent)}
           >
@@ -360,37 +384,39 @@ export function OrderForm({
         ))}
       </div>
 
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-muted-foreground">
-          {t('trading.form.total', { quote: pair.quoteAsset })}
-        </span>
-        <span className="tabular-nums">
-          {total ? fmt.amount(total, 2) : '—'}
-          {total && feeRate !== undefined ? (
-            <span className="ml-2 text-muted-foreground">
-              {t('trading.form.fee')} ≈ {fmt.amount(feeEstimate(total, feeRate), 4)}
-            </span>
-          ) : null}
-        </span>
+      {/* Quiet estimate breakdown: total + fee, never fighting the inputs. */}
+      <div className="flex flex-col gap-1.5 border-t border-dashed pt-2.5 text-xs">
+        <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">
+            {t('trading.form.total', { quote: pair.quoteAsset })}
+          </span>
+          <span className="font-medium tabular-nums">{total ? fmt.amount(total, 2) : '—'}</span>
+        </div>
+        <div className="flex items-center justify-between">
+          <span className="text-muted-foreground">{t('trading.form.fee')}</span>
+          <span className="text-muted-foreground tabular-nums">
+            {fee ? `≈ ${fmt.amount(fee, 4)}` : '—'}
+          </span>
+        </div>
+        {showErrors && issueForField(issues, 'total') && (
+          <p className="text-destructive" role="alert">
+            {t0(issueForField(issues, 'total'), tAny)}
+          </p>
+        )}
       </div>
-      {showErrors && issueForField(issues, 'total') && (
-        <p className="text-xs text-destructive" role="alert">
-          {t0(issueForField(issues, 'total'), tAny)}
-        </p>
-      )}
 
       {/* Advanced: time-in-force + STP, collapsed by default. */}
       <div>
         <button
           type="button"
-          className="flex w-full items-center justify-between text-xs text-muted-foreground hover:text-foreground"
+          className="flex w-full items-center justify-between text-xs text-muted-foreground transition-colors hover:text-foreground"
           aria-expanded={showAdvanced}
           onClick={() => setShowAdvanced((open) => !open)}
         >
           {t('trading.form.advanced')}
           <ChevronDown
             aria-hidden
-            className={cn('size-4 transition-transform', showAdvanced && 'rotate-180')}
+            className={cn('size-4 transition-transform duration-150', showAdvanced && 'rotate-180')}
           />
         </button>
         {showAdvanced && (
@@ -426,23 +452,38 @@ export function OrderForm({
         )}
       </div>
 
-      <Button
-        type="submit"
-        disabled={disabled}
-        className={cn(
-          'h-10 font-semibold',
-          side === 'buy'
-            ? 'bg-up text-[oklch(0.16_0.05_158)] hover:bg-up/90'
-            : 'bg-down text-white hover:bg-down/90',
-        )}
-      >
-        {halted
-          ? t('trading.form.haltedSubmit')
-          : isAuthenticated
-            ? t(`trading.form.submit_${side}`, { base: pair.baseAsset })
-            : t('trading.form.loginToTrade')}
-      </Button>
-      {placeOrder.isPending && <Skeleton className="h-3 w-full" aria-hidden />}
+      {halted ? (
+        <Button type="submit" disabled className="h-10 text-sm font-semibold">
+          {t('trading.form.haltedSubmit')}
+        </Button>
+      ) : !isAuthenticated ? (
+        // Logged out: the CTA navigates to login instead of sitting dead-disabled.
+        <Link
+          to="/login"
+          className={cn(
+            'flex h-10 items-center justify-center rounded-md text-sm font-semibold transition-[filter,transform] hover:brightness-110 active:scale-[0.99] motion-reduce:transition-none motion-reduce:active:scale-none',
+            side === 'buy'
+              ? 'bg-up text-[oklch(0.16_0.05_158)]'
+              : 'bg-down text-[oklch(0.985_0.002_250)]',
+          )}
+        >
+          {t('trading.form.loginToTrade')}
+        </Link>
+      ) : (
+        <Button
+          type="submit"
+          disabled={pending}
+          className={cn(
+            'h-10 text-sm font-semibold transition-[filter,transform] duration-150 hover:brightness-110 active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-none',
+            side === 'buy'
+              ? 'bg-up text-[oklch(0.16_0.05_158)]'
+              : 'bg-down text-[oklch(0.985_0.002_250)]',
+          )}
+        >
+          {pending && <Loader2 aria-hidden className="size-4 animate-spin" />}
+          {t(`trading.form.submit_${side}`, { base: pair.baseAsset })}
+        </Button>
+      )}
     </form>
   )
 }
@@ -469,32 +510,52 @@ function Field({
   )
 }
 
+/** Quiet unit tag pinned inside the right edge of an input (no steppers). */
+function UnitSuffix({ unit }: { unit: string }) {
+  return (
+    <span className="pointer-events-none absolute inset-y-0 right-2.5 z-10 flex items-center text-[10px] font-medium tracking-wide text-muted-foreground">
+      {unit}
+    </span>
+  )
+}
+
+/** Unit label + tick steppers sharing the input's right edge. */
 function StepButtons({
   onMinus,
   onPlus,
   disabled,
+  unit,
+  downLabel,
+  upLabel,
 }: {
   onMinus: () => void
   onPlus: () => void
   disabled: boolean
+  unit: string
+  downLabel: string
+  upLabel: string
 }) {
   return (
-    <span className="absolute inset-y-0 right-1 flex items-center gap-0.5">
+    <span className="absolute inset-y-0 right-1 z-10 flex items-center gap-0.5">
+      <span className="pr-0.5 text-[10px] font-medium tracking-wide text-muted-foreground">
+        {unit}
+      </span>
+      <span aria-hidden className="h-4 w-px bg-border" />
       <button
         type="button"
-        aria-label="-"
+        aria-label={downLabel}
         disabled={disabled}
         onClick={onMinus}
-        className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+        className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 max-lg:size-7"
       >
         <Minus aria-hidden className="size-3" />
       </button>
       <button
         type="button"
-        aria-label="+"
+        aria-label={upLabel}
         disabled={disabled}
         onClick={onPlus}
-        className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:opacity-40"
+        className="flex size-6 items-center justify-center rounded text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:pointer-events-none disabled:opacity-40 max-lg:size-7"
       >
         <Plus aria-hidden className="size-3" />
       </button>

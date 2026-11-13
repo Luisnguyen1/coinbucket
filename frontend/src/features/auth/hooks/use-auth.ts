@@ -1,10 +1,21 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
+import { mergeGuestWatchlist } from '@/features/market/hooks/use-watchlist'
 import type { LoginRequest, RegisterRequest, TwoFactorLoginRequest } from '@/lib/api/types'
 import { isTwoFactorChallenge } from '@/lib/api/types'
 
 import { authApi } from '../api/auth-api'
 import { useAuthStore } from '../store'
+
+/**
+ * After any successful sign-in, fold the visitor's localStorage guest watchlist
+ * into the account (WCH-002). Fire-and-forget: failures keep the local set and
+ * retry at the next login.
+ */
+function useMergeGuestWatchlistOnSession() {
+  const queryClient = useQueryClient()
+  return () => void mergeGuestWatchlist(queryClient)
+}
 
 export function useAuth() {
   const status = useAuthStore((s) => s.status)
@@ -33,6 +44,7 @@ export function getAccessToken(): string | null {
 
 export function useLogin() {
   const setSession = useAuthStore((s) => s.setSession)
+  const mergeGuestWatchlistOnSession = useMergeGuestWatchlistOnSession()
   return useMutation({
     mutationFn: (body: LoginRequest) => authApi.login(body),
     onSuccess: (result) => {
@@ -40,6 +52,7 @@ export function useLogin() {
       // Either way the handshake tells us whether the account has 2FA enabled.
       if (!isTwoFactorChallenge(result)) {
         setSession(result, false)
+        mergeGuestWatchlistOnSession()
       } else {
         useAuthStore.getState().setTwoFactorEnabled(true)
       }
@@ -50,9 +63,13 @@ export function useLogin() {
 /** Step 2 of sign-in for accounts with 2FA: exchange the ticket + TOTP/recovery code for a session. */
 export function useLoginTwoFactor() {
   const setSession = useAuthStore((s) => s.setSession)
+  const mergeGuestWatchlistOnSession = useMergeGuestWatchlistOnSession()
   return useMutation({
     mutationFn: (body: TwoFactorLoginRequest) => authApi.loginTwoFactor(body),
-    onSuccess: (result) => setSession(result, true),
+    onSuccess: (result) => {
+      setSession(result, true)
+      mergeGuestWatchlistOnSession()
+    },
   })
 }
 

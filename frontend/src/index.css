@@ -39,6 +39,7 @@
   --success-foreground: oklch(0.985 0.002 250);
   --warning: oklch(0.68 0.15 60);
   --warning-foreground: oklch(0.24 0.05 60);
+  --warning-strong: oklch(0.55 0.13 60); /* warning as TEXT on light surfaces: ≥4.5:1 */
   --info: oklch(0.55 0.12 245);
   --info-foreground: oklch(0.985 0.002 250);
   --chart-1: oklch(0.72 0.16 75); /* brand amber */
@@ -73,6 +74,7 @@
   --success-foreground: oklch(0.16 0.05 158);
   --warning: oklch(0.78 0.14 55);
   --warning-foreground: oklch(0.24 0.06 55);
+  --warning-strong: oklch(0.78 0.14 55); /* full amber-orange reads fine on dark */
   --info: oklch(0.68 0.12 245);
   --info-foreground: oklch(0.16 0.04 245);
   --chart-1: oklch(0.8 0.16 82);
@@ -107,6 +109,7 @@
   --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
+  --color-warning-strong: var(--warning-strong);
   --color-info: var(--info);
   --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
@@ -122,6 +125,12 @@
   --shadow-overlay: 0 8px 24px -4px oklch(0 0 0 / 40%), 0 2px 6px -2px oklch(0 0 0 / 30%);
   --animate-flash-up: flash-up 0.5s ease-out;
   --animate-flash-down: flash-down 0.5s ease-out;
+  /* Elevation layer (DESIGN.md) — reusable motion vocabulary for pages and primitives.
+     `animate-shimmer` = sweep highlight for loading surfaces; override --shimmer-duration
+     to retime. `animate-marquee` = ticker loop (translateX -50%, duplicate track);
+     override --marquee-duration (30–60s). */
+  --animate-shimmer: shimmer var(--shimmer-duration, 1.6s) ease-in-out infinite;
+  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
 }
 
 @layer base {
@@ -200,9 +209,174 @@
   animation: flash-down 0.5s ease-out;
 }
 
+/*
+ * Elevation layer (DESIGN.md 2026-11-13 pass) — shared motion vocabulary.
+ * All of it is load/interaction only (never scroll-linked) and disabled under
+ * prefers-reduced-motion. Entrances animate `transform`; hover lifts use the
+ * standalone `translate` property, so the two compose without fighting.
+ */
+
+/* Shimmer: sweep highlight for loading surfaces (1.4–1.8s loop). */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Marquee: duplicated-track ticker loop; pair with `.marquee-viewport` for hover pause. */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Entrance choreography: staggered fade + 12px rise on first paint (load, never scroll). */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter-up {
+  /* `backwards` holds the hidden state during the stagger delay, then releases the
+     element to its natural styles — hover lifts on the same subtree keep working. */
+  animation: enter-up 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.enter-delay-1 { animation-delay: 60ms; }
+.enter-delay-2 { animation-delay: 120ms; }
+.enter-delay-3 { animation-delay: 180ms; }
+.enter-delay-4 { animation-delay: 240ms; }
+.enter-delay-5 { animation-delay: 300ms; }
+.enter-delay-6 { animation-delay: 360ms; }
+
+/* Hover layer for LINKED cards only: 2px lift + border brighten (resting cards: border only). */
+.card-hover {
+  transition:
+    translate 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+.card-hover:hover {
+  translate: 0 -2px;
+  border-color: color-mix(in oklch, var(--foreground) 24%, transparent);
+}
+
+/*
+ * Nav underline draw (header hover layer): links stretch to full header height so
+ * the 2px bar meets the header's bottom border, Binance-tab style. Hover draws the
+ * bar in; the active route (TanStack `active` class, `aria-current`, or an open
+ * dropdown trigger) keeps it persistent in the brand amber. Pure state indicator —
+ * safe under reduced motion.
+ */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  right: 0.75rem;
+  bottom: -1px; /* overlay the header's 1px bottom border */
+  left: 0.75rem;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+}
+
+.nav-link:hover::after,
+.nav-link.active::after,
+.nav-link[aria-current='page']::after,
+.nav-link[data-state='open']::after {
+  transform: scaleX(1);
+}
+
+/* Shimmer fill for skeletons: highlight sweeps over the accent well. */
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 25%,
+    color-mix(in oklch, var(--foreground) 9%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: var(--animate-shimmer);
+}
+
+/* Pause a marquee track while the pointer is over its viewport. */
+.marquee-viewport:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Single ambient brand glow per page: page-top only, dark theme only (never data panels). */
+.dark .ambient-glow {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  height: min(30rem, 60svh);
+  pointer-events: none;
+  background: radial-gradient(
+    56rem 26rem at 50% -8rem,
+    color-mix(in oklch, var(--primary) 6%, transparent),
+    transparent 70%
+  );
+}
+
+/* Input/select hover affordance; focus and invalid states always win over hover. */
+[data-slot='input']:hover:not(:focus):not([aria-invalid]),
+[data-slot='select-trigger']:hover:not(:focus):not([aria-invalid]) {
+  border-color: color-mix(in oklch, var(--foreground) 25%, transparent);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .flash-up,
   .flash-down {
     animation: none;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
+    background-image: none;
+  }
+
+  .animate-shimmer,
+  .animate-marquee {
+    animation: none;
+  }
+
+  .enter-up,
+  .enter-delay-1,
+  .enter-delay-2,
+  .enter-delay-3,
+  .enter-delay-4,
+  .enter-delay-5,
+  .enter-delay-6 {
+    animation: none;
+  }
+
+  .card-hover,
+  .card-hover:hover {
+    translate: none;
+    transition: border-color 180ms ease-out;
+  }
+
+  .nav-link::after {
+    transition: none;
   }
 }

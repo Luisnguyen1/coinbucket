@@ -8,11 +8,12 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { FormField } from '@/features/auth/components/form-field'
 import { applyServerErrors } from '@/lib/forms'
 
 import { useSetAntiPhishingCode } from '../hooks/use-security'
+import { SecurityCardHeader } from './security-card-header'
 
 const CODE_MIN = 4
 const CODE_MAX = 20
@@ -57,10 +58,11 @@ export function AntiPhishingCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('account.security.antiPhishing.title')}</CardTitle>
-        <CardDescription>{t('account.security.antiPhishing.description')}</CardDescription>
-      </CardHeader>
+      <SecurityCardHeader
+        icon={MailCheck}
+        title={t('account.security.antiPhishing.title')}
+        description={t('account.security.antiPhishing.description')}
+      />
       <CardContent>
         <form onSubmit={onSubmit} className="grid max-w-md gap-4" noValidate>
           <FormField

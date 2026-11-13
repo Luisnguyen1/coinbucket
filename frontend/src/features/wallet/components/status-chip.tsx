@@ -1,4 +1,5 @@
 import { Badge } from '@/components/ui/badge'
+import { Check, CircleDot, Loader2, X } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import type { DepositStatus, WithdrawalStatus } from '../api/types'
@@ -52,6 +53,20 @@ function chipToneFor(status: string): ChipTone {
   }
 }
 
+/** Status glyph: spinner while waiting, check on success, x on rejection, dot in-pipeline. */
+function ChipGlyph({ tone }: { tone: ChipTone }) {
+  switch (tone) {
+    case 'pending':
+      return <Loader2 aria-hidden className="animate-spin motion-reduce:animate-none" />
+    case 'ok':
+      return <Check aria-hidden />
+    case 'bad':
+      return <X aria-hidden />
+    case 'info':
+      return <CircleDot aria-hidden />
+  }
+}
+
 const DEPOSIT_KEYS: Record<string, 'wallet.status.pending' | 'wallet.status.confirmed' | 'wallet.status.credited'> = {
   Pending: 'wallet.status.pending',
   Confirmed: 'wallet.status.confirmed',
@@ -79,8 +94,10 @@ export function DepositStatusChip({ status }: { status: DepositStatus | string }
   const { t } = useTranslation()
   const key: 'wallet.status.pending' | 'wallet.status.confirmed' | 'wallet.status.credited' =
     DEPOSIT_KEYS[status] ?? 'wallet.status.pending'
+  const tone = chipToneFor(status)
   return (
-    <Badge className={TONE_CLASS[chipToneFor(status)]} title={status}>
+    <Badge className={TONE_CLASS[tone]} title={status}>
+      <ChipGlyph tone={tone} />
       {t(key)}
     </Badge>
   )
@@ -95,8 +112,10 @@ export function WithdrawalStatusChip({ status }: { status: WithdrawalStatus | st
     | 'wallet.status.broadcasting'
     | 'wallet.status.confirmed'
     | 'wallet.status.rejected' = WITHDRAWAL_KEYS[status] ?? 'wallet.status.pendingReview'
+  const tone = chipToneFor(status)
   return (
-    <Badge className={TONE_CLASS[chipToneFor(status)]} title={status}>
+    <Badge className={TONE_CLASS[tone]} title={status}>
+      <ChipGlyph tone={tone} />
       {t(key)}
     </Badge>
   )

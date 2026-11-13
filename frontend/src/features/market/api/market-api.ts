@@ -23,6 +23,7 @@ export const marketKeys = {
   global: () => [...marketKeys.all, 'global'] as const,
   fx: () => [...marketKeys.all, 'fx'] as const,
   watchlist: () => [...marketKeys.all, 'watchlist'] as const,
+  sparklines: (slugsCsv: string) => [...marketKeys.all, 'sparklines', slugsCsv] as const,
 }
 
 export const marketQueries = {
@@ -70,6 +71,29 @@ export const marketQueries = {
     queryOptions({
       queryKey: marketKeys.watchlist(),
       queryFn: () => unwrap(api.GET('/api/market/watchlist')),
+    }),
+  /**
+   * 7-day close-price series for a CSV batch of slugs, keyed by slug. The generator
+   * cannot type the decimal price arrays, so `pricesUsd` is coerced defensively;
+   * coins without a usable series are simply absent from the map.
+   */
+  sparklines: (slugsCsv: string) =>
+    queryOptions({
+      queryKey: marketKeys.sparklines(slugsCsv),
+      queryFn: async (): Promise<Record<string, number[]>> => {
+        const data = await unwrap(
+          api.GET('/api/market/sparklines', {
+            params: { query: { slugs: slugsCsv, days: 7 } },
+          }),
+        )
+        const bySlug: Record<string, number[]> = {}
+        for (const coin of data.coins) {
+          const prices = (coin.pricesUsd as unknown[]).map(Number).filter(Number.isFinite)
+          if (prices.length > 1) bySlug[coin.slug] = prices
+        }
+        return bySlug
+      },
+      staleTime: 5 * 60_000,
     }),
 }
 

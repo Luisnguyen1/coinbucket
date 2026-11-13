@@ -15,6 +15,7 @@ import {
   SUPPORTED_LANGUAGES,
   type AppLanguage,
 } from '@/lib/i18n'
+import { cn } from '@/lib/utils'
 
 /** VI/EN quick switch; persists the choice to localStorage ('cb:lang'). */
 export function LanguageSwitcher() {
@@ -50,14 +51,9 @@ export function LanguageInlineSwitcher({ className }: { className?: string }) {
   const current = i18n.language.startsWith('en') ? 'en' : 'vi'
 
   return (
-    <span className={className}>
-      {SUPPORTED_LANGUAGES.map((language, index) => (
+    <span className={cn('flex flex-wrap items-center gap-x-1.5 gap-y-1', className)}>
+      {SUPPORTED_LANGUAGES.map((language) => (
         <span key={language} className="flex items-center gap-1.5">
-          {index > 0 && (
-            <span aria-hidden className="text-muted-foreground">
-              ·
-            </span>
-          )}
           <button
             type="button"
             onClick={() => void changeAppLanguage(language)}

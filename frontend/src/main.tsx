@@ -1,8 +1,10 @@
 // Self-hosted Be Vietnam Pro (excellent Vietnamese diacritics); weights used by the UI scale.
+// 800 preloaded for hero numerals (count-up stats / display figures).
 import '@fontsource/be-vietnam-pro/400.css'
 import '@fontsource/be-vietnam-pro/500.css'
 import '@fontsource/be-vietnam-pro/600.css'
 import '@fontsource/be-vietnam-pro/700.css'
+import '@fontsource/be-vietnam-pro/800.css'
 
 import './index.css'
 // Side-effect imports: apply the stored theme and wire auth into the API client before render.

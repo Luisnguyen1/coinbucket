@@ -1,7 +1,6 @@
 import { ShieldAlert, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
-import { Skeleton } from '@/components/ui/skeleton'
 import type { AuditChainVerification } from '@/features/admin/api/admin-api'
 import { useAdminFormat } from '@/features/admin/lib/format'
 import { useFormat } from '@/lib/format'
@@ -20,7 +19,12 @@ export function ChainBanner({
   const { hashPrefix, shortId } = useAdminFormat()
 
   if (isLoading || !verification) {
-    return <Skeleton className="h-9 w-full max-w-md" />
+    return (
+      <div
+        aria-hidden
+        className="skeleton-shimmer h-9 w-full max-w-md rounded-lg bg-muted"
+      />
+    )
   }
 
   if (!verification.isValid) {
@@ -48,10 +52,10 @@ export function ChainBanner({
     >
       <ShieldCheck aria-hidden className="size-4 shrink-0" />
       <span className="font-semibold">{t('admin.audit.chainValid')}</span>
-      <span className="tabular-nums">
+      <span className="text-[13px] tabular-nums text-muted-foreground">
         {t('admin.audit.chainEntries', { count: number(verification.entryCount) })}
       </span>
-      <span className="flex items-center gap-1.5 text-xs">
+      <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
         <span className="opacity-80">{t('admin.audit.chainHeadHash')}</span>
         <span className="font-mono" title={verification.headHash ?? undefined}>
           {hashPrefix(verification.headHash)}

@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -17,6 +17,7 @@ import {
 import { useFormat } from '@/lib/format'
 
 import { LOGIN_HISTORY_PAGE_SIZE, useLoginHistory } from '../hooks/use-security'
+import { SecurityCardHeader } from './security-card-header'
 
 /** Paged login history with success/failure badges. */
 export function LoginHistoryCard() {
@@ -32,10 +33,11 @@ export function LoginHistoryCard() {
 
   return (
     <Card>
-      <CardHeader>
-        <CardTitle>{t('account.security.loginHistory.title')}</CardTitle>
-        <CardDescription>{t('account.security.loginHistory.description')}</CardDescription>
-      </CardHeader>
+      <SecurityCardHeader
+        icon={History}
+        title={t('account.security.loginHistory.title')}
+        description={t('account.security.loginHistory.description')}
+      />
       <CardContent className="flex flex-col gap-3">
         {history.isError ? (
           <p className="py-6 text-center text-sm text-destructive">

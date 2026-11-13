@@ -1,14 +1,30 @@
 <!doctype html>
-<html lang="en" class="dark" style="color-scheme: dark">
+<html lang="vi" class="dark" style="color-scheme: dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Static SEO defaults: what no-JS crawlers and social scrapers see before React
+         hydrates. Tags that the router's head() replaces are marked data-seo-fallback
+         and removed on mount (see __root.tsx) so exactly one copy stays live.
+         Keep title/description in sync with src/lib/seo.ts. -->
+    <title data-seo-fallback>CoinBucket — Giá Bitcoin, Ethereum & tiền mã hoá</title>
     <meta
+      data-seo-fallback
       name="description"
-      content="CoinBucket — live cryptocurrency prices, charts and market data."
+      content="Giá Bitcoin, Ethereum và các đồng tiền mã hoá theo thời gian thực: vốn hóa thị trường, khối lượng 24h, biểu đồ giá và danh sách theo dõi — cập nhật liên tục, tiếng Việt."
     />
-    <title>CoinBucket</title>
+    <meta name="theme-color" content="#0b0e11" />
+    <meta property="og:site_name" content="CoinBucket" />
+    <meta data-seo-fallback property="og:title" content="CoinBucket — Giá Bitcoin, Ethereum & tiền mã hoá" />
+    <meta
+      data-seo-fallback
+      property="og:description"
+      content="Giá Bitcoin, Ethereum và các đồng tiền mã hoá theo thời gian thực: vốn hóa thị trường, khối lượng 24h, biểu đồ giá và danh sách theo dõi — cập nhật liên tục, tiếng Việt."
+    />
+    <meta data-seo-fallback property="og:type" content="website" />
+    <meta data-seo-fallback property="og:image" content="/og-default.svg" />
+    <meta data-seo-fallback name="twitter:card" content="summary_large_image" />
     <script>
       // Apply the saved theme before first paint to avoid a flash (see src/lib/theme.ts).
       try {

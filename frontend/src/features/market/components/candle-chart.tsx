@@ -1,6 +1,7 @@
 import {
   CandlestickSeries,
   ColorType,
+  CrosshairMode,
   createChart,
   type IChartApi,
   type ISeriesApi,
@@ -15,9 +16,24 @@ import { useThemeStore, type Theme } from '@/lib/theme'
 // Hex mirrors of the --up/--down/muted-foreground tokens (Binance-anchored palette, DESIGN.md).
 const UP = '#0ECB81'
 const DOWN = '#F6465D'
-const PALETTE: Record<Theme, { text: string; grid: string }> = {
-  dark: { text: '#848E9C', grid: 'rgba(255,255,255,0.06)' },
-  light: { text: '#52525b', grid: 'rgba(0,0,0,0.06)' },
+const PALETTE: Record<
+  Theme,
+  { text: string; grid: string; crosshair: string; vertGrid: string; labelBg: string }
+> = {
+  dark: {
+    text: '#848E9C',
+    grid: 'rgba(255,255,255,0.06)',
+    vertGrid: 'rgba(255,255,255,0.03)',
+    crosshair: 'rgba(132,142,156,0.5)',
+    labelBg: '#2B3139',
+  },
+  light: {
+    text: '#52525b',
+    grid: 'rgba(0,0,0,0.06)',
+    vertGrid: 'rgba(0,0,0,0.03)',
+    crosshair: 'rgba(82,82,91,0.4)',
+    labelBg: '#ECEEF2',
+  },
 }
 
 export function CandleChart({ candles, height = 380 }: { candles: Candle[]; height?: number }) {
@@ -31,15 +47,25 @@ export function CandleChart({ candles, height = 380 }: { candles: Candle[]; heig
     const container = containerRef.current
     if (!container) return
 
+    const colors = PALETTE[theme]
     const chart = createChart(container, {
       autoSize: true,
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         attributionLogo: false,
+        textColor: colors.text,
       },
-      rightPriceScale: { borderVisible: false },
+      rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.12 } },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
-      crosshair: { mode: 0 },
+      grid: {
+        vertLines: { color: colors.vertGrid },
+        horzLines: { color: colors.grid },
+      },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: colors.crosshair, labelBackgroundColor: colors.labelBg },
+        horzLine: { color: colors.crosshair, labelBackgroundColor: colors.labelBg },
+      },
     })
     seriesRef.current = chart.addSeries(CandlestickSeries, {
       upColor: UP,
@@ -55,14 +81,19 @@ export function CandleChart({ candles, height = 380 }: { candles: Candle[]; heig
       chartRef.current = null
       seriesRef.current = null
     }
-  }, [])
+  }, [theme])
 
   // Re-theme without recreating.
   useEffect(() => {
     const colors = PALETTE[theme]
     chartRef.current?.applyOptions({
       layout: { textColor: colors.text },
-      grid: { vertLines: { color: colors.grid }, horzLines: { color: colors.grid } },
+      grid: { vertLines: { color: colors.vertGrid }, horzLines: { color: colors.grid } },
+      crosshair: {
+        mode: CrosshairMode.Normal,
+        vertLine: { color: colors.crosshair, labelBackgroundColor: colors.labelBg },
+        horzLine: { color: colors.crosshair, labelBackgroundColor: colors.labelBg },
+      },
     })
   }, [theme])
 

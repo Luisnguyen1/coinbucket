@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { KeyRound, Plus } from 'lucide-react'
+import { Eye, EyeOff, KeyRound, Plus } from 'lucide-react'
 import type { TFunction } from 'i18next'
 import { useMemo, useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
@@ -98,6 +98,7 @@ export function ApiKeysCard() {
   const [createOpen, setCreateOpen] = useState(false)
   const [created, setCreated] = useState<ApiKeyCreated | null>(null)
   const [secretAcknowledged, setSecretAcknowledged] = useState(false)
+  const [secretRevealed, setSecretRevealed] = useState(false)
 
   const schema = useMemo(() => makeSchema(t), [t])
   const form = useForm<CreateValues>({
@@ -116,6 +117,7 @@ export function ApiKeysCard() {
       form.reset()
       setCreateOpen(false)
       setSecretAcknowledged(false)
+      setSecretRevealed(false)
       setCreated(result)
     } catch (error) {
       applyServerErrors(
@@ -418,17 +420,46 @@ export function ApiKeysCard() {
               <div className="grid gap-2">
                 <span className="text-sm font-medium">{t('account.apiKeys.secret.secret')}</span>
                 <div className="flex items-center justify-between gap-2 rounded-lg border px-3 py-2">
-                  <code className="overflow-x-auto font-mono text-sm break-all">
-                    {created.secret}
-                  </code>
-                  <CopyButton
-                    size="sm"
-                    variant="ghost"
-                    value={created.secret}
-                    label={t('account.apiKeys.secret.secret')}
-                  >
-                    {t('account.common.copy')}
-                  </CopyButton>
+                  {secretRevealed ? (
+                    <code className="overflow-x-auto font-mono text-sm break-all">
+                      {created.secret}
+                    </code>
+                  ) : (
+                    <code
+                      aria-label={t('account.apiKeys.secret.hiddenAria')}
+                      className="select-none font-mono text-sm tracking-widest"
+                    >
+                      ••••••••••••••••
+                    </code>
+                  )}
+                  <div className="flex shrink-0 items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-label={
+                        secretRevealed
+                          ? t('account.apiKeys.secret.hide')
+                          : t('account.apiKeys.secret.reveal')
+                      }
+                      aria-pressed={secretRevealed}
+                      onClick={() => setSecretRevealed((v) => !v)}
+                    >
+                      {secretRevealed ? (
+                        <EyeOff aria-hidden className="size-4" />
+                      ) : (
+                        <Eye aria-hidden className="size-4" />
+                      )}
+                    </Button>
+                    <CopyButton
+                      size="sm"
+                      variant="ghost"
+                      value={created.secret}
+                      label={t('account.apiKeys.secret.secret')}
+                    >
+                      {t('account.common.copy')}
+                    </CopyButton>
+                  </div>
                 </div>
               </div>
               <label className="flex items-start gap-2.5 text-sm">

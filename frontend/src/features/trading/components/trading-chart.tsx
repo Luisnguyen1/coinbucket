@@ -7,10 +7,12 @@ import {
   type ISeriesApi,
   type UTCTimestamp,
 } from 'lightweight-charts'
+import { Maximize2, Minimize2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { useThemeStore, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -67,6 +69,30 @@ export function TradingChart({
   const candlesRef = useRef<TradingCandle[]>([])
   const [volumeVisible, setVolumeVisible] = useState(true)
   const [legend, setLegend] = useState<Legend>(null)
+
+  // Native fullscreen (top layer — immune to ancestor transforms); a no-op when
+  // the browser lacks element fullscreen, where the button simply doesn't show.
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = useState(false)
+  // Document-level capability check (stable for the lifetime of the page).
+  const [fullscreenSupported] = useState(
+    () => typeof document !== 'undefined' && document.fullscreenEnabled === true,
+  )
+  useEffect(() => {
+    const onFullscreenChange = () => setFullscreen(document.fullscreenElement === wrapRef.current)
+    document.addEventListener('fullscreenchange', onFullscreenChange)
+    return () => document.removeEventListener('fullscreenchange', onFullscreenChange)
+  }, [])
+
+  function toggleFullscreen() {
+    const element = wrapRef.current
+    if (!element) return
+    if (document.fullscreenElement) {
+      void document.exitFullscreen().catch(() => undefined)
+    } else {
+      void element.requestFullscreen().catch(() => undefined)
+    }
+  }
 
   const priceDecimals = decimalsOfIncrement(pair.tickSize)
 
@@ -204,15 +230,27 @@ export function TradingChart({
   }, [legend, candles, lastTrade, interval])
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <div className="flex items-center gap-1 border-b px-2 py-1">
-        <div className="flex gap-0.5" role="group" aria-label={t('trading.chart.intervalLabel')}>
+    <div
+      ref={wrapRef}
+      className={cn('flex min-h-0 flex-1 flex-col', fullscreen && 'bg-background')}
+    >
+      <div className="flex h-8 items-center gap-1 border-b px-2">
+        <div
+          className="flex items-center gap-0.5 rounded-md bg-muted p-0.5"
+          role="group"
+          aria-label={t('trading.chart.intervalLabel')}
+        >
           {TRADING_INTERVALS.map((i) => (
             <Button
               key={i}
               size="sm"
-              variant={i === interval ? 'secondary' : 'ghost'}
-              className="h-6 px-2 text-xs"
+              variant="ghost"
+              className={cn(
+                'h-6 rounded px-1.5 text-[11px] font-medium max-lg:h-8',
+                i === interval
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
               aria-pressed={i === interval}
               onClick={() => onIntervalChange(i)}
             >
@@ -220,15 +258,47 @@ export function TradingChart({
             </Button>
           ))}
         </div>
-        <Button
-          size="sm"
-          variant={volumeVisible ? 'secondary' : 'ghost'}
-          className="ml-auto h-6 px-2 text-xs"
-          aria-pressed={volumeVisible}
-          onClick={() => setVolumeVisible((v) => !v)}
-        >
-          {t('trading.chart.volume')}
-        </Button>
+        <div className="ml-auto flex items-center gap-1">
+          <Button
+            size="sm"
+            variant={volumeVisible ? 'secondary' : 'ghost'}
+            className={cn(
+              'h-6 px-2 text-[11px] max-lg:h-8',
+              volumeVisible ? 'font-medium' : 'text-muted-foreground hover:text-foreground',
+            )}
+            aria-pressed={volumeVisible}
+            onClick={() => setVolumeVisible((v) => !v)}
+          >
+            {t('trading.chart.volume')}
+          </Button>
+          {fullscreenSupported && (
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="size-6 p-0 text-muted-foreground hover:text-foreground max-lg:size-8"
+                    aria-pressed={fullscreen}
+                    aria-label={t(
+                      fullscreen ? 'trading.chart.exitFullscreen' : 'trading.chart.fullscreen',
+                    )}
+                    onClick={toggleFullscreen}
+                  >
+                    {fullscreen ? (
+                      <Minimize2 aria-hidden className="size-3.5" />
+                    ) : (
+                      <Maximize2 aria-hidden className="size-3.5" />
+                    )}
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" className="text-xs">
+                  {t(fullscreen ? 'trading.chart.exitFullscreen' : 'trading.chart.fullscreen')}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+        </div>
       </div>
 
       {/* Crosshair OHLCV legend (falls back to the latest candle). */}

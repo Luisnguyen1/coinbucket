@@ -1,5 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { Bell, CheckCheck } from 'lucide-react'
+import {
+  Bell,
+  CandlestickChart,
+  CheckCheck,
+  Megaphone,
+  ShieldCheck,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -13,7 +21,9 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { useFormat } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
+import { formatRelative, useNowTicker } from '../lib/relative-time'
 import {
   useMarkAllNotificationsRead,
   useNotifications,
@@ -21,6 +31,13 @@ import {
 } from '../hooks/use-notifications'
 
 const LATEST_COUNT = 5
+
+const CATEGORY_ICON: Record<string, LucideIcon> = {
+  Security: ShieldCheck,
+  Account: UserRound,
+  Trading: CandlestickChart,
+  Marketing: Megaphone,
+}
 
 /** Header bell: unread badge + dropdown with the latest notifications and a "view all" link. */
 export function NotificationsBell() {
@@ -30,6 +47,7 @@ export function NotificationsBell() {
   const unread = useUnreadNotificationsCount(isAuthenticated)
   const latest = useNotifications(1)
   const markAll = useMarkAllNotificationsRead()
+  const now = useNowTicker(isAuthenticated)
 
   if (!isAuthenticated) return null
 
@@ -48,7 +66,7 @@ export function NotificationsBell() {
           {count > 0 && (
             <span
               aria-hidden
-              className="absolute top-1 right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-down px-1 text-[10px] leading-none font-semibold text-white tabular-nums"
+              className="absolute top-0.5 right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-down px-1 text-[10px] leading-none font-semibold text-white ring-2 ring-background tabular-nums"
             >
               {count > 99 ? '99+' : count}
             </span>
@@ -74,24 +92,50 @@ export function NotificationsBell() {
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         {latest.data && latest.data.items.length > 0 ? (
-          latest.data.items.slice(0, LATEST_COUNT).map((notification) => (
-            <div
-              key={notification.id}
-              className="flex flex-col gap-0.5 px-2 py-2"
-              title={notification.body}
-            >
-              <span className="flex items-center gap-1.5 text-sm font-medium">
-                {notification.readAt === null && (
-                  <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
+          latest.data.items.slice(0, LATEST_COUNT).map((notification) => {
+            const isUnread = notification.readAt === null
+            const CategoryIcon = CATEGORY_ICON[notification.category] ?? Bell
+            const relative = formatRelative(notification.createdAt, now, t)
+            return (
+              <div
+                key={notification.id}
+                className={cn(
+                  'flex items-start gap-2.5 px-2 py-2',
+                  isUnread && 'bg-primary/[0.06]',
                 )}
-                <span className="truncate">{notification.title}</span>
-              </span>
-              <span className="truncate text-xs text-muted-foreground">{notification.body}</span>
-              <span className="text-xs text-muted-foreground">
-                {dateTime(notification.createdAt)}
-              </span>
-            </div>
-          ))
+                title={notification.body}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    'mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full',
+                    isUnread ? 'bg-primary/15 text-primary' : 'bg-muted text-muted-foreground',
+                  )}
+                >
+                  <CategoryIcon className="size-3.5" />
+                </span>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <span
+                    className={cn(
+                      'flex items-center gap-1.5 truncate text-sm',
+                      isUnread ? 'font-semibold' : 'text-muted-foreground',
+                    )}
+                  >
+                    {notification.title}
+                  </span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {notification.body}
+                  </span>
+                  <span
+                    className="text-xs text-muted-foreground tabular-nums"
+                    title={dateTime(notification.createdAt)}
+                  >
+                    {relative || dateTime(notification.createdAt)}
+                  </span>
+                </div>
+              </div>
+            )
+          })
         ) : (
           <p className="px-2 py-6 text-center text-sm text-muted-foreground">
             {t('account.notifications.bellEmpty')}

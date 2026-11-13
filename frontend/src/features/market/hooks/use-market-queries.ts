@@ -19,3 +19,13 @@ export function useCandles(slug: string, interval: CandleInterval) {
 export function useGlobalStats() {
   return useQuery(marketQueries.global())
 }
+
+/** 7-day sparkline series (slug → close prices) for the given page of coins. */
+export function useSparklines(slugs: string[]) {
+  const slugsCsv = slugs.join(',')
+  return useQuery({
+    ...marketQueries.sparklines(slugsCsv),
+    enabled: slugs.length > 0,
+    placeholderData: keepPreviousData,
+  })
+}

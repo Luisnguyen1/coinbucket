@@ -13,7 +13,7 @@ import { useFormat } from '@/lib/format'
 import { Pagination } from '@/features/market/components/pagination'
 import { cn } from '@/lib/utils'
 
-import { AdminDataTable, AdminEmptyState, AdminErrorState, AdminPageHeader } from '../admin-states'
+import { AdminDataTable, AdminEmptyState, AdminErrorState, AdminPageHeader, PersonAvatar } from '../admin-states'
 import { DecisionDialog } from './decision-dialog'
 
 const PAGE_SIZE = 20
@@ -151,8 +151,11 @@ function QueueRow({
   return (
     <TableRow>
       <TableCell>
-        <span className="font-mono text-xs" title={review.userId}>
-          {shortId(review.userId)}
+        <span className="flex items-center gap-2.5">
+          <PersonAvatar />
+          <span className="font-mono text-xs" title={review.userId}>
+            {shortId(review.userId)}
+          </span>
         </span>
       </TableCell>
       <TableCell className="text-muted-foreground tabular-nums">

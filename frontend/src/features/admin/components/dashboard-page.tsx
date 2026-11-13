@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, ShieldCheck } from 'lucide-react'
+import { ArrowRight, CircleCheck, CircleX, History, Hourglass, ScrollText } from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
@@ -10,14 +12,20 @@ import {
   adminQueries,
   isForbidden,
   type AuditChainVerification,
-  type KycQueueStatus,
+  type AuditEntry,
 } from '@/features/admin/api/admin-api'
 import { useAdminFormat } from '@/features/admin/lib/format'
 import { useFormat } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
-import { AdminErrorState, AdminPageHeader, NoPermission } from './admin-states'
+import { AdminErrorState, AdminEmptyState, AdminPageHeader, NoPermission } from './admin-states'
 
-const QUEUE_STATUSES: KycQueueStatus[] = ['open', 'approved', 'rejected']
+type CountQuery = {
+  data: number | undefined
+  isLoading: boolean
+  error: unknown
+  refetch: () => void
+}
 
 /**
  * Operations dashboard. Every tile reads a real endpoint; there are deliberately no
@@ -29,8 +37,9 @@ export function DashboardPage() {
   const openCount = useQuery(adminQueries.kycReviewCount('open'))
   const approvedCount = useQuery(adminQueries.kycReviewCount('approved'))
   const rejectedCount = useQuery(adminQueries.kycReviewCount('rejected'))
+  const recent = useQuery(adminQueries.auditSearch({ page: 1, pageSize: 6 }))
 
-  const queries = [verify, openCount, approvedCount, rejectedCount]
+  const queries = [verify, openCount, approvedCount, rejectedCount, recent]
   if (queries.some((query) => isForbidden(query.error))) {
     return (
       <div className="flex flex-col gap-6">
@@ -50,20 +59,121 @@ export function DashboardPage() {
         subtitle={t('admin.dashboard.subtitle')}
       />
 
-      <div className="grid gap-4 md:grid-cols-2">
+      {/* Stat tiles: one per live counter, each linking to its console. */}
+      <div className="enter-up grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <Link
+          to="/admin/kyc"
+          search={{ status: 'open', page: 1 }}
+          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatTile
+            icon={Hourglass}
+            tint="bg-primary/10 text-primary"
+            label={t('admin.status.open')}
+            query={openCount}
+          />
+        </Link>
+        <Link
+          to="/admin/kyc"
+          search={{ status: 'approved', page: 1 }}
+          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatTile
+            icon={CircleCheck}
+            tint="bg-up/10 text-up"
+            label={t('admin.status.approved')}
+            query={approvedCount}
+          />
+        </Link>
+        <Link
+          to="/admin/kyc"
+          search={{ status: 'rejected', page: 1 }}
+          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatTile
+            icon={CircleX}
+            tint="bg-down/10 text-down"
+            label={t('admin.status.rejected')}
+            query={rejectedCount}
+          />
+        </Link>
+        <Link
+          to="/admin/audit"
+          search={{ page: 1 }}
+          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
+        >
+          <StatTile
+            icon={ScrollText}
+            tint="bg-secondary text-secondary-foreground"
+            label={t('admin.dashboard.entryCount')}
+            query={{
+              data: verify.data?.entryCount,
+              isLoading: verify.isLoading,
+              error: verify.error,
+              refetch: () => void verify.refetch(),
+            }}
+            hint={
+              verify.data ? (
+                <span
+                  aria-hidden
+                  title={verify.data.isValid ? t('admin.status.valid') : t('admin.status.invalid')}
+                  className={cn(
+                    'size-2 rounded-full',
+                    verify.data.isValid ? 'bg-up' : 'bg-down',
+                  )}
+                />
+              ) : undefined
+            }
+          />
+        </Link>
+      </div>
+
+      <div className="enter-up enter-delay-1 grid gap-4 md:grid-cols-2">
         <AuditChainCard state={verify} onRetry={verify.refetch} />
-        <KycQueueCard
-          counts={{
-            open: openCount,
-            approved: approvedCount,
-            rejected: rejectedCount,
-          }}
-          onRetry={() => {
-            void openCount.refetch()
-            void approvedCount.refetch()
-            void rejectedCount.refetch()
-          }}
+        <RecentActivityCard
+          query={recent}
+          onRetry={() => void recent.refetch()}
         />
+      </div>
+    </div>
+  )
+}
+
+/** One live counter: tinted glyph, tabular number, quiet label — never an invented value. */
+function StatTile({
+  icon: Icon,
+  tint,
+  label,
+  query,
+  hint,
+}: {
+  icon: LucideIcon
+  tint: string
+  label: string
+  query: CountQuery
+  hint?: ReactNode
+}) {
+  const { number } = useFormat()
+
+  return (
+    <div className="flex h-full flex-col gap-3 p-4">
+      <div className="flex items-center justify-between gap-2">
+        <span aria-hidden className={cn('flex size-8 items-center justify-center rounded-lg', tint)}>
+          <Icon className="size-4" />
+        </span>
+        {hint}
+      </div>
+      <div className="flex flex-col gap-0.5">
+        <span className="text-2xl leading-tight font-semibold tabular-nums">
+          {query.isLoading ? (
+            <Skeleton className="h-7 w-12" />
+          ) : query.error ? (
+            <span className="text-muted-foreground">—</span>
+          ) : (
+            number(query.data ?? 0)
+          )}
+        </span>
+        <span className="text-xs text-muted-foreground">{label}</span>
       </div>
     </div>
   )
@@ -148,59 +258,73 @@ function AuditChainCard({
   )
 }
 
-function KycQueueCard({
-  counts,
+/** The newest audit entries as a quiet activity feed (actor chip → action → time). */
+function RecentActivityCard({
+  query,
   onRetry,
 }: {
-  counts: Record<KycQueueStatus, QueryLike<number | undefined>>
+  query: QueryLike<{ items: AuditEntry[] }>
   onRetry: () => void
 }) {
   const { t } = useTranslation()
-  const { number } = useFormat()
-  const firstError = QUEUE_STATUSES.map((status) => counts[status].error).find(Boolean)
+  const { dateTime } = useFormat()
+  const { shortId } = useAdminFormat()
+  const entries = query.data?.items ?? []
 
   return (
     <Card>
       <CardHeader className="flex-row items-center justify-between">
-        <CardTitle className="text-base">{t('admin.dashboard.kycTitle')}</CardTitle>
-        <ShieldCheck aria-hidden className="size-4 text-muted-foreground" />
+        <CardTitle className="text-base">{t('admin.dashboard.recentActivity')}</CardTitle>
+        <History aria-hidden className="size-4 text-muted-foreground" />
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
-        {firstError ? (
-          <AdminErrorState error={firstError} onRetry={onRetry} />
+        {query.isLoading ? (
+          <div className="flex flex-col gap-2" aria-hidden>
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-5 w-full max-w-72" />
+            ))}
+          </div>
+        ) : query.error ? (
+          <AdminErrorState error={query.error} onRetry={onRetry} />
+        ) : entries.length === 0 ? (
+          <AdminEmptyState
+            icon={<History aria-hidden className="size-5 text-muted-foreground" />}
+            title={t('admin.dashboard.noActivity')}
+          />
         ) : (
-          <ul className="flex flex-col divide-y">
-            {QUEUE_STATUSES.map((status) => {
-              const query = counts[status]
-              return (
+          <>
+            <ul className="flex flex-col divide-y">
+              {entries.map((entry) => (
                 <li
-                  key={status}
-                  className="flex items-center justify-between gap-4 py-2 first:pt-0 last:pb-0"
+                  key={entry.id}
+                  className="flex items-center gap-3 py-2 text-[13px] first:pt-0 last:pb-0"
                 >
-                  <Badge variant={statusVariant(status)}>{t(`admin.status.${status}`)}</Badge>
-                  <span className="text-xl font-semibold tabular-nums">
-                    {query.isLoading ? <Skeleton className="h-6 w-10" /> : number(query.data ?? 0)}
+                  <Badge variant="secondary" className="shrink-0 normal-case">
+                    {entry.actorType}
+                  </Badge>
+                  <span className="min-w-0 flex-1 truncate font-mono text-xs" title={entry.action}>
+                    {entry.action}
                   </span>
+                  <span className="hidden font-mono text-xs text-muted-foreground sm:block">
+                    {shortId(entry.actorUserId)}
+                  </span>
+                  <time className="shrink-0 text-xs text-muted-foreground tabular-nums">
+                    {dateTime(entry.occurredAt)}
+                  </time>
                 </li>
-              )
-            })}
-          </ul>
+              ))}
+            </ul>
+            <Link
+              to="/admin/audit"
+              search={{ page: 1 }}
+              className="inline-flex items-center gap-1 text-sm text-link hover:underline"
+            >
+              {t('admin.dashboard.viewAudit')}
+              <ArrowRight aria-hidden className="size-3.5" />
+            </Link>
+          </>
         )}
-        <Link
-          to="/admin/kyc"
-          search={{ page: 1 }}
-          className="inline-flex items-center gap-1 text-sm text-link hover:underline"
-        >
-          {t('admin.dashboard.viewQueue')}
-          <ArrowRight aria-hidden className="size-3.5" />
-        </Link>
       </CardContent>
     </Card>
   )
-}
-
-function statusVariant(status: KycQueueStatus): 'secondary' | 'up' | 'down' {
-  if (status === 'approved') return 'up'
-  if (status === 'rejected') return 'down'
-  return 'secondary'
 }

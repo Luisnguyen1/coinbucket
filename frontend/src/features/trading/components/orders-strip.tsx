@@ -1,16 +1,44 @@
-import { ChevronDown, X } from 'lucide-react'
+import {
+  ChevronDown,
+  CircleCheck,
+  CircleDashed,
+  CircleDot,
+  CircleSlash,
+  CircleX,
+  Clock,
+  FileText,
+  Inbox,
+  LockKeyhole,
+  ReceiptText,
+  Timer,
+  X,
+} from 'lucide-react'
+import type { LucideIcon } from 'lucide-react'
+import type { TFunction } from 'i18next'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
+import { Link } from '@tanstack/react-router'
 import { toast } from 'sonner'
 
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { cn } from '@/lib/utils'
 
 import { useCancelAllOrders, useCancelOrder } from '../api/mutations'
-import type { TradingOrder, TradingPair, UserTrade } from '../api/types'
+import type { OrderStatus, TradingOrder, TradingPair, UserTrade } from '../api/types'
 import { useOpenOrders, useOrderHistory, useTradeHistory } from '../hooks/use-trading-queries'
 import { orderErrorCopy, type TFn } from './order-copy'
 import { decimalsOfIncrement, orderTotal } from '../lib/math'
@@ -28,17 +56,41 @@ function isDesktopAtMount(): boolean {
 /**
  * Wire statuses are camelCase (TradingEnumNames: "partiallyFilled", "pendingTrigger");
  * they map onto the existing snake_case i18n keys. pendingTrigger = a parked
- * stop-limit waiting for its trigger → the "Pending" copy.
+ * stop-limit waiting for its trigger → the "Pending" copy. Each status gets a
+ * lucide glyph + a semantic tint (direction colors stay reserved for buy/sell).
  */
-const STATUS_KEYS = {
-  new: 'trading.orders.status.new',
-  partiallyFilled: 'trading.orders.status.partially_filled',
-  filled: 'trading.orders.status.filled',
-  canceled: 'trading.orders.status.canceled',
-  rejected: 'trading.orders.status.rejected',
-  expired: 'trading.orders.status.expired',
-  pendingTrigger: 'trading.orders.status.pending',
-} as const satisfies Record<TradingOrder['status'], string>
+const STATUS_META = {
+  new: { key: 'trading.orders.status.new', icon: CircleDot, variant: 'info' },
+  partiallyFilled: {
+    key: 'trading.orders.status.partially_filled',
+    icon: CircleDashed,
+    variant: 'warning',
+  },
+  filled: { key: 'trading.orders.status.filled', icon: CircleCheck, variant: 'success' },
+  canceled: { key: 'trading.orders.status.canceled', icon: CircleSlash, variant: 'secondary' },
+  rejected: { key: 'trading.orders.status.rejected', icon: CircleX, variant: 'destructive' },
+  expired: { key: 'trading.orders.status.expired', icon: Clock, variant: 'secondary' },
+  pendingTrigger: { key: 'trading.orders.status.pending', icon: Timer, variant: 'warning' },
+} as const satisfies Record<
+  OrderStatus,
+  {
+    key: string
+    icon: LucideIcon
+    variant: 'info' | 'warning' | 'success' | 'secondary' | 'destructive'
+  }
+>
+
+function StatusChip({ status }: { status: OrderStatus }) {
+  const { t } = useTranslation()
+  const meta = STATUS_META[status]
+  const Icon = meta.icon
+  return (
+    <Badge variant={meta.variant} className="gap-1 px-1.5 text-[10px]">
+      <Icon aria-hidden className="size-2.5" />
+      {t(meta.key)}
+    </Badge>
+  )
+}
 
 /**
  * Orders workspace under the chart: Open Orders (live, cancel + cancel-all),
@@ -142,15 +194,32 @@ export function OrdersStrip({
               {t('trading.orders.allPairs')}
             </label>
             {tab === 'open' && openOrders.length > 0 && (
-              <Button
-                size="sm"
-                variant="outline"
-                className="h-6 px-2 text-[11px]"
-                disabled={cancelAll.isPending}
-                onClick={onCancelAll}
-              >
-                {t('trading.orders.cancelAll')}
-              </Button>
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    className="h-6 border-destructive/30 px-2 text-[11px] text-destructive hover:bg-destructive/10 hover:text-destructive"
+                    disabled={cancelAll.isPending}
+                  >
+                    {t('trading.orders.cancelAll')}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t('trading.orders.cancelAllTitle')}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {t('trading.orders.cancelAllBody', { pair: pair.symbol })}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{t('trading.orders.keepOrders')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={onCancelAll}>
+                      {t('trading.orders.confirmCancelAll')}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
             )}
           </>
         )}
@@ -160,9 +229,23 @@ export function OrdersStrip({
         <Tabs value={tab} onValueChange={setTab} className="flex min-h-0 flex-1 flex-col">
           <TabsContent value="open" className="min-h-0 flex-1 overflow-auto">
             {!isAuthenticated ? (
-              <EmptyState text={t('trading.orders.loginRequired')} />
+              <EmptyState
+                icon={LockKeyhole}
+                text={t('trading.orders.loginRequired')}
+                action={
+                  <Link
+                    to="/login"
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'h-7 text-xs',
+                    )}
+                  >
+                    {t('nav.login')}
+                  </Link>
+                }
+              />
             ) : openOrders.length === 0 ? (
-              <EmptyState text={t('trading.orders.emptyOpen')} />
+              <EmptyState icon={Inbox} text={t('trading.orders.emptyOpen')} />
             ) : (
               <OrdersTable
                 pair={pair}
@@ -175,7 +258,21 @@ export function OrdersStrip({
 
           <TabsContent value="history" className="min-h-0 flex-1 overflow-auto">
             {!isAuthenticated ? (
-              <EmptyState text={t('trading.orders.loginRequired')} />
+              <EmptyState
+                icon={LockKeyhole}
+                text={t('trading.orders.loginRequired')}
+                action={
+                  <Link
+                    to="/login"
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'h-7 text-xs',
+                    )}
+                  >
+                    {t('nav.login')}
+                  </Link>
+                }
+              />
             ) : (
               <PagedOrders
                 pair={pair}
@@ -189,7 +286,21 @@ export function OrdersStrip({
 
           <TabsContent value="trades" className="min-h-0 flex-1 overflow-auto">
             {!isAuthenticated ? (
-              <EmptyState text={t('trading.orders.loginRequired')} />
+              <EmptyState
+                icon={LockKeyhole}
+                text={t('trading.orders.loginRequired')}
+                action={
+                  <Link
+                    to="/login"
+                    className={cn(
+                      buttonVariants({ variant: 'outline', size: 'sm' }),
+                      'h-7 text-xs',
+                    )}
+                  >
+                    {t('nav.login')}
+                  </Link>
+                }
+              />
             ) : (
               <PagedTrades
                 query={tradesQuery}
@@ -205,8 +316,28 @@ export function OrdersStrip({
   )
 }
 
-function EmptyState({ text }: { text: string }) {
-  return <p className="px-4 py-8 text-center text-xs text-muted-foreground">{text}</p>
+/** Designed empty state: glyph disc + copy + optional action (e.g. login CTA). */
+function EmptyState({
+  icon: Icon,
+  text,
+  action,
+}: {
+  icon: LucideIcon
+  text: string
+  action?: React.ReactNode
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+      <span
+        aria-hidden
+        className="flex size-9 items-center justify-center rounded-full bg-accent text-muted-foreground"
+      >
+        <Icon className="size-4" />
+      </span>
+      <p className="max-w-xs text-xs leading-relaxed text-muted-foreground">{text}</p>
+      {action}
+    </div>
+  )
 }
 
 function StripSkeleton() {
@@ -259,7 +390,10 @@ function OrdersTable({
           const orderPairDecimals = order.pair === pair.symbol ? priceDecimals : 8
           const total = order.price ? orderTotalOf(order) : ''
           return (
-            <tr key={order.orderId} className="border-b last:border-0">
+            <tr
+              key={order.orderId}
+              className="border-b transition-colors last:border-0 hover:bg-accent/40"
+            >
               <td className={cn(TD, 'text-muted-foreground tabular-nums')}>
                 {fmt.dateTime(order.createdAt)}
               </td>
@@ -281,16 +415,14 @@ function OrdersTable({
                 {total ? fmt.amount(total, 2) : '—'}
               </td>
               <td className={TD}>
-                <Badge variant="secondary" className="text-[10px]">
-                  {t(STATUS_KEYS[order.status])}
-                </Badge>
+                <StatusChip status={order.status} />
               </td>
               <td className={TD}>
                 {isCancellable(order.status) && (
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-1.5"
+                    className="h-6 px-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                     aria-label={t('trading.orders.cancelOne', { id: shortId(order.orderId) })}
                     disabled={canceling}
                     onClick={() => onCancel(order)}
@@ -319,7 +451,7 @@ function orderTotalOf(order: TradingOrder): string {
   return Number.isFinite(a) && Number.isFinite(b) ? (a * b).toFixed(8) : ''
 }
 
-function orderLabel(type: TradingOrder['type'], t: ReturnType<typeof useTranslation>['t']) {
+function orderLabel(type: TradingOrder['type'], t: TFunction) {
   if (type === 'limit') return t('trading.form.typeLimit')
   if (type === 'market') return t('trading.form.typeMarket')
   return t('trading.form.typeStopLimit') // wire: "stopLimit"
@@ -381,9 +513,9 @@ function PagedOrders({
     return query.isLoading ? (
       <StripSkeleton />
     ) : (
-      <EmptyState text={t('trading.orders.emptyHistory')} />
+      <EmptyState icon={FileText} text={t('trading.orders.emptyHistory')} />
     )
-  if (data.items.length === 0) return <EmptyState text={t('trading.orders.emptyHistory')} />
+  if (data.items.length === 0) return <EmptyState icon={FileText} text={t('trading.orders.emptyHistory')} />
   return (
     <>
       <OrdersTable pair={pair} orders={data.items} onCancel={() => undefined} canceling={false} />
@@ -414,9 +546,9 @@ function PagedTrades({
     return query.isLoading ? (
       <StripSkeleton />
     ) : (
-      <EmptyState text={t('trading.orders.emptyTrades')} />
+      <EmptyState icon={ReceiptText} text={t('trading.orders.emptyTrades')} />
     )
-  if (data.items.length === 0) return <EmptyState text={t('trading.orders.emptyTrades')} />
+  if (data.items.length === 0) return <EmptyState icon={ReceiptText} text={t('trading.orders.emptyTrades')} />
   return (
     <>
       <table className="w-full border-collapse">
@@ -452,7 +584,7 @@ function TradeRow({ trade, fmt }: { trade: UserTrade; fmt: ReturnType<typeof use
   // MyTradeDto carries no total — derive price × quantity for display.
   const total = orderTotal(trade.price, trade.quantity)
   return (
-    <tr className="border-b last:border-0">
+    <tr className="border-b transition-colors last:border-0 hover:bg-accent/40">
       <td className={cn(TD, 'text-muted-foreground tabular-nums')}>
         {fmt.dateTime(trade.timestamp)}
       </td>
@@ -461,8 +593,8 @@ function TradeRow({ trade, fmt }: { trade: UserTrade; fmt: ReturnType<typeof use
         {t(`trading.side.${trade.side}`)}
       </td>
       <td className={TD}>
-        <Badge variant={trade.role === 'maker' ? 'up' : 'down'} className="text-[10px]">
-          {trade.role}
+        <Badge variant="secondary" className="text-[10px]">
+          {t(trade.role === 'maker' ? 'trading.orders.roleMaker' : 'trading.orders.roleTaker')}
         </Badge>
       </td>
       <td className={cn(TD, 'text-right tabular-nums')}>{fmt.amount(trade.price, 8)}</td>
