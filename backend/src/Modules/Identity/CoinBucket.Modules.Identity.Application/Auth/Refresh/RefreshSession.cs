@@ -36,9 +36,15 @@ internal sealed class RefreshSessionHandler(
 
         if (current.IsRevoked)
         {
-            // A revoked token was replayed: assume it was stolen and kill every session of this user.
-            await refreshTokens.RevokeAllForUserAsync(current.UserId, now, cancellationToken);
-            await refreshTokens.SaveChangesAsync(cancellationToken);
+            // Replaying a ROTATED token means the token was stolen: kill every session of this user.
+            // A token revoked explicitly (logout, device management, password reset) is not theft —
+            // the client that still holds it simply gets a 401 without a family-wide kill.
+            if (current.ReplacedByTokenId is not null)
+            {
+                await refreshTokens.RevokeAllForUserAsync(current.UserId, now, cancellationToken);
+                await refreshTokens.SaveChangesAsync(cancellationToken);
+            }
+
             return IdentityErrors.InvalidRefreshToken;
         }
 
@@ -53,7 +59,16 @@ internal sealed class RefreshSessionHandler(
             return IdentityErrors.InvalidRefreshToken;
         }
 
-        var (result, replacement) = sessions.Create(user);
+        // Rotation: the replacement inherits the device metadata captured at sign-in, so the session
+        // keeps its identity in the sessions list (SEC-002).
+        var device = new DeviceMetadata(
+            current.DeviceName,
+            current.Browser,
+            current.Os,
+            current.IpAddress,
+            current.UserAgentFingerprint
+        );
+        var (result, replacement) = sessions.Create(user, device);
         current.Revoke(now, replacement.Id);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 

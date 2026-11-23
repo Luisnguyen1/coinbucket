@@ -1,0 +1,46 @@
+# Deploy CoinBucket to the Oracle VM over SSH (native ARM64 build on the VM).
+#
+# The VM keeps a clone of this repo at ~/coinbucket (read-only GitHub deploy key).
+# On push to main this workflow pulls, rebuilds and restarts the production compose stack.
+#
+# Required repository secrets (Settings -> Secrets and variables -> Actions):
+#   VM_HOST     public IP or hostname of the VM
+#   VM_SSH_KEY  private key whose public half is in the VM's authorized_keys
+
+name: Deploy VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-vm
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: Pull, build and restart stack
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1
+        with:
+          host: ${{ secrets.VM_HOST }}
+          username: ubuntu
+          key: ${{ secrets.VM_SSH_KEY }}
+          command_timeout: 25m
+          script: |
+            set -euo pipefail
+            cd ~/coinbucket
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose -f docker-compose.prod.yml --env-file .env build
+            docker compose -f docker-compose.prod.yml --env-file .env up -d
+            docker image prune -f
+            docker compose -f docker-compose.prod.yml ps

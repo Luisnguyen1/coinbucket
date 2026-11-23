@@ -1,4 +1,6 @@
 using CoinBucket.BuildingBlocks.Application;
+using CoinBucket.Modules.Market.Application.Abstractions;
+using CoinBucket.Modules.Market.Application.Fx;
 using CoinBucket.Modules.Market.Application.Sync;
 using CoinBucket.Modules.Market.Contracts;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,6 +13,9 @@ public static class DependencyInjection
     {
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<MarketDataSyncService>();
+        services.AddScoped<CategorySyncService>();
+        services.AddScoped<FxSyncService>();
+        services.AddScoped<IFxService, CachedFxService>();
         services.AddScoped<IMarketApi, MarketApi>();
         return services;
     }

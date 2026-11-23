@@ -1,0 +1,9 @@
+# Docker build context for the API image (context = backend/).
+**/bin/
+**/obj/
+**/.vs/
+**/.idea/
+**/*.user
+tests/
+.config/
+*.md

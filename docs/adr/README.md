@@ -11,6 +11,7 @@ We record significant technical decisions as lightweight ADRs (MADR-lite). An AD
 | [0005](./0005-money-and-ledger.md) | Money representation and double-entry ledger | Accepted |
 | [0006](./0006-matching-engine-design.md) | Matching engine design | Proposed |
 | [0007](./0007-custody-strategy.md) | Custody strategy | Proposed |
+| [0008](./0008-kyc-provider.md) | KYC provider integration behind an abstraction | Accepted (simulated shipped) |
 
 ## Writing a new ADR
 

@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Audit.Domain\CoinBucket.Modules.Audit.Domain.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Audit.Contracts\CoinBucket.Modules.Audit.Contracts.csproj" />
+    <ProjectReference Include="..\..\Identity\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Modules.Audit.UnitTests" />
+  </ItemGroup>
+</Project>

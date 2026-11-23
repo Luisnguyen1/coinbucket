@@ -30,4 +30,7 @@ public static class RateLimitPolicies
 {
     /// <summary>Strict per-IP limit for credential endpoints (login, register, refresh).</summary>
     public const string Auth = "auth";
+
+    /// <summary>Stricter per-IP limit for endpoints that trigger outbound email (forgot-password, resend).</summary>
+    public const string AuthMail = "auth-mail";
 }

@@ -1,36 +1,64 @@
 import { describe, expect, it } from 'vitest'
 
-import { formatCompactNumber, formatCompactUsd, formatPercent, formatUsd, trendOf } from './format'
+import { convertFromUsd, FX_RATES } from './currency'
+import {
+  formatCompactCurrency,
+  formatCompactNumber,
+  formatDate,
+  formatNumber,
+  formatPercent,
+  formatPrice,
+  trendOf,
+} from './format'
 
-describe('formatUsd', () => {
-  it('uses 2 decimals for prices >= 1', () => {
-    expect(formatUsd(67123.456)).toBe('$67,123.46')
-    expect(formatUsd(1)).toBe('$1.00')
+describe('formatPrice', () => {
+  it('uses 2 decimals for prices >= 1 (USD, en-US)', () => {
+    expect(formatPrice(67123.456)).toBe('$67,123.46')
+    expect(formatPrice(1)).toBe('$1.00')
   })
 
   it('keeps significant digits for sub-dollar prices', () => {
-    expect(formatUsd(0.5)).toBe('$0.50')
-    expect(formatUsd(0.00001234)).toBe('$0.00001234')
+    expect(formatPrice(0.5)).toBe('$0.50')
+    expect(formatPrice(0.00001234)).toBe('$0.00001234')
   })
 
   it('renders a dash for missing values', () => {
-    expect(formatUsd(null)).toBe('—')
-    expect(formatUsd(undefined)).toBe('—')
-    expect(formatUsd(Number.NaN)).toBe('—')
+    expect(formatPrice(null)).toBe('—')
+    expect(formatPrice(undefined)).toBe('—')
+    expect(formatPrice(Number.NaN)).toBe('—')
+  })
+
+  it('formats VND per vi-VN CLDR: dot thousands, zero decimals, ₫ suffix', () => {
+    // vi-VN joins number and symbol with a non-breaking space (U+00A0).
+    expect(formatPrice(1_765_346_735, 'VND', 'vi-VN')).toBe('1.765.346.735\u00A0₫')
+    expect(formatPrice(999.5, 'VND', 'vi-VN')).toBe('1.000\u00A0₫')
+  })
+
+  it('formats EUR in both locales', () => {
+    expect(formatPrice(57_746.17, 'EUR', 'en-US')).toBe('€57,746.17')
+    expect(formatPrice(57_746.17, 'EUR', 'vi-VN')).toBe('57.746,17\u00A0€')
   })
 })
 
-describe('formatCompactUsd', () => {
+describe('formatCompactCurrency', () => {
   it('abbreviates large amounts', () => {
-    expect(formatCompactUsd(1_234_000_000_000)).toBe('$1.23T')
-    expect(formatCompactUsd(456_700_000)).toBe('$456.7M')
+    expect(formatCompactCurrency(1_234_000_000_000)).toBe('$1.23T')
+    expect(formatCompactCurrency(456_700_000)).toBe('$456.7M')
   })
 })
 
 describe('formatCompactNumber', () => {
   it('abbreviates supplies', () => {
     expect(formatCompactNumber(21_000_000)).toBe('21M')
+    expect(formatCompactNumber(19_700_000, 'vi-VN')).toBe('19,7\u00A0Tr')
     expect(formatCompactNumber(null)).toBe('—')
+  })
+})
+
+describe('formatNumber', () => {
+  it('groups thousands per locale', () => {
+    expect(formatNumber(2_468)).toBe('2,468')
+    expect(formatNumber(2_468, 'vi-VN')).toBe('2.468')
   })
 })
 
@@ -39,6 +67,22 @@ describe('formatPercent', () => {
     expect(formatPercent(2.345)).toBe('+2.35%')
     expect(formatPercent(-0.4)).toBe('-0.40%')
     expect(formatPercent(0)).toBe('0.00%')
+  })
+})
+
+describe('formatDate', () => {
+  it('formats per locale', () => {
+    expect(formatDate('2024-11-05T12:00:00Z')).toBe('Nov 5, 2024')
+    expect(formatDate('2024-11-05T12:00:00Z', 'vi-VN')).toBe('5 thg 11, 2024')
+    expect(formatDate(null)).toBe('—')
+  })
+})
+
+describe('convertFromUsd', () => {
+  it('converts USD amounts with the reference rates', () => {
+    expect(convertFromUsd(100, 'USD')).toBe(100)
+    expect(convertFromUsd(100, 'VND')).toBe(100 * FX_RATES.VND)
+    expect(convertFromUsd(100, 'EUR')).toBe(86)
   })
 })
 

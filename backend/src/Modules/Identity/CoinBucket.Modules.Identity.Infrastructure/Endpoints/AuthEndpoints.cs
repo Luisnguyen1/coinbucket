@@ -4,10 +4,14 @@ using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Identity.Application.Auth;
+using CoinBucket.Modules.Identity.Application.Auth.ForgotPassword;
 using CoinBucket.Modules.Identity.Application.Auth.Login;
 using CoinBucket.Modules.Identity.Application.Auth.Logout;
 using CoinBucket.Modules.Identity.Application.Auth.Refresh;
 using CoinBucket.Modules.Identity.Application.Auth.Register;
+using CoinBucket.Modules.Identity.Application.Auth.ResendVerification;
+using CoinBucket.Modules.Identity.Application.Auth.ResetPassword;
+using CoinBucket.Modules.Identity.Application.Auth.VerifyEmail;
 using CoinBucket.Modules.Identity.Application.Users;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -83,6 +87,12 @@ internal sealed class RegisterEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
 
+/// <summary>
+/// Returned by login when the account has 2FA enabled: no tokens are issued, instead a short-lived
+/// ticket must be redeemed at POST /api/auth/login-2fa with a TOTP or recovery code.
+/// </summary>
+public sealed record TwoFactorChallengeResponse(bool TwoFactorRequired, string Ticket, DateTimeOffset ExpiresAt);
+
 internal sealed class LoginEndpoint : IEndpoint
 {
     public sealed record LoginRequest(string Email, string Password);
@@ -92,19 +102,35 @@ internal sealed class LoginEndpoint : IEndpoint
                 "api/auth/login",
                 async (
                     LoginRequest request,
-                    ICommandHandler<LoginCommand, AuthResult> handler,
+                    ICommandHandler<LoginCommand, LoginOutcome> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
                 {
                     var result = await handler.Handle(
-                        new LoginCommand(request.Email, request.Password),
+                        new LoginCommand(
+                            request.Email,
+                            request.Password,
+                            http.Connection.RemoteIpAddress?.ToString(),
+                            http.Request.Headers.UserAgent.ToString()
+                        ),
                         cancellationToken
                     );
-                    return result.Match(auth =>
+                    return result.Match(outcome =>
                     {
-                        RefreshTokenCookie.Append(http, auth);
-                        return Results.Ok(AuthResponse.From(auth));
+                        if (outcome.TwoFactor is not null)
+                        {
+                            return Results.Ok(
+                                new TwoFactorChallengeResponse(
+                                    true,
+                                    outcome.TwoFactor.Ticket,
+                                    outcome.TwoFactor.ExpiresAt
+                                )
+                            );
+                        }
+
+                        RefreshTokenCookie.Append(http, outcome.Session!);
+                        return Results.Ok(AuthResponse.From(outcome.Session!));
                     });
                 }
             )
@@ -112,6 +138,7 @@ internal sealed class LoginEndpoint : IEndpoint
             .WithTags(Tags.Auth)
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<AuthResponse>()
+            .Produces<TwoFactorChallengeResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -200,7 +227,142 @@ internal sealed class MeEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
+/// <summary>Generic acknowledgement used by email-triggering endpoints; identical for known and unknown addresses.</summary>
+public sealed record AuthMessageResponse(string Message);
+
+internal sealed class VerifyEmailEndpoint : IEndpoint
+{
+    public sealed record VerifyEmailRequest(Guid UserId, string Token);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/auth/verify-email",
+                async (
+                    VerifyEmailRequest request,
+                    ICommandHandler<VerifyEmailCommand> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(
+                        new VerifyEmailCommand(request.UserId, request.Token),
+                        cancellationToken
+                    );
+                    return result.Match(Results.NoContent);
+                }
+            )
+            .WithName("VerifyEmail")
+            .WithTags(Tags.Auth)
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+}
+
+internal sealed class ResendVerificationEndpoint : IEndpoint
+{
+    public sealed record ResendVerificationRequest(string Email);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/auth/resend-verification",
+                async (
+                    ResendVerificationRequest request,
+                    ICommandHandler<ResendVerificationCommand> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(new ResendVerificationCommand(request.Email), cancellationToken);
+                    return result.Match(() =>
+                        Results.Accepted(
+                            "/api/auth/me",
+                            new AuthMessageResponse(
+                                "If an account exists for this email, a verification email has been sent."
+                            )
+                        )
+                    );
+                }
+            )
+            .WithName("ResendEmailVerification")
+            .WithTags(Tags.Auth)
+            .RequireRateLimiting(RateLimitPolicies.AuthMail)
+            .Produces<AuthMessageResponse>(StatusCodes.Status202Accepted)
+            .ProducesValidationProblem();
+}
+
+internal sealed class ForgotPasswordEndpoint : IEndpoint
+{
+    public sealed record ForgotPasswordRequest(string Email);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/auth/forgot-password",
+                async (
+                    ForgotPasswordRequest request,
+                    ICommandHandler<ForgotPasswordCommand> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(new ForgotPasswordCommand(request.Email), cancellationToken);
+                    // Same 202 response whether or not the email is registered (no account enumeration).
+                    return result.Match(() =>
+                        Results.Accepted(
+                            null,
+                            new AuthMessageResponse(
+                                "If an account exists for this email, password reset instructions have been sent."
+                            )
+                        )
+                    );
+                }
+            )
+            .WithName("ForgotPassword")
+            .WithTags(Tags.Auth)
+            .RequireRateLimiting(RateLimitPolicies.AuthMail)
+            .Produces<AuthMessageResponse>(StatusCodes.Status202Accepted)
+            .ProducesValidationProblem();
+}
+
+internal sealed class ResetPasswordEndpoint : IEndpoint
+{
+    public sealed record ResetPasswordRequest(Guid UserId, string Token, string NewPassword);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/auth/reset-password",
+                async (
+                    ResetPasswordRequest request,
+                    ICommandHandler<ResetPasswordCommand> handler,
+                    HttpContext http,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(
+                        new ResetPasswordCommand(request.UserId, request.Token, request.NewPassword),
+                        cancellationToken
+                    );
+
+                    // The reset revoked every session: drop the refresh cookie so the client starts clean.
+                    if (result.IsSuccess)
+                    {
+                        RefreshTokenCookie.Delete(http);
+                    }
+
+                    // No tokens are returned; the client must sign in again with the new password.
+                    return result.Match(() =>
+                        Results.Ok(new AuthMessageResponse("Password reset. Please sign in with your new password."))
+                    );
+                }
+            )
+            .WithName("ResetPassword")
+            .WithTags(Tags.Auth)
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .Produces<AuthMessageResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+}
+
 internal static class Tags
 {
     public const string Auth = "Auth";
+    public const string AuthAdmin = "Auth Admin";
 }

@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- CoinBucket sitemap (static). Only stable, public, indexable routes are listed:
+     the market index. Coin detail pages (/coins/<slug>) change with listings and
+     are generated server-side once a sitemap endpoint exists (docs/seo.md TODO);
+     auth/private pages are noindex and intentionally absent.
+
+     TODO(seo): replace the example.com placeholder origin with the production
+     domain when it is final, and add a generated &lt;urlset&gt; section for coin
+     pages at the same time. A sitemap is only useful with absolute URLs. -->
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url>
+    <loc>https://www.coinbucket.example.com/</loc>
+    <changefreq>hourly</changefreq>
+    <priority>1.0</priority>
+  </url>
+</urlset>

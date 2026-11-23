@@ -1,56 +1,90 @@
 @import 'tailwindcss';
+@import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
 
-/* Design tokens (shadcn/ui convention). Dark is the default theme; see lib/theme.ts. */
+/*
+ * CoinBucket design tokens (shadcn/ui convention). Dark is the default theme; see lib/theme.ts.
+ * The system is documented in /DESIGN.md — keep this file as the single token source of truth.
+ *
+ * Palette anchors (dark) follow the Binance-anchored scale from docs/plan/competitor-brief.md §5:
+ * background #0B0E11 · card #181A20 · elevated #2B3139 · text #EAECEF / #848E9C ·
+ * up #0ECB81 · down #F6465D, all converted to oklch. The amber primary keeps the CoinBucket brand.
+ */
 :root {
-  --radius: 0.625rem;
-  --background: oklch(0.985 0 0);
-  --foreground: oklch(0.145 0 0);
+  --radius: 0.75rem; /* cards 12px (rounded-lg); popovers 16px (rounded-xl) */
+
+  --background: oklch(0.983 0.004 248);
+  --foreground: oklch(0.19 0.012 260);
   --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
+  --card-foreground: oklch(0.19 0.012 260);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.72 0.16 75);
-  --primary-foreground: oklch(0.2 0.03 75);
-  --secondary: oklch(0.96 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.96 0 0);
-  --muted-foreground: oklch(0.5 0 0);
-  --accent: oklch(0.96 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.92 0 0);
-  --input: oklch(0.92 0 0);
+  --popover-foreground: oklch(0.19 0.012 260);
+  --primary: oklch(0.72 0.16 75); /* brand fill; pair with --primary-foreground ink */
+  --primary-foreground: oklch(0.21 0.04 75);
+  --link: oklch(0.56 0.15 75); /* brand as TEXT on light surfaces: ≥4.5:1 */
+  --secondary: oklch(0.955 0.006 252);
+  --secondary-foreground: oklch(0.24 0.012 260);
+  --muted: oklch(0.955 0.006 252);
+  --muted-foreground: oklch(0.48 0.025 258);
+  --accent: oklch(0.94 0.008 250);
+  --accent-foreground: oklch(0.19 0.012 260);
+  --destructive: oklch(0.55 0.21 22);
+  --border: oklch(0.9 0.008 250);
+  --input: oklch(0.88 0.01 250);
   --ring: oklch(0.72 0.16 75);
-  --up: oklch(0.62 0.17 152);
-  --down: oklch(0.6 0.22 22);
+  --up: oklch(0.5 0.14 158);
+  --down: oklch(0.5 0.19 22);
+  --success: oklch(0.55 0.14 158);
+  --success-foreground: oklch(0.985 0.002 250);
+  --warning: oklch(0.68 0.15 60);
+  --warning-foreground: oklch(0.24 0.05 60);
+  --warning-strong: oklch(0.55 0.13 60); /* warning as TEXT on light surfaces: ≥4.5:1 */
+  --info: oklch(0.55 0.12 245);
+  --info-foreground: oklch(0.985 0.002 250);
+  --chart-1: oklch(0.72 0.16 75); /* brand amber */
+  --chart-2: oklch(0.5 0.14 158); /* up green */
+  --chart-3: oklch(0.55 0.12 245); /* info blue */
+  --chart-4: oklch(0.5 0.16 300); /* violet */
 }
 
 .dark {
-  --background: oklch(0.16 0.01 260);
-  --foreground: oklch(0.96 0 0);
-  --card: oklch(0.2 0.012 260);
-  --card-foreground: oklch(0.96 0 0);
-  --popover: oklch(0.2 0.012 260);
-  --popover-foreground: oklch(0.96 0 0);
-  --primary: oklch(0.8 0.16 82);
-  --primary-foreground: oklch(0.2 0.03 75);
-  --secondary: oklch(0.26 0.012 260);
-  --secondary-foreground: oklch(0.96 0 0);
-  --muted: oklch(0.26 0.012 260);
-  --muted-foreground: oklch(0.7 0.01 260);
-  --accent: oklch(0.28 0.014 260);
-  --accent-foreground: oklch(0.96 0 0);
-  --destructive: oklch(0.65 0.2 22);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
+  --background: oklch(0.163 0.008 248); /* #0B0E11 */
+  --foreground: oklch(0.942 0.005 258); /* #EAECEF */
+  --card: oklch(0.218 0.012 271); /* #181A20 */
+  --card-foreground: oklch(0.942 0.005 258);
+  --popover: oklch(0.245 0.013 265);
+  --popover-foreground: oklch(0.942 0.005 258);
+  --primary: oklch(0.8 0.16 82); /* brand fill */
+  --primary-foreground: oklch(0.2 0.03 82);
+  --link: oklch(0.8 0.16 82); /* amber reads ≥10:1 on dark surfaces */
+  --secondary: oklch(0.311 0.017 256); /* #2B3139 elevated */
+  --secondary-foreground: oklch(0.942 0.005 258);
+  --muted: oklch(0.26 0.013 262);
+  --muted-foreground: oklch(0.643 0.024 257); /* #848E9C */
+  --accent: oklch(0.26 0.013 262);
+  --accent-foreground: oklch(0.942 0.005 258);
+  --destructive: oklch(0.654 0.211 18); /* #F6465D */
+  --border: oklch(1 0 0 / 8%);
+  --input: oklch(1 0 0 / 12%);
   --ring: oklch(0.8 0.16 82);
-  --up: oklch(0.72 0.17 152);
-  --down: oklch(0.68 0.2 22);
+  --up: oklch(0.743 0.171 158); /* #0ECB81 */
+  --down: oklch(0.654 0.211 18); /* #F6465D */
+  --success: oklch(0.743 0.171 158);
+  --success-foreground: oklch(0.16 0.05 158);
+  --warning: oklch(0.78 0.14 55);
+  --warning-foreground: oklch(0.24 0.06 55);
+  --warning-strong: oklch(0.78 0.14 55); /* full amber-orange reads fine on dark */
+  --info: oklch(0.68 0.12 245);
+  --info-foreground: oklch(0.16 0.04 245);
+  --chart-1: oklch(0.8 0.16 82);
+  --chart-2: oklch(0.743 0.171 158);
+  --chart-3: oklch(0.68 0.12 245);
+  --chart-4: oklch(0.65 0.16 300);
 }
 
 @theme inline {
+  --font-sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
@@ -63,6 +97,7 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-link: var(--link);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -70,23 +105,84 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
+  --color-warning-strong: var(--warning-strong);
+  --color-info: var(--info);
+  --color-info-foreground: var(--info-foreground);
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-up: var(--up);
   --color-down: var(--down);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  /* Floating surfaces only (dropdowns, dialogs, toasts): shadow, never border. */
+  --shadow-overlay: 0 8px 24px -4px oklch(0 0 0 / 40%), 0 2px 6px -2px oklch(0 0 0 / 30%);
+  --animate-flash-up: flash-up 0.5s ease-out;
+  --animate-flash-down: flash-down 0.5s ease-out;
+  /* Elevation layer (DESIGN.md) — reusable motion vocabulary for pages and primitives.
+     `animate-shimmer` = sweep highlight for loading surfaces; override --shimmer-duration
+     to retime. `animate-marquee` = ticker loop (translateX -50%, duplicate track);
+     override --marquee-duration (30–60s). */
+  --animate-shimmer: shimmer var(--shimmer-duration, 1.6s) ease-in-out infinite;
+  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
+    /* Thin, quiet scrollbars that match the surface they sit on. */
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--foreground) 22%, transparent) transparent;
   }
+
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--foreground) 22%, transparent);
+    border-radius: 999px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: color-mix(in oklch, var(--foreground) 38%, transparent);
+  }
+  ::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background font-sans text-foreground antialiased;
     font-feature-settings: 'tnum' 1;
+  }
+
+  /* Browser surfaces carry the design: selection and caret take the brand hue. */
+  ::selection {
+    background-color: color-mix(in oklch, var(--primary) 32%, transparent);
+  }
+
+  input,
+  textarea,
+  [contenteditable] {
+    caret-color: var(--primary);
+  }
+
+  /* Fallback focus ring for elements without component-level focus styles (e.g. nav links). */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
   }
 }
 
+/* Live price tick: brief green/red cell flash (200–500ms is the production-alive signal). */
 @keyframes flash-up {
   from {
     background-color: color-mix(in oklch, var(--up) 30%, transparent);
@@ -106,9 +202,181 @@
 }
 
 .flash-up {
-  animation: flash-up 1.2s ease-out;
+  animation: flash-up 0.5s ease-out;
 }
 
 .flash-down {
-  animation: flash-down 1.2s ease-out;
+  animation: flash-down 0.5s ease-out;
+}
+
+/*
+ * Elevation layer (DESIGN.md 2026-11-13 pass) — shared motion vocabulary.
+ * All of it is load/interaction only (never scroll-linked) and disabled under
+ * prefers-reduced-motion. Entrances animate `transform`; hover lifts use the
+ * standalone `translate` property, so the two compose without fighting.
+ */
+
+/* Shimmer: sweep highlight for loading surfaces (1.4–1.8s loop). */
+@keyframes shimmer {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+/* Marquee: duplicated-track ticker loop; pair with `.marquee-viewport` for hover pause. */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+/* Entrance choreography: staggered fade + 12px rise on first paint (load, never scroll). */
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.enter-up {
+  /* `backwards` holds the hidden state during the stagger delay, then releases the
+     element to its natural styles — hover lifts on the same subtree keep working. */
+  animation: enter-up 320ms cubic-bezier(0.22, 1, 0.36, 1) backwards;
+}
+
+.enter-delay-1 { animation-delay: 60ms; }
+.enter-delay-2 { animation-delay: 120ms; }
+.enter-delay-3 { animation-delay: 180ms; }
+.enter-delay-4 { animation-delay: 240ms; }
+.enter-delay-5 { animation-delay: 300ms; }
+.enter-delay-6 { animation-delay: 360ms; }
+
+/* Hover layer for LINKED cards only: 2px lift + border brighten (resting cards: border only). */
+.card-hover {
+  transition:
+    translate 180ms ease-out,
+    border-color 180ms ease-out;
+}
+
+.card-hover:hover {
+  translate: 0 -2px;
+  border-color: color-mix(in oklch, var(--foreground) 24%, transparent);
+}
+
+/*
+ * Nav underline draw (header hover layer): links stretch to full header height so
+ * the 2px bar meets the header's bottom border, Binance-tab style. Hover draws the
+ * bar in; the active route (TanStack `active` class, `aria-current`, or an open
+ * dropdown trigger) keeps it persistent in the brand amber. Pure state indicator —
+ * safe under reduced motion.
+ */
+.nav-link {
+  position: relative;
+}
+
+.nav-link::after {
+  content: '';
+  position: absolute;
+  right: 0.75rem;
+  bottom: -1px; /* overlay the header's 1px bottom border */
+  left: 0.75rem;
+  height: 2px;
+  border-radius: 999px;
+  background-color: var(--primary);
+  transform: scaleX(0);
+  transform-origin: left center;
+  transition: transform 180ms ease-out;
+  pointer-events: none;
+}
+
+.nav-link:hover::after,
+.nav-link.active::after,
+.nav-link[aria-current='page']::after,
+.nav-link[data-state='open']::after {
+  transform: scaleX(1);
+}
+
+/* Shimmer fill for skeletons: highlight sweeps over the accent well. */
+.skeleton-shimmer {
+  background-image: linear-gradient(
+    100deg,
+    transparent 25%,
+    color-mix(in oklch, var(--foreground) 9%, transparent) 50%,
+    transparent 75%
+  );
+  background-size: 200% 100%;
+  background-repeat: no-repeat;
+  animation: var(--animate-shimmer);
+}
+
+/* Pause a marquee track while the pointer is over its viewport. */
+.marquee-viewport:hover .animate-marquee {
+  animation-play-state: paused;
+}
+
+/* Single ambient brand glow per page: page-top only, dark theme only (never data panels). */
+.dark .ambient-glow {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: -1;
+  height: min(30rem, 60svh);
+  pointer-events: none;
+  background: radial-gradient(
+    56rem 26rem at 50% -8rem,
+    color-mix(in oklch, var(--primary) 6%, transparent),
+    transparent 70%
+  );
+}
+
+/* Input/select hover affordance; focus and invalid states always win over hover. */
+[data-slot='input']:hover:not(:focus):not([aria-invalid]),
+[data-slot='select-trigger']:hover:not(:focus):not([aria-invalid]) {
+  border-color: color-mix(in oklch, var(--foreground) 25%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .flash-up,
+  .flash-down {
+    animation: none;
+  }
+
+  .skeleton-shimmer {
+    animation: none;
+    background-image: none;
+  }
+
+  .animate-shimmer,
+  .animate-marquee {
+    animation: none;
+  }
+
+  .enter-up,
+  .enter-delay-1,
+  .enter-delay-2,
+  .enter-delay-3,
+  .enter-delay-4,
+  .enter-delay-5,
+  .enter-delay-6 {
+    animation: none;
+  }
+
+  .card-hover,
+  .card-hover:hover {
+    translate: none;
+    transition: border-color 180ms ease-out;
+  }
+
+  .nav-link::after {
+    transition: none;
+  }
 }

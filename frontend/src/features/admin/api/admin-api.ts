@@ -1,0 +1,220 @@
+import { queryOptions } from '@tanstack/react-query'
+
+import { ApiError, api, unwrap } from '@/lib/api/client'
+import type {
+  AdminUserDetail,
+  AdminUserSummary,
+  AuditChainVerification,
+  AuditEntry,
+  KycLimit,
+  KycLimitItem,
+  KycReview,
+  PagedResult,
+  ProblemDetails,
+} from '@/lib/api/types'
+
+/** Filter shape of GET /api/audit and /api/audit/export (dates are `yyyy-MM-dd` inputs). */
+export type AuditFilters = {
+  actorUserId?: string
+  subjectType?: string
+  subjectId?: string
+  action?: string
+  from?: string
+  to?: string
+}
+
+export type KycQueueStatus = 'open' | 'approved' | 'rejected'
+
+export type AuditSearchParams = AuditFilters & { page: number; pageSize: number }
+
+export type KycQueueParams = { status?: KycQueueStatus; page: number; pageSize: number }
+
+export type AdminUsersSearchParams = { search?: string; page: number; pageSize: number }
+
+/** Query key factory — every admin query key starts with ['admin']. */
+export const adminKeys = {
+  all: ['admin'] as const,
+  audit: {
+    root: () => [...adminKeys.all, 'audit'] as const,
+    search: (params: AuditSearchParams) => [...adminKeys.audit.root(), 'search', params] as const,
+    verify: () => [...adminKeys.audit.root(), 'verify'] as const,
+  },
+  kyc: {
+    root: () => [...adminKeys.all, 'kyc'] as const,
+    reviews: () => [...adminKeys.kyc.root(), 'reviews'] as const,
+    reviewList: (params: KycQueueParams) => [...adminKeys.kyc.reviews(), params] as const,
+    /** Counters share the reviews namespace so decisions invalidate them too. */
+    reviewCount: (status: KycQueueStatus) => [...adminKeys.kyc.reviews(), 'count', status] as const,
+    limits: () => [...adminKeys.kyc.root(), 'limits'] as const,
+  },
+  users: {
+    root: () => [...adminKeys.all, 'users'] as const,
+    search: (params: AdminUsersSearchParams) =>
+      [...adminKeys.users.root(), 'search', params] as const,
+    detail: (userId: string) => [...adminKeys.users.root(), 'detail', userId] as const,
+  },
+}
+
+/** `yyyy-MM-dd` → API instant. `from` starts at midnight UTC, `to` ends at the close of the day. */
+function toInstant(date: string | undefined, edge: 'start' | 'end'): string | undefined {
+  if (!date) return undefined
+  return edge === 'start' ? `${date}T00:00:00.000Z` : `${date}T23:59:59.999Z`
+}
+
+function auditQuery(filters: AuditFilters) {
+  return {
+    actorUserId: filters.actorUserId?.trim() || undefined,
+    subjectType: filters.subjectType?.trim() || undefined,
+    subjectId: filters.subjectId?.trim() || undefined,
+    action: filters.action?.trim() || undefined,
+    from: toInstant(filters.from, 'start'),
+    to: toInstant(filters.to, 'end'),
+  }
+}
+
+export const adminQueries = {
+  auditSearch: (params: AuditSearchParams) =>
+    queryOptions({
+      queryKey: adminKeys.audit.search(params),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/audit', {
+            params: { query: { ...auditQuery(params), ...paging(params) } },
+          }),
+        ),
+    }),
+  auditVerify: () =>
+    queryOptions({
+      queryKey: adminKeys.audit.verify(),
+      queryFn: () => unwrap(api.GET('/api/audit/verify')),
+      staleTime: 60_000,
+    }),
+  kycReviews: (params: KycQueueParams) =>
+    queryOptions({
+      queryKey: adminKeys.kyc.reviewList(params),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/kyc/admin/reviews', {
+            params: { query: { status: params.status, ...paging(params) } },
+          }),
+        ),
+    }),
+  /** Total count for one status, fetched with a 1-item page (only `totalCount` is read). */
+  kycReviewCount: (status: KycQueueStatus) =>
+    queryOptions({
+      queryKey: adminKeys.kyc.reviewCount(status),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/kyc/admin/reviews', {
+            params: { query: { status, page: 1, pageSize: 1 } },
+          }),
+        ),
+      select: (result: PagedResult<KycReview>) => result.totalCount,
+    }),
+  kycLimits: () =>
+    queryOptions({
+      queryKey: adminKeys.kyc.limits(),
+      queryFn: () => unwrap(api.GET('/api/kyc/admin/limits')),
+    }),
+  usersSearch: (params: AdminUsersSearchParams) =>
+    queryOptions({
+      queryKey: adminKeys.users.search(params),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/auth/admin/users', {
+            params: {
+              query: { search: params.search?.trim() || undefined, ...paging(params) },
+            },
+          }),
+        ),
+    }),
+  userDetail: (userId: string) =>
+    queryOptions({
+      queryKey: adminKeys.users.detail(userId),
+      queryFn: () =>
+        unwrap(api.GET('/api/auth/admin/users/{id}', { params: { path: { id: userId } } })),
+    }),
+}
+
+function paging(params: { page: number; pageSize: number }) {
+  return { page: params.page, pageSize: params.pageSize }
+}
+
+/** True when an error is the API's 403 (role requirement) — drives the no-permission state. */
+export function isForbidden(error: unknown): error is ApiError {
+  return error instanceof ApiError && error.status === 403
+}
+
+/** Stable dotted error code from RFC 7807 problem details, when the API includes one. */
+export function errorCode(error: unknown): string | undefined {
+  if (!(error instanceof ApiError)) return undefined
+  return error.problem?.code
+}
+
+export const adminApi = {
+  /** Downloads the CSV export for the current filters through the authenticated client. */
+  async exportAuditCsv(filters: AuditFilters): Promise<void> {
+    const { data, response } = await api.GET('/api/audit/export', {
+      params: { query: auditQuery(filters) },
+      parseAs: 'text',
+    })
+    if (!response.ok) {
+      // openapi-fetch parses problem+json error bodies even with parseAs: 'text'.
+      const problem =
+        typeof data === 'object' && data !== null ? (data as unknown as ProblemDetails) : undefined
+      throw new ApiError(response.status, problem)
+    }
+    downloadCsv(data ?? '', `coinbucket-audit-${new Date().toISOString().slice(0, 10)}.csv`)
+  },
+  decideKycReview: (input: { reviewId: string; decision: 'approve' | 'reject'; reason?: string }) =>
+    unwrap(
+      api.POST('/api/kyc/admin/reviews/{reviewId}/decision', {
+        params: { path: { reviewId: input.reviewId } },
+        body: { decision: input.decision, reason: input.reason?.trim() || null },
+      }),
+    ),
+  updateKycLimits: (items: KycLimitItem[]) =>
+    unwrap(api.PUT('/api/kyc/admin/limits', { body: { items } })),
+  freezeUser: (input: { userId: string; reason: string }) =>
+    unwrap(
+      api.POST('/api/auth/admin/users/{id}/freeze', {
+        params: { path: { id: input.userId } },
+        body: { reason: input.reason },
+      }),
+    ),
+  unfreezeUser: (input: { userId: string; reason: string }) =>
+    unwrap(
+      api.POST('/api/auth/admin/users/{id}/unfreeze', {
+        params: { path: { id: input.userId } },
+        body: { reason: input.reason },
+      }),
+    ),
+  forceLogoutUser: (input: { userId: string; reason?: string }) =>
+    unwrap(
+      api.POST('/api/auth/admin/users/{id}/force-logout', {
+        params: { path: { id: input.userId } },
+        body: { reason: input.reason?.trim() || null },
+      }),
+    ),
+}
+
+function downloadCsv(csv: string, filename: string) {
+  // BOM keeps Excel happy with UTF-8 Vietnamese text.
+  const blob = new Blob([`\uFEFF${csv}`], { type: 'text/csv;charset=utf-8' })
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement('a')
+  anchor.href = url
+  anchor.download = filename
+  anchor.click()
+  URL.revokeObjectURL(url)
+}
+
+export type {
+  AdminUserDetail,
+  AdminUserSummary,
+  AuditChainVerification,
+  AuditEntry,
+  KycLimit,
+  KycLimitItem,
+  KycReview,
+}

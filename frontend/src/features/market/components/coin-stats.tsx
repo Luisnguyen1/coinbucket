@@ -1,36 +1,88 @@
-import type { CoinDetail } from '@/lib/api/types'
-import { formatCompactNumber, formatCompactUsd, formatDate, formatUsd } from '@/lib/format'
+import {
+  ArrowDownRight,
+  ArrowUpRight,
+  Coins,
+  Infinity as InfinityIcon,
+  Landmark,
+  ChartColumn,
+  Layers,
+  TrendingUp,
+  type LucideIcon,
+} from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
+import type { CoinDetail } from '@/lib/api/types'
+import { useFormat } from '@/lib/format'
+
+type StatTile = {
+  label: string
+  value: string
+  icon: LucideIcon
+}
+
+/**
+ * Key statistics as a hairline lattice of quiet tiles: lucide glyph, muted label,
+ * one tabular value. Same lattice language as the home market-pulse strip.
+ */
 export function CoinStats({ coin }: { coin: CoinDetail }) {
+  const { t } = useTranslation()
+  const { price, compactCurrency, compactNumber, date } = useFormat()
   const symbol = coin.symbol.toUpperCase()
-  const rows: { label: string; value: string }[] = [
-    { label: 'Market cap', value: formatCompactUsd(coin.marketCapUsd) },
-    { label: 'Volume (24h)', value: formatCompactUsd(coin.volume24hUsd) },
-    { label: '24h high', value: formatUsd(coin.high24hUsd) },
-    { label: '24h low', value: formatUsd(coin.low24hUsd) },
+
+  const tiles: StatTile[] = [
     {
-      label: 'Circulating supply',
-      value: `${formatCompactNumber(coin.circulatingSupply)} ${symbol}`,
-    },
-    { label: 'Total supply', value: `${formatCompactNumber(coin.totalSupply)} ${symbol}` },
-    {
-      label: 'Max supply',
-      value: coin.maxSupply == null ? '∞' : `${formatCompactNumber(coin.maxSupply)} ${symbol}`,
+      label: t('market.coinStats.marketCap'),
+      value: compactCurrency(coin.marketCap),
+      icon: Landmark,
     },
     {
-      label: 'All-time high',
-      value: coin.athUsd == null ? '—' : `${formatUsd(coin.athUsd)} · ${formatDate(coin.athDate)}`,
+      label: t('market.coinStats.volume24h'),
+      value: compactCurrency(coin.volume24h),
+      icon: ChartColumn,
+    },
+    { label: t('market.coinStats.high24h'), value: price(coin.high24h), icon: ArrowUpRight },
+    { label: t('market.coinStats.low24h'), value: price(coin.low24h), icon: ArrowDownRight },
+    {
+      label: t('market.coinStats.circulatingSupply'),
+      value: `${compactNumber(coin.circulatingSupply)} ${symbol}`,
+      icon: Coins,
+    },
+    {
+      label: t('market.coinStats.totalSupply'),
+      value: `${compactNumber(coin.totalSupply)} ${symbol}`,
+      icon: Layers,
+    },
+    {
+      label: t('market.coinStats.maxSupply'),
+      value: coin.maxSupply == null ? '∞' : `${compactNumber(coin.maxSupply)} ${symbol}`,
+      icon: InfinityIcon,
+    },
+    {
+      label: t('market.coinStats.ath'),
+      value: coin.ath == null ? '—' : `${price(coin.ath)} · ${date(coin.athDate)}`,
+      icon: TrendingUp,
     },
   ]
 
   return (
-    <dl className="grid grid-cols-1 gap-x-6 sm:grid-cols-2">
-      {rows.map((row) => (
-        <div key={row.label} className="flex items-center justify-between border-b py-2.5 text-sm">
-          <dt className="text-muted-foreground">{row.label}</dt>
-          <dd className="font-medium tabular-nums">{row.value}</dd>
-        </div>
-      ))}
-    </dl>
+    <div className="grid grid-cols-1 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-2">
+      {tiles.map((tile) => {
+        const Icon = tile.icon
+        return (
+          <div key={tile.label} className="flex items-center gap-3 bg-card px-3.5 py-3">
+            <span
+              aria-hidden
+              className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-muted-foreground"
+            >
+              <Icon className="size-4" />
+            </span>
+            <div className="flex min-w-0 flex-col gap-0.5">
+              <span className="text-xs text-muted-foreground">{tile.label}</span>
+              <span className="truncate text-sm font-medium tabular-nums">{tile.value}</span>
+            </div>
+          </div>
+        )
+      })}
+    </div>
   )
 }

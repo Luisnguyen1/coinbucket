@@ -1,0 +1,17 @@
+# CoinBucket robots.txt
+# Public market pages are indexable; app-like and account areas are not.
+
+User-agent: *
+
+Allow: /
+Allow: /coins/
+
+Disallow: /account
+Disallow: /admin
+Disallow: /trade
+Disallow: /assets
+Disallow: /wallet
+Disallow: /watchlist
+
+# TODO(seo): add `Sitemap: https://<production-domain>/sitemap.xml` once the
+# production domain is final (see docs/seo.md).

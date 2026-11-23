@@ -1,0 +1,97 @@
+/*
+ * Trading terminal — local motion vocabulary (features/trading scope).
+ *
+ * The global token file (src/index.css) stays the single source of truth for
+ * colors/typography; these are the terminal's own entrance/marquee/feed
+ * animations from DESIGN.md's "Elevation layer". Every animation honors
+ * prefers-reduced-motion: the marquee degrades to static overflow scroll and
+ * one-shot animations render their final state immediately.
+ */
+
+/* Continuous element: all-pairs ticker marquee (duplicated track, -50% loop). */
+@keyframes cb-marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+.cb-marquee-track {
+  display: flex;
+  width: max-content;
+  animation: cb-marquee var(--cb-marquee-duration, 48s) linear infinite;
+}
+
+.cb-marquee:hover .cb-marquee-track {
+  animation-play-state: paused;
+}
+
+/* One-shot: newest trades-tape row fades in 4px above its slot (no layout shift). */
+@keyframes cb-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cb-row-in {
+  animation: cb-row-in 150ms ease-out both;
+}
+
+/* Entrance choreography (load only): panels fade + rise, 60ms stagger. */
+@keyframes cb-panel-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cb-panel-in {
+  animation: cb-panel-in 350ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.cb-panel-in-1 {
+  animation-delay: 60ms;
+}
+
+.cb-panel-in-2 {
+  animation-delay: 120ms;
+}
+
+.cb-panel-in-3 {
+  animation-delay: 180ms;
+}
+
+.cb-panel-in-4 {
+  animation-delay: 240ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* Hard-disable the marquee: static track, horizontal overflow scroll, clone hidden. */
+  .cb-marquee {
+    overflow-x: auto;
+  }
+
+  .cb-marquee-track {
+    animation: none;
+  }
+
+  .cb-marquee-clone {
+    display: none;
+  }
+
+  .cb-row-in,
+  .cb-panel-in {
+    animation: none;
+  }
+}

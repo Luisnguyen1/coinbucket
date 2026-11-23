@@ -1,20 +1,38 @@
-using CoinBucket.BuildingBlocks.Application;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
+using CoinBucket.Modules.Identity.Application;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Auth;
+using CoinBucket.Modules.Identity.Application.Email;
+using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Infrastructure.Database;
+using CoinBucket.Modules.Identity.Infrastructure.Email;
+using CoinBucket.Modules.Identity.Infrastructure.Endpoints;
+using CoinBucket.Modules.Identity.Infrastructure.Security;
+using Fido2NetLib;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.JsonWebTokens;
 using Microsoft.IdentityModel.Tokens;
+using StackExchange.Redis;
 
 namespace CoinBucket.Modules.Identity.Infrastructure;
+
+/// <summary>Named authorization policies owned by the Identity module; roles are seeded by <see cref="AdminRoleSeeder"/>.</summary>
+public static class IdentityAuthorizationPolicies
+{
+    /// <summary>Admin user management console: search, freeze/unfreeze, force logout (ADM-002).</summary>
+    public const string UsersAdmin = "users-admin";
+}
 
 public static class IdentityModule
 {
@@ -39,13 +57,27 @@ public static class IdentityModule
             .AddEntityFrameworkStores<IdentityModuleDbContext>()
             .AddDefaultTokenProviders();
 
+        // Email confirmation and password reset tokens are single-use and expire after 30 minutes (ACC-003/004).
+        services.Configure<DataProtectionTokenProviderOptions>(options =>
+            options.TokenLifespan = TimeSpan.FromMinutes(30)
+        );
+
         services
             .AddOptions<JwtOptions>()
             .Bind(configuration.GetSection(JwtOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
-        services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer();
+        // Code defaults target local dev (Mailpit on localhost:1025); production overrides via config.
+        services.AddOptions<EmailOptions>().Bind(configuration.GetSection(EmailOptions.SectionName));
+
+        // Application services inject the plain instance (the Application project avoids Options types).
+        services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<EmailOptions>>().Value);
+
+        services
+            .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+            .AddJwtBearer()
+            .AddScheme<ApiKeyOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthDefaults.Scheme, _ => { });
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>(
@@ -61,15 +93,154 @@ public static class IdentityModule
                         ClockSkew = TimeSpan.FromSeconds(30),
                         NameClaimType = JwtRegisteredClaimNames.Name,
                     };
+                    // SignalR's WebSockets transport cannot set headers, so the browser client sends
+                    // the access token as a query string on the negotiate/upgrade requests.
+                    bearer.Events = new JwtBearerEvents
+                    {
+                        OnMessageReceived = context =>
+                        {
+                            var accessToken = context.Request.Query["access_token"];
+                            if (
+                                !string.IsNullOrEmpty(accessToken)
+                                && context.HttpContext.Request.Path.StartsWithSegments("/hubs")
+                            )
+                            {
+                                context.Token = accessToken;
+                            }
+
+                            return Task.CompletedTask;
+                        },
+                    };
                 }
             );
-        services.AddAuthorization();
+
+        services.AddAuthorization(options =>
+        {
+            // API-key access (SEC-005). The public trading API in a later wave reuses these policies.
+            options.AddPolicy(
+                ApiKeyAuthDefaults.Policy,
+                policy => policy.AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme).RequireAuthenticatedUser()
+            );
+            options.AddPolicy(
+                ApiKeyScopes.Read,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
+                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Read)
+            );
+            options.AddPolicy(
+                ApiKeyScopes.Trade,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
+                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Trade)
+            );
+            options.AddPolicy(
+                ApiKeyScopes.Withdraw,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
+                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Withdraw)
+            );
+            options.AddPolicy(
+                ApiKeyPolicyNames.UserOrApiKey,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthDefaults.Scheme)
+                        .RequireAuthenticatedUser()
+                        .AddRequirements(new ApiKeyReadScopeRequirement())
+            );
+            // Admin user management (ADM-002); the role is seeded by AdminRoleSeeder.
+            options.AddPolicy(
+                IdentityAuthorizationPolicies.UsersAdmin,
+                policy => policy.RequireRole(IdentityAuthorizationPolicies.UsersAdmin)
+            );
+        });
+
+        services.AddSingleton<IAuthorizationHandler, ApiKeyReadScopeAuthorizationHandler>();
+
+        services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
+        services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
+
+        // Recoverable secrets are encrypted per purpose with Data Protection (AES-GCM).
+        services.AddKeyedScoped<ISecretProtector>(
+            SecretPurposes.Totp,
+            (sp, key) =>
+                new DataProtectionSecretProtector(
+                    sp.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+                    (string)key
+                )
+        );
+        services.AddKeyedScoped<ISecretProtector>(
+            SecretPurposes.ApiKey,
+            (sp, key) =>
+                new DataProtectionSecretProtector(
+                    sp.GetRequiredService<Microsoft.AspNetCore.DataProtection.IDataProtectionProvider>(),
+                    (string)key
+                )
+        );
+
+        // HIBP range API client: resilience pipeline capped at a 3s total timeout with no retries —
+        // the check must fail open quickly so offline development is never blocked.
+        services
+            .AddHttpClient<IBreachedPasswordChecker, HibpBreachedPasswordChecker>()
+            .ConfigureHttpClient(
+                (sp, client) =>
+                {
+                    var hibp = sp.GetRequiredService<IOptions<HibpOptions>>().Value;
+                    client.BaseAddress = new Uri(hibp.BaseUrl);
+                    client.DefaultRequestHeaders.Add("Accept", "text/plain");
+                }
+            )
+            .AddStandardResilienceHandler(options =>
+            {
+                // Minimum allowed retry count is 1; the 3s total timeout still caps worst-case latency.
+                options.Retry.MaxRetryAttempts = 1;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(3);
+            });
 
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
+        services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
+        services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
+        services.AddScoped<IEmailSender, MailKitEmailSender>();
 
-        services.AddModuleApplication(typeof(AuthSessionFactory).Assembly);
+        // Passkeys (SEC-007): WebAuthn relying party config from Identity:Passkeys (dev defaults:
+        // localhost + Vite origin); challenges are single-use entries in Redis for a few minutes.
+        services.AddOptions<PasskeyOptions>().Bind(configuration.GetSection(PasskeyOptions.SectionName));
+        services.AddSingleton(resolver =>
+        {
+            var passkeys = resolver.GetRequiredService<IOptions<PasskeyOptions>>().Value;
+            return new Fido2Configuration
+            {
+                RPName = passkeys.RpName,
+                RPID = passkeys.Rpid,
+                Origins = new HashSet<string>(passkeys.Origins, StringComparer.Ordinal),
+                ChallengeSize = 32,
+            };
+        });
+        services.AddSingleton<IFido2>(resolver => new Fido2(resolver.GetRequiredService<Fido2Configuration>()));
+        services.TryAddSingleton<IConnectionMultiplexer>(sp =>
+            ConnectionMultiplexer.Connect(
+                new ConfigurationOptions
+                {
+                    AbortOnConnectFail = false,
+                    EndPoints = { configuration.GetConnectionString("Redis")! },
+                }
+            )
+        );
+        services.AddScoped<IPasskeyChallengeStore, RedisPasskeyChallengeStore>();
+        services.AddScoped<IPasskeyCeremony, Fido2PasskeyCeremony>();
+
+        // Role claims are enriched per request (fresh revocation) and staff roles are seeded at startup.
+        services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, RolesClaimsTransformation>();
+        services.AddHostedService<AdminRoleSeeder>();
+
+        services.AddIdentityApplication();
         services.AddEndpoints(typeof(IdentityModule).Assembly);
 
         return services;

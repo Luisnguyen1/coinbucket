@@ -5,14 +5,16 @@ import { ApiError } from './api/client'
 /**
  * Maps RFC 7807 `errors` from the API onto react-hook-form fields.
  * Errors for unknown fields (or with no field) go to `root.server`.
+ * `networkErrorMessage` should come from the active language (e.g. t('auth.errors.network')).
  */
 export function applyServerErrors<T extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<T>,
   fields: readonly Path<T>[],
+  networkErrorMessage = 'Network error. Please try again.',
 ) {
   if (!(error instanceof ApiError)) {
-    setError('root.server', { message: 'Network error. Please try again.' })
+    setError('root.server', { message: networkErrorMessage })
     return
   }
 

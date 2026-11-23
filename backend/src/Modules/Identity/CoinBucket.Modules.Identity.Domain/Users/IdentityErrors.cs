@@ -26,4 +26,106 @@ public static class IdentityErrors
     );
 
     public static readonly Error UserNotFound = Error.NotFound("Identity.UserNotFound", "The user was not found.");
+
+    /// <summary>Expired, already-used or malformed verification / reset token. Deliberately generic.</summary>
+    public static readonly Error InvalidToken = Error.Failure(
+        "Identity.InvalidToken",
+        "The link is invalid or has expired. Please request a new one."
+    );
+
+    public static readonly Error ProfileUpdateFailed = Error.Failure(
+        "Identity.ProfileUpdateFailed",
+        "The profile could not be updated. Please retry."
+    );
+
+    /// <summary>Re-authentication failed: the supplied password is wrong. Used by security settings endpoints.</summary>
+    public static readonly Error InvalidPassword = Error.Unauthorized(
+        "Identity.InvalidPassword",
+        "The password is incorrect."
+    );
+
+    public static readonly Error PasswordBreached = Error.Failure(
+        "Identity.PasswordBreached",
+        "This password appears in a public data breach. Please choose a different one."
+    );
+
+    public static readonly Error TwoFactorAlreadyEnabled = Error.Conflict(
+        "Identity.TwoFactorAlreadyEnabled",
+        "Two-factor authentication is already enabled."
+    );
+
+    public static readonly Error TwoFactorNotEnabled = Error.Failure(
+        "Identity.TwoFactorNotEnabled",
+        "Two-factor authentication is not enabled for this account."
+    );
+
+    public static readonly Error TwoFactorNotConfigured = Error.Failure(
+        "Identity.TwoFactorNotConfigured",
+        "Two-factor setup has not been started. Call the setup endpoint first."
+    );
+
+    public static readonly Error InvalidTwoFactorCode = Error.Unauthorized(
+        "Identity.InvalidTwoFactorCode",
+        "The two-factor code is invalid or has expired."
+    );
+
+    public static readonly Error InvalidTwoFactorTicket = Error.Unauthorized(
+        "Identity.InvalidTwoFactorTicket",
+        "The two-factor sign-in ticket is invalid or has expired. Please sign in again."
+    );
+
+    public static readonly Error SessionNotFound = Error.NotFound(
+        "Identity.SessionNotFound",
+        "The session was not found."
+    );
+
+    public static readonly Error ApiKeyNotFound = Error.NotFound(
+        "Identity.ApiKeyNotFound",
+        "The API key was not found."
+    );
+
+    /// <summary>Admin tried to freeze their own account, which would lock them out of the console (ADM-002).</summary>
+    public static readonly Error CannotFreezeSelf = Error.Conflict(
+        "Identity.CannotFreezeSelf",
+        "Administrators cannot freeze their own account."
+    );
+
+    public static readonly Error ApiKeyTwoFactorRequired = Error.Failure(
+        "Identity.ApiKeyTwoFactorRequired",
+        "Enable two-factor authentication on your account before creating a key that requires it."
+    );
+
+    /// <summary>Unknown, expired, already-consumed or malformed passkey challenge. Deliberately generic.</summary>
+    public static readonly Error InvalidPasskeyChallenge = Error.Failure(
+        "Identity.InvalidPasskeyChallenge",
+        "The passkey request is invalid or has expired. Please try again."
+    );
+
+    /// <summary>Attestation or assertion failed WebAuthn verification. Deliberately generic.</summary>
+    public static readonly Error InvalidPasskeyAssertion = Error.Unauthorized(
+        "Identity.InvalidPasskeyAssertion",
+        "The passkey could not be verified. Please try again."
+    );
+
+    /// <summary>The account has no active passkey to authenticate with (SEC-007).</summary>
+    public static readonly Error PasskeyNotConfigured = Error.Failure(
+        "Identity.PasskeyNotConfigured",
+        "No passkey is registered for this account."
+    );
+
+    public static readonly Error PasskeyNotFound = Error.NotFound(
+        "Identity.PasskeyNotFound",
+        "The passkey was not found."
+    );
+
+    public static readonly Error PasskeyLimitReached = Error.Conflict(
+        "Identity.PasskeyLimitReached",
+        "The maximum number of passkeys per account has been reached. Remove one before adding another."
+    );
+
+    /// <summary>Signature counter regression detected: the credential was revoked and must be re-registered.</summary>
+    public static readonly Error PasskeyCloneSuspected = Error.Unauthorized(
+        "Identity.PasskeyCloneSuspected",
+        "This passkey may have been cloned and has been disabled for your safety. Please re-register it or contact support."
+    );
 }

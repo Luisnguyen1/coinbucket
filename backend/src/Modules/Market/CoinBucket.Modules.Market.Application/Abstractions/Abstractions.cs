@@ -1,3 +1,5 @@
+using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Market.Domain.Alerts;
 using CoinBucket.Modules.Market.Domain.Coins;
 using CoinBucket.Modules.Market.Domain.Watchlists;
 using Microsoft.EntityFrameworkCore;
@@ -16,6 +18,16 @@ public interface IMarketDbContext
 
     DbSet<WatchlistItem> WatchlistItems { get; }
 
+    DbSet<CoinCategory> CoinCategories { get; }
+
+    DbSet<CoinCategoryLink> CoinCategoryLinks { get; }
+
+    DbSet<CoinViewCount> CoinViewCounts { get; }
+
+    DbSet<FxRate> FxRates { get; }
+
+    DbSet<PriceAlert> PriceAlerts { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
@@ -30,8 +42,29 @@ public interface ICandleReader
     );
 }
 
+/// <summary>Serves compact 7-day sparkline series for many coins in a single query.</summary>
+public interface ISparklineReader
+{
+    /// <summary>
+    /// Last observed price per <paramref name="points"/> equal-width buckets over the last
+    /// <paramref name="days"/> days, ascending by time, for every requested coin.
+    /// </summary>
+    Task<IReadOnlyList<SparklinePoint>> GetSparklinesAsync(
+        IReadOnlyList<Guid> coinIds,
+        int days,
+        int points,
+        CancellationToken cancellationToken
+    );
+}
+
+/// <summary>One sparkline sample. <see cref="Time"/> is the bucket start in Unix seconds.</summary>
+public sealed record SparklinePoint(Guid CoinId, long Time, decimal PriceUsd);
+
 /// <summary>A coin quote as reported by an external market data provider.</summary>
 public sealed record ProviderCoinQuote(string ExternalId, string Symbol, string Name, CoinMarketData Data);
+
+/// <summary>A coin category (e.g. "layer-1") as reported by an external market data provider.</summary>
+public sealed record ProviderCategory(string ExternalId, string Name);
 
 public sealed record PricePoint(DateTimeOffset Time, decimal PriceUsd);
 
@@ -48,9 +81,38 @@ public interface IMarketDataProvider
         int days,
         CancellationToken cancellationToken
     );
+
+    /// <summary>All categories known to the provider (e.g. CoinGecko /coins/categories/list).</summary>
+    Task<IReadOnlyList<ProviderCategory>> GetCategoriesAsync(CancellationToken cancellationToken);
+
+    /// <summary>Category external ids assigned to one coin (e.g. CoinGecko /coins/{id} "categories").</summary>
+    Task<IReadOnlyList<string>> GetCoinCategoryIdsAsync(string externalId, CancellationToken cancellationToken);
 }
 
-/// <summary>Price update pushed to connected clients (SignalR method <c>TickerUpdated</c>).</summary>
+/// <summary>Source of fiat FX rates; all rates are "units per 1 USD".</summary>
+public interface IFxRateProvider
+{
+    Task<IReadOnlyDictionary<string, decimal>> GetRatesPerUsdAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Read side of FX rates (cached), used to convert USD amounts into a display currency.</summary>
+public interface IFxService
+{
+    /// <summary>All supported currencies with their current rates and the last sync time.</summary>
+    Task<Result<FxSnapshot>> GetSnapshotAsync(CancellationToken cancellationToken);
+
+    /// <summary>Rate for one currency, or <see cref="MarketErrors.CurrencyNotSupported"/> if unknown.</summary>
+    Task<Result<decimal>> GetRateAsync(string currency, CancellationToken cancellationToken);
+}
+
+/// <summary>Cached snapshot of the rates table (all amounts are per 1 USD; USD itself is 1).</summary>
+public sealed record FxSnapshot(
+    string BaseCurrency,
+    IReadOnlyDictionary<string, decimal> Rates,
+    DateTimeOffset UpdatedAt
+);
+
+/// <summary>Price update pushed to connected clients (SignalR methods <c>TickerUpdated</c> batch and <c>CoinTickUpdated</c>).</summary>
 public sealed record TickerDto(
     string Slug,
     string Symbol,
@@ -63,6 +125,10 @@ public sealed record TickerDto(
 
 public interface ITickerPublisher
 {
+    /// <summary>
+    /// Broadcasts the global ticker batch (market table) and, additionally, per-coin pushes to the
+    /// hub groups of each coin subscribed via <c>SubscribeCoin</c>.
+    /// </summary>
     Task PublishAsync(IReadOnlyList<TickerDto> tickers, CancellationToken cancellationToken);
 }
 
@@ -70,4 +136,7 @@ public static class MarketCacheTags
 {
     /// <summary>Invalidated after every market data sync.</summary>
     public const string Market = "market";
+
+    /// <summary>Invalidated after every FX rate sync.</summary>
+    public const string Fx = "market-fx";
 }

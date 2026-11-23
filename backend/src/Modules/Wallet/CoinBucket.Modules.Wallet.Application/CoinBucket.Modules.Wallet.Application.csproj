@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Wallet.Domain\CoinBucket.Modules.Wallet.Domain.csproj" />
+    <ProjectReference Include="..\CoinBucket.Modules.Wallet.Contracts\CoinBucket.Modules.Wallet.Contracts.csproj" />
+    <!-- Cross-module access through Contracts only (architecture rule #1). -->
+    <ProjectReference Include="..\..\Ledger\CoinBucket.Modules.Ledger.Contracts\CoinBucket.Modules.Ledger.Contracts.csproj" />
+    <ProjectReference Include="..\..\Kyc\CoinBucket.Modules.Kyc.Contracts\CoinBucket.Modules.Kyc.Contracts.csproj" />
+    <ProjectReference Include="..\..\Notifications\CoinBucket.Modules.Notifications.Contracts\CoinBucket.Modules.Notifications.Contracts.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Modules.Wallet.UnitTests" />
+  </ItemGroup>
+</Project>

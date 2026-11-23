@@ -1,6 +1,8 @@
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Application.Email;
 using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using FluentValidation;
@@ -20,8 +22,13 @@ internal sealed class RegisterUserValidator : AbstractValidator<RegisterUserComm
     }
 }
 
-internal sealed class RegisterUserHandler(UserManager<User> userManager, IEventBus eventBus, TimeProvider timeProvider)
-    : ICommandHandler<RegisterUserCommand, UserDto>
+internal sealed class RegisterUserHandler(
+    UserManager<User> userManager,
+    AccountEmailSender emails,
+    IBreachedPasswordChecker breachedPasswords,
+    IEventBus eventBus,
+    TimeProvider timeProvider
+) : ICommandHandler<RegisterUserCommand, UserDto>
 {
     public async Task<Result<UserDto>> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
     {
@@ -32,6 +39,12 @@ internal sealed class RegisterUserHandler(UserManager<User> userManager, IEventB
             return IdentityErrors.EmailTaken;
         }
 
+        // k-anonymity HIBP check (SEC-006). Fails open on network errors so offline dev works.
+        if (await breachedPasswords.IsBreachedAsync(command.Password, cancellationToken))
+        {
+            return IdentityErrors.PasswordBreached;
+        }
+
         var now = timeProvider.GetUtcNow();
         var user = User.Create(email, command.DisplayName.Trim(), now);
         var created = await userManager.CreateAsync(user, command.Password);
@@ -40,6 +53,9 @@ internal sealed class RegisterUserHandler(UserManager<User> userManager, IEventB
         {
             return ToValidationError(created);
         }
+
+        // Best-effort: the user can resend from the app if SMTP is unavailable.
+        await emails.SendVerificationEmailAsync(user, cancellationToken);
 
         await eventBus.PublishAsync(
             new UserRegisteredIntegrationEvent(Guid.CreateVersion7(), now, user.Id, email),

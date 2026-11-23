@@ -1,0 +1,228 @@
+using System.Text;
+
+namespace CoinBucket.Modules.Identity.Application.Email;
+
+/// <summary>
+/// Transactional email templates, versioned in the repository (ACC-003). Every email is bilingual
+/// Vietnamese-first with an English translation below, as plain-text and HTML alternatives of the
+/// same message. Templates are only rendered at send time, so one-time tokens never appear in logs.
+/// When the user set an anti-phishing code (SEC-004) it is rendered prominently at the top of every
+/// email so spoofed mail without the code is easy to spot.
+/// </summary>
+public static class EmailTemplates
+{
+    private const string Brand = "CoinBucket";
+
+    public static EmailContent VerificationEmail(
+        string displayName,
+        string verificationUrl,
+        string? antiPhishingCode
+    ) =>
+        new(
+            Subject: "[CoinBucket] Xác minh địa chỉ email / Verify your email address",
+            TextBody: PlainText(
+                AntiPhishingText(antiPhishingCode)
+                    + $"""
+                    Xin chào {displayName},
+
+                    Bạn (hoặc ai đó đăng ký bằng email này) vừa tạo tài khoản CoinBucket.
+                    Để xác minh địa chỉ email, hãy mở liên kết sau trong vòng 30 phút:
+
+                    {verificationUrl}
+
+                    Nếu bạn không thực hiện đăng ký này, chỉ cần bỏ qua email.
+
+                    -----
+                    Hello {displayName},
+
+                    You (or someone signing up with this email address) just created a CoinBucket account.
+                    To verify your email address, open the link below within 30 minutes:
+
+                    {verificationUrl}
+
+                    If you did not sign up, you can safely ignore this email.
+                    """
+            ),
+            HtmlBody: Html(
+                "Xác minh email / Verify your email",
+                AntiPhishingHtml(antiPhishingCode)
+                    + $"""
+                    <p>Xin chào <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Bạn (hoặc ai đó đăng ký bằng email này) vừa tạo tài khoản CoinBucket.
+                    Để xác minh địa chỉ email, hãy mở liên kết sau trong vòng 30 phút:</p>
+                    <p><a href="{verificationUrl}">Xác minh email / Verify my email</a></p>
+                    <p>Nếu bạn không thực hiện đăng ký này, chỉ cần bỏ qua email.</p>
+                    <hr />
+                    <p>Hello <strong>{Escape(displayName)}</strong>,</p>
+                    <p>You (or someone signing up with this email address) just created a CoinBucket account.
+                    To verify your email address, open the link below within 30 minutes:</p>
+                    <p><a href="{verificationUrl}">Verify my email</a></p>
+                    <p>If you did not sign up, you can safely ignore this email.</p>
+                    """
+            )
+        );
+
+    public static EmailContent PasswordResetEmail(string displayName, string resetUrl, string? antiPhishingCode) =>
+        new(
+            Subject: "[CoinBucket] Đặt lại mật khẩu / Reset your password",
+            TextBody: PlainText(
+                AntiPhishingText(antiPhishingCode)
+                    + $"""
+                    Xin chào {displayName},
+
+                    Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản CoinBucket của bạn.
+                    Liên kết sau chỉ dùng được một lần và hết hạn sau 30 phút:
+
+                    {resetUrl}
+
+                    Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này và không chia sẻ liên kết với bất kỳ ai.
+
+                    -----
+                    Hello {displayName},
+
+                    We received a request to reset the password of your CoinBucket account.
+                    The link below can be used only once and expires in 30 minutes:
+
+                    {resetUrl}
+
+                    If you did not request a password reset, ignore this email and never share this link with anyone.
+                    """
+            ),
+            HtmlBody: Html(
+                "Đặt lại mật khẩu / Reset your password",
+                AntiPhishingHtml(antiPhishingCode)
+                    + $"""
+                    <p>Xin chào <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Chúng tôi nhận được yêu cầu đặt lại mật khẩu cho tài khoản CoinBucket của bạn.
+                    Liên kết sau chỉ dùng được một lần và hết hạn sau 30 phút:</p>
+                    <p><a href="{resetUrl}">Đặt lại mật khẩu / Reset my password</a></p>
+                    <p>Nếu bạn không yêu cầu đặt lại mật khẩu, hãy bỏ qua email này và không chia sẻ liên kết với bất kỳ ai.</p>
+                    <hr />
+                    <p>Hello <strong>{Escape(displayName)}</strong>,</p>
+                    <p>We received a request to reset the password of your CoinBucket account.
+                    The link below can be used only once and expires in 30 minutes:</p>
+                    <p><a href="{resetUrl}">Reset my password</a></p>
+                    <p>If you did not request a password reset, ignore this email and never share this link with anyone.</p>
+                    """
+            )
+        );
+
+    /// <summary>New-device sign-in alert (SEC-003). Links let the user act when it was not them.</summary>
+    public static EmailContent NewDeviceLoginEmail(
+        string displayName,
+        string deviceName,
+        string browser,
+        string os,
+        string? ip,
+        DateTimeOffset atUtc,
+        string changePasswordUrl,
+        string manageSessionsUrl,
+        string? antiPhishingCode
+    ) =>
+        new(
+            Subject: "[CoinBucket] Đăng nhập từ thiết bị mới / New device sign-in",
+            TextBody: PlainText(
+                AntiPhishingText(antiPhishingCode)
+                    + $"""
+                    Xin chào {displayName},
+
+                    Tài khoản CoinBucket của bạn vừa được đăng nhập thành công từ một thiết bị chưa từng thấy:
+
+                    Thiết bị / Device: {deviceName}
+                    Trình duyệt / Browser: {browser}
+                    Hệ điều hành / OS: {os}
+                    Địa chỉ IP / IP address: {ip ?? "không rõ / unknown"}
+                    Thời gian / Time (UTC): {atUtc:yyyy-MM-dd HH:mm} UTC
+
+                    Nếu đây là bạn, bạn có thể bỏ qua email này.
+                    Nếu KHÔNG phải là bạn:
+                      1. Đổi mật khẩu ngay: {changePasswordUrl}
+                      2. Thu hồi tất cả phiên đăng nhập: {manageSessionsUrl}
+
+                    -----
+                    Hello {displayName},
+
+                    Your CoinBucket account was just signed in to from a device we have not seen before:
+
+                    Device: {deviceName}
+                    Browser: {browser}
+                    OS: {os}
+                    IP address: {ip ?? "unknown"}
+                    Time (UTC): {atUtc:yyyy-MM-dd HH:mm} UTC
+
+                    If this was you, you can safely ignore this email.
+                    If this was NOT you:
+                      1. Change your password now: {changePasswordUrl}
+                      2. Revoke all other sessions: {manageSessionsUrl}
+                    """
+            ),
+            HtmlBody: Html(
+                "Đăng nhập từ thiết bị mới / New device sign-in",
+                AntiPhishingHtml(antiPhishingCode)
+                    + $"""
+                    <p>Xin chào <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Tài khoản CoinBucket của bạn vừa được đăng nhập thành công từ một thiết bị chưa từng thấy /
+                    Your CoinBucket account was just signed in to from a device we have not seen before:</p>
+                    <table style="border-collapse: collapse; margin: 8px 0;">
+                      <tr><td style="padding: 2px 12px 2px 0;">Thiết bị / Device</td><td><strong>{Escape(
+                        deviceName
+                    )}</strong></td></tr>
+                      <tr><td style="padding: 2px 12px 2px 0;">Trình duyệt / Browser</td><td><strong>{Escape(
+                        browser
+                    )}</strong></td></tr>
+                      <tr><td style="padding: 2px 12px 2px 0;">Hệ điều hành / OS</td><td><strong>{Escape(
+                        os
+                    )}</strong></td></tr>
+                      <tr><td style="padding: 2px 12px 2px 0;">Địa chỉ IP / IP address</td><td><strong>{Escape(
+                        ip ?? "không rõ / unknown"
+                    )}</strong></td></tr>
+                      <tr><td style="padding: 2px 12px 2px 0;">Thời gian / Time</td><td><strong>{atUtc:yyyy-MM-dd HH:mm} UTC</strong></td></tr>
+                    </table>
+                    <p>Nếu đây là bạn, bạn có thể bỏ qua email này. / If this was you, you can safely ignore this email.</p>
+                    <p><strong>Nếu KHÔNG phải là bạn / If this was NOT you:</strong></p>
+                    <ol>
+                      <li><a href="{changePasswordUrl}">Đổi mật khẩu ngay / Change my password now</a></li>
+                      <li><a href="{manageSessionsUrl}">Thu hồi tất cả phiên đăng nhập / Revoke all sessions</a></li>
+                    </ol>
+                    """
+            )
+        );
+
+    /// <summary>Anti-phishing banner for the plain-text alternative (SEC-004). Empty when no code is set.</summary>
+    private static string AntiPhishingText(string? code) =>
+        string.IsNullOrEmpty(code) ? string.Empty : $"Mã chống lừa đảo / Anti-phishing code: {code}\n\n";
+
+    /// <summary>Anti-phishing banner for the HTML alternative (SEC-004). Empty when no code is set.</summary>
+    private static string AntiPhishingHtml(string? code) =>
+        string.IsNullOrEmpty(code)
+            ? string.Empty
+            : $"""
+                <div style="border: 2px solid #f59e0b; background: #fffbeb; border-radius: 6px; padding: 10px 14px; margin-bottom: 16px;">
+                  <strong>Mã chống lừa đảo / Anti-phishing code: {Escape(code)}</strong>
+                </div>
+                """;
+
+    private static string PlainText(string body) =>
+        new StringBuilder().AppendLine(body.TrimEnd()).AppendLine().AppendLine("--").Append(Brand).ToString();
+
+    private static string Html(string heading, string body) =>
+        $"""
+            <!doctype html>
+            <html lang="vi">
+            <body style="font-family: Arial, Helvetica, sans-serif; max-width: 560px; margin: 0 auto; color: #1f2937;">
+              <h2 style="border-bottom: 1px solid #e5e7eb; padding-bottom: 8px;">{Brand} &mdash; {heading}</h2>
+              {body}
+              <p style="color: #6b7280; font-size: 12px; margin-top: 24px;">
+                Đây là email tự động, vui lòng không trả lời / This is an automated email, please do not reply.
+              </p>
+            </body>
+            </html>
+            """;
+
+    private static string Escape(string value) =>
+        value
+            .Replace("&", "&amp;", StringComparison.Ordinal)
+            .Replace("<", "&lt;", StringComparison.Ordinal)
+            .Replace(">", "&gt;", StringComparison.Ordinal)
+            .Replace("\"", "&quot;", StringComparison.Ordinal);
+}

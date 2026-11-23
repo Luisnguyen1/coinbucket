@@ -4,10 +4,16 @@ using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Domain.Users;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Logging;
 
 namespace CoinBucket.Modules.Identity.Application.Auth.Login;
 
-public sealed record LoginCommand(string Email, string Password) : ICommand<AuthResult>;
+/// <summary>
+/// Sign-in credentials. <paramref name="RemoteIp"/> and <paramref name="UserAgent"/> are supplied by the
+/// endpoint for session metadata and security audit logging only — never used for authorization decisions.
+/// </summary>
+public sealed record LoginCommand(string Email, string Password, string? RemoteIp = null, string? UserAgent = null)
+    : ICommand<LoginOutcome>;
 
 internal sealed class LoginValidator : AbstractValidator<LoginCommand>
 {
@@ -18,36 +24,149 @@ internal sealed class LoginValidator : AbstractValidator<LoginCommand>
     }
 }
 
+/// <summary>
+/// Step 1 of sign-in. Verifies email + password with lockout; when the account has TOTP 2FA enabled it
+/// returns a 5-minute two-factor ticket instead of tokens, and the client completes sign-in via
+/// login-2fa. Every attempt is recorded to the login history (SEC-003), and successful sign-ins from an
+/// unseen device trigger a best-effort email alert.
+/// </summary>
 internal sealed class LoginHandler(
     UserManager<User> userManager,
     AuthSessionFactory sessions,
-    IRefreshTokenRepository refreshTokens
-) : ICommandHandler<LoginCommand, AuthResult>
+    IRefreshTokenRepository refreshTokens,
+    ILoginAttemptRepository loginAttempts,
+    ITokenService tokenService,
+    NewDeviceLoginAlerter newDeviceAlerter,
+    TimeProvider timeProvider,
+    ILogger<LoginHandler> logger
+) : ICommandHandler<LoginCommand, LoginOutcome>
 {
-    public async Task<Result<AuthResult>> Handle(LoginCommand command, CancellationToken cancellationToken)
+    public async Task<Result<LoginOutcome>> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
-        var user = await userManager.FindByEmailAsync(command.Email.Trim());
+        var email = command.Email.Trim();
+        var user = await userManager.FindByEmailAsync(email);
         if (user is null)
         {
             return IdentityErrors.InvalidCredentials;
         }
 
+        var device = DescribeDevice(command.UserAgent, command.RemoteIp);
+
+        // SignInManager.CheckPasswordSignInAsync is unavailable here (Application must not reference
+        // ASP.NET), so this replicates its lockout behavior with UserManager: check the lockout state,
+        // verify the password, count the failure and detect when that failure triggered the lockout
+        // (5 tries / 15 minutes, configured in IdentityModule).
         if (await userManager.IsLockedOutAsync(user))
         {
+            logger.AccountLockedOut(user.Id, command.RemoteIp);
+            await RecordAsync(user, device, command, success: false, LoginFailureReasons.LockedOut, cancellationToken);
             return IdentityErrors.LockedOut;
         }
 
         if (!await userManager.CheckPasswordAsync(user, command.Password))
         {
             await userManager.AccessFailedAsync(user);
+
+            if (await userManager.IsLockedOutAsync(user))
+            {
+                logger.AccountLockedOut(user.Id, command.RemoteIp);
+                await RecordAsync(
+                    user,
+                    device,
+                    command,
+                    success: false,
+                    LoginFailureReasons.LockedOut,
+                    cancellationToken
+                );
+                return IdentityErrors.LockedOut;
+            }
+
+            await RecordAsync(
+                user,
+                device,
+                command,
+                success: false,
+                LoginFailureReasons.InvalidCredentials,
+                cancellationToken
+            );
             return IdentityErrors.InvalidCredentials;
         }
 
         await userManager.ResetAccessFailedCountAsync(user);
 
-        var (result, _) = sessions.Create(user);
+        if (user.TwoFactorEnabled)
+        {
+            var ticket = tokenService.CreateTwoFactorTicket(user);
+            await RecordAsync(
+                user,
+                device,
+                command,
+                success: false,
+                LoginFailureReasons.TwoFactorPending,
+                cancellationToken
+            );
+            return LoginOutcome.Challenge(new TwoFactorChallenge(ticket.Token, ticket.ExpiresAt));
+        }
+
+        var (result, _) = sessions.Create(user, device);
+        await AlertNewDeviceAsync(user, device, cancellationToken);
+        await RecordAsync(user, device, command, success: true, null, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
-        return result;
+        return LoginOutcome.Complete(result);
+    }
+
+    private async Task AlertNewDeviceAsync(User user, DeviceMetadata device, CancellationToken cancellationToken)
+    {
+        if (device.UserAgentFingerprint is null)
+        {
+            return;
+        }
+
+        var seen = await loginAttempts.HasSuccessfulLoginFromDeviceAsync(
+            user.Id,
+            device.UserAgentFingerprint,
+            cancellationToken
+        );
+        if (!seen)
+        {
+            await newDeviceAlerter.AlertAsync(user, device, cancellationToken);
+        }
+    }
+
+    private async Task RecordAsync(
+        User user,
+        DeviceMetadata device,
+        LoginCommand command,
+        bool success,
+        string? failureReason,
+        CancellationToken cancellationToken
+    )
+    {
+        loginAttempts.Add(
+            LoginAttempt.Record(
+                user.Id,
+                user.Email!,
+                command.RemoteIp,
+                device,
+                command.UserAgent,
+                success,
+                failureReason,
+                timeProvider.GetUtcNow()
+            )
+        );
+        await loginAttempts.SaveChangesAsync(cancellationToken);
+    }
+
+    internal static DeviceMetadata DescribeDevice(string? userAgent, string? remoteIp)
+    {
+        var info = UserAgentInfo.Parse(userAgent);
+        return new DeviceMetadata(
+            info.DeviceName,
+            info.Browser,
+            info.Os,
+            remoteIp,
+            UserAgentInfo.Fingerprint(userAgent)
+        );
     }
 }

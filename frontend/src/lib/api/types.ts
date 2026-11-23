@@ -24,13 +24,60 @@ export type CoinDetail = Schemas['CoinDetailDto']
 export type PagedResult<T> = { items: T[]; page: number; pageSize: number; totalCount: number }
 export type Candle = Schemas['Candle']
 export type GlobalStats = Schemas['GlobalStatsDto']
+/**
+ * FX snapshot of GET /api/market/fx. `rates` is a decimal dictionary the generator cannot
+ * express (OpenAPI maps it to `Record<string, never>`); narrowed to units-of-currency per 1 USD.
+ */
+export type FxSnapshot = Omit<Schemas['FxSnapshot'], 'rates'> & { rates: Record<string, number> }
 export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type AuthResponse = Schemas['AuthResponse']
-/** Validation problems extend ProblemDetails with field errors; other problems simply omit `errors`. */
+export type TwoFactorChallenge = Schemas['TwoFactorChallengeResponse']
+export type TwoFactorLoginRequest = Schemas['TwoFactorLoginRequest']
+/** Login step 1 returns either a full session or a 2FA challenge ticket. */
+export type LoginResult = AuthResponse | TwoFactorChallenge
+
+/** Admin portal (back-office) DTOs. */
+export type AuditEntry = Schemas['AuditEntryDto']
+export type AuditChainVerification = Schemas['AuditChainVerificationDto']
+export type KycReview = Schemas['KycReviewDto']
+export type KycLimit = Schemas['KycLimitDto']
+export type KycLimitItem = Schemas['KycLimitItem']
+export type AdminUserSummary = Schemas['AdminUserSummaryDto']
+export type AdminUserDetail = Schemas['AdminUserDetailDto']
+
+/** Account area (security settings, KYC, notifications, privacy). */
+export type Session = Schemas['SessionDto']
+export type LoginAttempt = Schemas['LoginAttemptDto']
+export type TwoFactorSetupResponse = Schemas['TwoFactorSetupResponse']
+export type TwoFactorEnabledResponse = Schemas['TwoFactorEnabledResponse']
+export type ApiKey = Schemas['ApiKeyDto']
+export type ApiKeyCreated = Schemas['ApiKeyCreatedDto']
+export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
+/** Allowed `scopes` values of POST /api/auth/api-keys (see docs/api-keys.md). */
+export type ApiKeyScope = 'read' | 'trade' | 'withdraw'
+export type KycProfile = Schemas['KycProfileDto']
+/** KYC status wire form (`KycOutcomeProcessor.ToWireForm` in the backend). */
+export type KycStatus = 'none' | 'pending' | 'in_review' | 'approved' | 'rejected' | 'expired'
+export type NotificationCategory = Schemas['NotificationCategory']
+export type AppNotification = Schemas['NotificationDto']
+export type NotificationPreferences = Schemas['NotificationPreferencesDto']
+export type NotificationPreferenceItem = Schemas['NotificationPreferenceItem']
+export type UserProfile = Schemas['UserProfileDto']
+export type UpdateProfileRequest = Schemas['UpdateProfileRequest']
+export type UserDataExport = Schemas['UserDataExportDto']
+export type ClosedAccountResponse = Schemas['ClosedAccountResponse']
+
+export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
+  return (result as TwoFactorChallenge).twoFactorRequired === true
+}
+/**
+ * Validation problems extend ProblemDetails with field errors; the backend also stamps a
+ * stable dotted error code (`code`) into the extensions of every problem it produces.
+ */
 export type ProblemDetails = Schemas['ProblemDetails'] &
-  Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>>
+  Partial<Pick<Schemas['HttpValidationProblemDetails'], 'errors'>> & { code?: string }
 
 /**
  * SignalR `TickerUpdated` payload item (hub messages are not part of the OpenAPI document).

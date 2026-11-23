@@ -23,6 +23,75 @@ namespace CoinBucket.Modules.Market.Infrastructure.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Alerts.PriceAlert", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset?>("CanceledAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("canceled_at");
+
+                    b.Property<Guid>("CoinId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coin_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("kind");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
+
+                    b.Property<decimal?>("ThresholdPct")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("threshold_pct");
+
+                    b.Property<decimal>("ThresholdValue")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("threshold_value");
+
+                    b.Property<decimal?>("TriggerPrice")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("trigger_price");
+
+                    b.Property<DateTimeOffset?>("TriggeredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("triggered_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_price_alerts");
+
+                    b.HasIndex("CoinId")
+                        .HasDatabaseName("ix_price_alerts_coin_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_price_alerts_user_id");
+
+                    b.HasIndex("Status", "CoinId")
+                        .HasDatabaseName("ix_price_alerts_status_coin_id");
+
+                    b.ToTable("price_alerts", "market");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.Coin", b =>
                 {
                     b.Property<Guid>("Id")
@@ -38,6 +107,10 @@ namespace CoinBucket.Modules.Market.Infrastructure.Database.Migrations
                         .HasPrecision(38, 18)
                         .HasColumnType("numeric(38,18)")
                         .HasColumnName("ath_usd");
+
+                    b.Property<DateTimeOffset?>("CategoriesSyncedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("categories_synced_at");
 
                     b.Property<decimal?>("Change24hPct")
                         .HasPrecision(38, 18)
@@ -138,6 +211,99 @@ namespace CoinBucket.Modules.Market.Infrastructure.Database.Migrations
                     b.ToTable("coins", "market");
                 });
 
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.CoinCategory", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("ExternalId")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("external_id");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("name");
+
+                    b.HasKey("Id")
+                        .HasName("pk_coin_categories");
+
+                    b.HasIndex("ExternalId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_coin_categories_external_id");
+
+                    b.ToTable("coin_categories", "market");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.CoinCategoryLink", b =>
+                {
+                    b.Property<Guid>("CoinId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coin_id");
+
+                    b.Property<Guid>("CategoryId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("category_id");
+
+                    b.HasKey("CoinId", "CategoryId")
+                        .HasName("pk_coin_category_links");
+
+                    b.HasIndex("CategoryId")
+                        .HasDatabaseName("ix_coin_category_links_category_id");
+
+                    b.ToTable("coin_category_links", "market");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.CoinViewCount", b =>
+                {
+                    b.Property<Guid>("CoinId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("coin_id");
+
+                    b.Property<DateTimeOffset>("Hour")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("hour");
+
+                    b.Property<int>("ViewCount")
+                        .HasColumnType("integer")
+                        .HasColumnName("view_count");
+
+                    b.HasKey("CoinId", "Hour")
+                        .HasName("pk_coin_view_counts");
+
+                    b.HasIndex("Hour")
+                        .HasDatabaseName("ix_coin_view_counts_hour");
+
+                    b.ToTable("coin_view_counts", "market");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.FxRate", b =>
+                {
+                    b.Property<string>("Currency")
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasColumnName("currency");
+
+                    b.Property<decimal>("RatePerUsd")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("rate_per_usd");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.HasKey("Currency")
+                        .HasName("pk_fx_rates");
+
+                    b.ToTable("fx_rates", "market");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.PriceTick", b =>
                 {
                     b.Property<Guid>("CoinId")
@@ -185,6 +351,43 @@ namespace CoinBucket.Modules.Market.Infrastructure.Database.Migrations
                         .HasDatabaseName("ix_watchlist_items_coin_id");
 
                     b.ToTable("watchlist_items", "market");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Alerts.PriceAlert", b =>
+                {
+                    b.HasOne("CoinBucket.Modules.Market.Domain.Coins.Coin", null)
+                        .WithMany()
+                        .HasForeignKey("CoinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_price_alerts_coins_coin_id");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.CoinCategoryLink", b =>
+                {
+                    b.HasOne("CoinBucket.Modules.Market.Domain.Coins.CoinCategory", null)
+                        .WithMany()
+                        .HasForeignKey("CategoryId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coin_category_links_coin_categories_category_id");
+
+                    b.HasOne("CoinBucket.Modules.Market.Domain.Coins.Coin", null)
+                        .WithMany()
+                        .HasForeignKey("CoinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coin_category_links_coins_coin_id");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.CoinViewCount", b =>
+                {
+                    b.HasOne("CoinBucket.Modules.Market.Domain.Coins.Coin", null)
+                        .WithMany()
+                        .HasForeignKey("CoinId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_coin_view_counts_coins_coin_id");
                 });
 
             modelBuilder.Entity("CoinBucket.Modules.Market.Domain.Coins.PriceTick", b =>

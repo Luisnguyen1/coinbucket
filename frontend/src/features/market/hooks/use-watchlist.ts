@@ -4,6 +4,10 @@ import { useAuth } from '@/features/auth/hooks/use-auth'
 import type { CoinSummary } from '@/lib/api/types'
 
 import { marketKeys, marketQueries, watchlistApi } from '../api/market-api'
+import { useGuestWatchlist } from '../lib/guest-watchlist'
+
+// Cross-feature surface: the auth feature calls this after login (WCH-002 guest merge).
+export { mergeGuestWatchlist } from '../lib/guest-watchlist'
 
 export function useWatchlist() {
   const { isAuthenticated } = useAuth()
@@ -14,6 +18,19 @@ export function useWatchlist() {
 export function useWatchedSlugs(): Set<string> {
   const { data } = useWatchlist()
   return new Set(data?.map((c) => c.slug))
+}
+
+/**
+ * Slugs watched by the current visitor: the server watchlist when signed in,
+ * the localStorage guest set otherwise (WCH-002). Drives the star column for
+ * both audiences on the markets table.
+ */
+export function useVisitorWatchedSlugs(): Set<string> {
+  const { isAuthenticated } = useAuth()
+  const server = useWatchedSlugs()
+  const guest = useGuestWatchlist()
+  if (isAuthenticated) return server
+  return new Set(guest.map((entry) => entry.slug))
 }
 
 /** Optimistically adds/removes a coin, rolling back if the API call fails. */

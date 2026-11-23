@@ -11,7 +11,29 @@ public sealed class User : IdentityUser<Guid>
     // Required by EF Core.
     private User() { }
 
+    public const int DisplayNameMaxLength = 64;
+    public const int AntiPhishingCodeMinLength = 4;
+    public const int AntiPhishingCodeMaxLength = 20;
+
     public string DisplayName { get; private set; } = string.Empty;
+
+    public PreferredCurrency PreferredCurrency { get; private set; } = PreferredCurrency.Usd;
+
+    public UiLanguage Language { get; private set; } = UiLanguage.Vi;
+
+    public UiTheme Theme { get; private set; } = UiTheme.System;
+
+    /// <summary>IANA time zone id, e.g. "Asia/Ho_Chi_Minh".</summary>
+    public string TimeZone { get; private set; } = "UTC";
+
+    /// <summary>
+    /// TOTP shared secret for authenticator apps, stored encrypted (never in clear text). Null while
+    /// 2FA has never been set up; the unconfirmed state is TwoFactorEnabled = false + non-null secret.
+    /// </summary>
+    public string? TwoFactorSecret { get; private set; }
+
+    /// <summary>User-chosen anti-phishing code shown in every Identity email (SEC-004). Null when unset.</summary>
+    public string? AntiPhishingCode { get; private set; }
 
     public DateTimeOffset CreatedAt { get; private set; }
 
@@ -24,4 +46,45 @@ public sealed class User : IdentityUser<Guid>
             DisplayName = displayName,
             CreatedAt = now,
         };
+
+    /// <summary>Replaces display name and preferences in one step. Callers validate inputs first.</summary>
+    public void UpdateProfile(
+        string displayName,
+        PreferredCurrency preferredCurrency,
+        UiLanguage language,
+        UiTheme theme,
+        string timeZone
+    )
+    {
+        DisplayName = displayName;
+        PreferredCurrency = preferredCurrency;
+        Language = language;
+        Theme = theme;
+        TimeZone = timeZone;
+    }
+
+    /// <summary>Stores a candidate TOTP secret (already encrypted by the caller) in the unconfirmed state.</summary>
+    public void SetTwoFactorSecret(string encryptedSecret) => TwoFactorSecret = encryptedSecret;
+
+    /// <summary>Confirms 2FA after a valid TOTP code was verified against the stored secret.</summary>
+    public void EnableTwoFactor() => TwoFactorEnabled = true;
+
+    /// <summary>Turns 2FA off and forgets the shared secret. Recovery codes are invalidated separately.</summary>
+    public void DisableTwoFactor()
+    {
+        TwoFactorEnabled = false;
+        TwoFactorSecret = null;
+    }
+
+    /// <summary>Sets or replaces the anti-phishing code (trimmed) rendered in every account email.</summary>
+    public void SetAntiPhishingCode(string code) => AntiPhishingCode = code.Trim();
+
+    /// <summary>
+    /// Admin freeze (ADM-002): sets the lockout end far in the future so sign-in is blocked until an
+    /// explicit unfreeze. Existing sessions are revoked separately by the calling use case.
+    /// </summary>
+    public void Freeze(DateTimeOffset until) => LockoutEnd = until;
+
+    /// <summary>Lifts an admin freeze (or any residual lockout) so the account can sign in again.</summary>
+    public void Unfreeze() => LockoutEnd = null;
 }

@@ -37,3 +37,4 @@ appsettings.*.local.json
 CLAUDE.local.md
 
 .playwright-cli
+.taste-skill/

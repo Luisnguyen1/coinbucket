@@ -13,12 +13,13 @@ const btc: CoinSummary = {
   name: 'Bitcoin',
   imageUrl: null,
   rank: 1,
-  priceUsd: 60000,
+  price: 60000,
   change24hPct: 1,
-  marketCapUsd: 1,
-  volume24hUsd: 1,
+  marketCap: 1,
+  volume24h: 1,
   circulatingSupply: 1,
   lastUpdatedAt: '2026-10-10T00:00:00Z',
+  currency: 'USD',
 }
 
 const ticker: Ticker = {
@@ -42,15 +43,15 @@ describe('applyTickers', () => {
       totalCount: 1,
     })
     qc.setQueryData<CoinSummary[]>(marketKeys.watchlist(), [btc])
-    qc.setQueryData(marketKeys.coin('bitcoin'), { ...btc, high24hUsd: 1 })
+    qc.setQueryData(marketKeys.coin('bitcoin'), { ...btc, high24h: 1 })
 
     applyTickers(qc, [ticker])
 
-    expect(qc.getQueryData<PagedResult<CoinSummary>>(listKey)?.items[0]?.priceUsd).toBe(61000)
+    expect(qc.getQueryData<PagedResult<CoinSummary>>(listKey)?.items[0]?.price).toBe(61000)
     expect(qc.getQueryData<CoinSummary[]>(marketKeys.watchlist())?.[0]?.change24hPct).toBe(2.5)
     expect(qc.getQueryData<CoinSummary>(marketKeys.coin('bitcoin'))).toMatchObject({
-      priceUsd: 61000,
-      high24hUsd: 1,
+      price: 61000,
+      high24h: 1,
       lastUpdatedAt: ticker.timestamp,
     })
   })

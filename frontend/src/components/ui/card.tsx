@@ -2,12 +2,22 @@ import * as React from 'react'
 
 import { cn } from '@/lib/utils'
 
-export function Card({ className, ...props }: React.ComponentProps<'div'>) {
+export function Card({
+  className,
+  interactive = false,
+  ...props
+}: React.ComponentProps<'div'> & {
+  /** Hover lift + border brighten — for LINKED cards only (DESIGN.md hover layer). */
+  interactive?: boolean
+}) {
   return (
     <div
       data-slot="card"
+      data-interactive={interactive || undefined}
       className={cn(
-        'flex flex-col gap-4 rounded-xl border bg-card py-5 text-card-foreground shadow-sm',
+        /* Card radius 12px per DESIGN.md elevation contract (popovers keep rounded-xl = 16px). */
+        'flex flex-col gap-4 rounded-lg border bg-card py-5 text-card-foreground',
+        interactive && 'card-hover',
         className,
       )}
       {...props}
