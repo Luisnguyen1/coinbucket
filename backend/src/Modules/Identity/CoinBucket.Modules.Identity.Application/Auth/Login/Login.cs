@@ -1,6 +1,9 @@
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Application.Email;
+using CoinBucket.Modules.Identity.Application.Security;
+using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
@@ -25,10 +28,10 @@ internal sealed class LoginValidator : AbstractValidator<LoginCommand>
 }
 
 /// <summary>
-/// Step 1 of sign-in. Verifies email + password with lockout; when the account has TOTP 2FA enabled it
-/// returns a 5-minute two-factor ticket instead of tokens, and the client completes sign-in via
-/// login-2fa. Every attempt is recorded to the login history (SEC-003), and successful sign-ins from an
-/// unseen device trigger a best-effort email alert.
+/// Step 1 of sign-in. Applies the per-account throttle, verifies email + password with lockout, and when
+/// the account has TOTP 2FA enabled returns a 5-minute two-factor ticket instead of tokens; the client
+/// completes sign-in via login-2fa. Every attempt is recorded to the login history (SEC-003), a lockout
+/// sends one security email, and successful sign-ins from an unseen device trigger a best-effort alert.
 /// </summary>
 internal sealed class LoginHandler(
     UserManager<User> userManager,
@@ -37,14 +40,38 @@ internal sealed class LoginHandler(
     ILoginAttemptRepository loginAttempts,
     ITokenService tokenService,
     NewDeviceLoginAlerter newDeviceAlerter,
+    IAuthThrottle throttle,
+    AccountEmailSender emails,
+    SecurityEventPublisher security,
+    IPasswordHasher<User> passwordHasher,
     TimeProvider timeProvider,
     ILogger<LoginHandler> logger
 ) : ICommandHandler<LoginCommand, LoginOutcome>
 {
+    private static readonly User DummyUser = User.Create("nobody@example.com", "nobody", DateTimeOffset.UnixEpoch);
+    private static readonly string DummyHash = new PasswordHasher<User>().HashPassword(
+        DummyUser,
+        "not-a-real-password"
+    );
+
     public async Task<Result<LoginOutcome>> Handle(LoginCommand command, CancellationToken cancellationToken)
     {
         var email = command.Email.Trim();
+
+        // Per-account throttle, independent of the caller's IP (ACC-005).
+        if (!(await throttle.HitAsync("login", email, cancellationToken)).IsAllowed)
+        {
+            return IdentityErrors.TooManyAttempts;
+        }
+
         var user = await userManager.FindByEmailAsync(email);
+
+        // Verify against a dummy hash when the account does not exist, so response time does not reveal it.
+        var passwordValid = user is null
+            ? passwordHasher.VerifyHashedPassword(DummyUser, DummyHash, command.Password)
+                != PasswordVerificationResult.Failed
+            : await userManager.CheckPasswordAsync(user, command.Password);
+
         if (user is null)
         {
             return IdentityErrors.InvalidCredentials;
@@ -63,13 +90,16 @@ internal sealed class LoginHandler(
             return IdentityErrors.LockedOut;
         }
 
-        if (!await userManager.CheckPasswordAsync(user, command.Password))
+        if (!passwordValid)
         {
             await userManager.AccessFailedAsync(user);
+            await security.PublishAsync(user.Id, SecurityActions.LoginFailed, email, null, cancellationToken);
 
             if (await userManager.IsLockedOutAsync(user))
             {
                 logger.AccountLockedOut(user.Id, command.RemoteIp);
+                await emails.SendAccountLockedEmailAsync(user, cancellationToken);
+                await security.PublishAsync(user.Id, SecurityActions.AccountLockedOut, email, null, cancellationToken);
                 await RecordAsync(
                     user,
                     device,
@@ -78,7 +108,7 @@ internal sealed class LoginHandler(
                     LoginFailureReasons.LockedOut,
                     cancellationToken
                 );
-                return IdentityErrors.LockedOut;
+                return IdentityErrors.InvalidCredentials;
             }
 
             await RecordAsync(
@@ -112,6 +142,7 @@ internal sealed class LoginHandler(
         await AlertNewDeviceAsync(user, device, cancellationToken);
         await RecordAsync(user, device, command, success: true, null, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
+        await security.PublishAsync(user.Id, SecurityActions.LoginSucceeded, email, null, cancellationToken);
 
         return LoginOutcome.Complete(result);
     }

@@ -44,13 +44,23 @@ services:
 
   # SMTP catch-all for local email testing (Identity module, ACC-003+).
   # Apps send mail to localhost:1025; read the messages at http://localhost:8025.
+  # Port clash? e.g. MAILPIT_UI_PORT=8026 MAILPIT_SMTP_PORT=1026 docker compose up -d,
+  # then point Email:Smtp:Host/Port in appsettings.Development.json at the mapped ports.
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.33
     ports:
-      - "1025:1025"
-      - "8025:8025"
+      - "${MAILPIT_UI_PORT:-8025}:8025"
+      - "${MAILPIT_SMTP_PORT:-1025}:1025"
+    environment:
+      MP_SMTP_AUTH_ACCEPT_ANY: "1"
+      MP_SMTP_AUTH_ALLOW_INSECURE: "1"
     volumes:
       - mailpit-data:/data
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
 
 volumes:
   postgres-data:

@@ -68,7 +68,7 @@ internal sealed class RegisterEndpoint : IEndpoint
                 "api/auth/register",
                 async (
                     RegisterRequest request,
-                    ICommandHandler<RegisterUserCommand, UserDto> handler,
+                    ICommandHandler<RegisterUserCommand, RegisterResponse> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -76,15 +76,15 @@ internal sealed class RegisterEndpoint : IEndpoint
                         new RegisterUserCommand(request.Email, request.Password, request.DisplayName),
                         cancellationToken
                     );
-                    return result.Match(user => Results.Created("/api/auth/me", user));
+                    return result.Match(response => Results.Accepted(value: response));
                 }
             )
             .WithName("Register")
             .WithTags(Tags.Auth)
-            .RequireRateLimiting(RateLimitPolicies.Auth)
-            .Produces<UserDto>(StatusCodes.Status201Created)
+            .RequireRateLimiting(RateLimitPolicies.AuthRegister)
+            .Produces<RegisterResponse>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status409Conflict);
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
 /// <summary>
@@ -136,12 +136,13 @@ internal sealed class LoginEndpoint : IEndpoint
             )
             .WithName("Login")
             .WithTags(Tags.Auth)
-            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .RequireRateLimiting(RateLimitPolicies.AuthLogin)
             .Produces<AuthResponse>()
             .Produces<TwoFactorChallengeResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
 internal sealed class RefreshEndpoint : IEndpoint
@@ -255,7 +256,6 @@ internal sealed class VerifyEmailEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 }
 
@@ -357,12 +357,12 @@ internal sealed class ResetPasswordEndpoint : IEndpoint
             .WithTags(Tags.Auth)
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<AuthMessageResponse>()
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .ProducesValidationProblem();
 }
 
 internal static class Tags
 {
     public const string Auth = "Auth";
     public const string AuthAdmin = "Auth Admin";
+    public const string Account = "Account";
 }

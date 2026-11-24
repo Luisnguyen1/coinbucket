@@ -25,4 +25,18 @@ internal static partial class EmailLog
         Message = "Failed to send new-device alert for user {UserId}"
     )]
     public static partial void NewDeviceEmailFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2104,
+        Level = LogLevel.Warning,
+        Message = "Failed to send account-exists notice for user {UserId}"
+    )]
+    public static partial void AccountExistsEmailFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2105,
+        Level = LogLevel.Warning,
+        Message = "Failed to send account-locked notice for user {UserId}"
+    )]
+    public static partial void AccountLockedEmailFailed(this ILogger logger, Guid userId, Exception exception);
 }

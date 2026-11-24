@@ -107,6 +107,96 @@ public static class EmailTemplates
             )
         );
 
+    /// <summary>Duplicate sign-up notice (ACC-005): no account is created and nothing is revealed to the caller.</summary>
+    public static EmailContent AccountExistsEmail(string displayName, string loginUrl, string? antiPhishingCode) =>
+        new(
+            Subject: "[CoinBucket] Email này đã có tài khoản / This email already has an account",
+            TextBody: PlainText(
+                AntiPhishingText(antiPhishingCode)
+                    + $"""
+                    Xin chào {displayName},
+
+                    Ai đó vừa thử tạo tài khoản CoinBucket bằng địa chỉ email này, nhưng tài khoản đã tồn tại.
+                    Nếu là bạn, hãy đăng nhập tại:
+
+                    {loginUrl}
+
+                    Nếu bạn quên mật khẩu, hãy dùng chức năng "Quên mật khẩu" trên trang đăng nhập.
+
+                    -----
+                    Hello {displayName},
+
+                    Someone just tried to sign up for CoinBucket with this email address, but the account already exists.
+                    If this was you, sign in here:
+
+                    {loginUrl}
+
+                    If you forgot your password, use "Forgot password" on the sign-in page.
+                    """
+            ),
+            HtmlBody: Html(
+                "Email đã có tài khoản / Email already registered",
+                AntiPhishingHtml(antiPhishingCode)
+                    + $"""
+                    <p>Xin chào <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Ai đó vừa thử tạo tài khoản CoinBucket bằng địa chỉ email này, nhưng tài khoản đã tồn tại.</p>
+                    <p><a href="{loginUrl}">Đăng nhập / Sign in</a></p>
+                    <p>Nếu bạn quên mật khẩu, hãy dùng chức năng "Quên mật khẩu" trên trang đăng nhập.</p>
+                    <hr />
+                    <p>Hello <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Someone just tried to sign up for CoinBucket with this email address, but the account already exists.</p>
+                    <p><a href="{loginUrl}">Sign in</a></p>
+                    <p>If you forgot your password, use "Forgot password" on the sign-in page.</p>
+                    """
+            )
+        );
+
+    /// <summary>Lockout notice (ACC-005): sent once when too many failed sign-ins trigger the lockout.</summary>
+    public static EmailContent AccountLockedEmail(string displayName, string resetUrl, string? antiPhishingCode) =>
+        new(
+            Subject: "[CoinBucket] Tài khoản tạm khoá / Your account is temporarily locked",
+            TextBody: PlainText(
+                AntiPhishingText(antiPhishingCode)
+                    + $"""
+                    Xin chào {displayName},
+
+                    Tài khoản của bạn tạm thời bị khoá sau quá nhiều lần đăng nhập sai.
+                    Tài khoản sẽ tự mở khoá sau 15 phút, hoặc bạn có thể đặt lại mật khẩu ngay:
+
+                    {resetUrl}
+
+                    Nếu không phải bạn, hãy đặt lại mật khẩu và bật xác thực hai lớp.
+
+                    -----
+                    Hello {displayName},
+
+                    Your account is temporarily locked after too many failed sign-in attempts.
+                    It unlocks automatically after 15 minutes, or you can reset your password now:
+
+                    {resetUrl}
+
+                    If this was not you, reset your password and enable two-factor authentication.
+                    """
+            ),
+            HtmlBody: Html(
+                "Tài khoản tạm khoá / Account temporarily locked",
+                AntiPhishingHtml(antiPhishingCode)
+                    + $"""
+                    <p>Xin chào <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Tài khoản của bạn tạm thời bị khoá sau quá nhiều lần đăng nhập sai.
+                    Tài khoản sẽ tự mở khoá sau 15 phút, hoặc bạn có thể đặt lại mật khẩu ngay.</p>
+                    <p><a href="{resetUrl}">Đặt lại mật khẩu / Reset my password</a></p>
+                    <p>Nếu không phải bạn, hãy đặt lại mật khẩu và bật xác thực hai lớp.</p>
+                    <hr />
+                    <p>Hello <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Your account is temporarily locked after too many failed sign-in attempts.
+                    It unlocks automatically after 15 minutes, or you can reset your password now.</p>
+                    <p><a href="{resetUrl}">Reset my password</a></p>
+                    <p>If this was not you, reset your password and enable two-factor authentication.</p>
+                    """
+            )
+        );
+
     /// <summary>New-device sign-in alert (SEC-003). Links let the user act when it was not them.</summary>
     public static EmailContent NewDeviceLoginEmail(
         string displayName,

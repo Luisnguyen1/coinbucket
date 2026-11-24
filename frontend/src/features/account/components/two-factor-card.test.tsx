@@ -48,7 +48,7 @@ describe('TwoFactorCard', () => {
 
     // Step 1: password.
     await user.click(await screen.findByRole('button', { name: 'Enable 2FA' }))
-    await user.type(await screen.findByLabelText(/password/i), 'correct horse battery')
+    await user.type(await screen.findByLabelText("Password"), 'correct horse battery')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     // Step 2: QR + manual otpauth URI (visible for manual entry, copyable).
@@ -93,7 +93,7 @@ describe('TwoFactorCard', () => {
     renderWithProviders(<TwoFactorCard />)
 
     await user.click(await screen.findByRole('button', { name: 'Enable 2FA' }))
-    await user.type(await screen.findByLabelText(/password/i), 'pw')
+    await user.type(await screen.findByLabelText("Password"), 'pw')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
     // The unknown-flag edge self-corrects to the enabled state.

@@ -97,7 +97,6 @@ export function formatNumber(value: Nullable<number>, locale: Locale = 'en-US'):
   if (value == null || !Number.isFinite(value)) return EMPTY
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
 }
-
 /** Direction of a change, used for coloring. */
 export function trendOf(value: Nullable<number>): 'up' | 'down' | 'flat' {
   if (value == null || value === 0 || !Number.isFinite(value)) return 'flat'

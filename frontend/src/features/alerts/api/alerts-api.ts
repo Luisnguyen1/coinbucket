@@ -24,7 +24,7 @@ export const alertsApi = {
   list: (status: PriceAlertStatusFilter) =>
     unwrap(alertsClient.GET('/api/market/alerts', { params: { query: { status } } })),
   create: (body: CreatePriceAlertRequest) =>
-    unwrap(alertsClient.POST('/api/market/alerts', { body })),
+    unwrap(alertsClient.POST('/api/market/alerts', { body: body as never })),
   remove: (id: string) =>
     unwrap(alertsClient.DELETE('/api/market/alerts/{id}', { params: { path: { id } } })),
 }

@@ -55,6 +55,7 @@ export function renderWithProviders(ui: ReactElement) {
 
   return {
     queryClient,
+    router,
     ...render(
       <QueryClientProvider client={queryClient}>
         <I18nextProvider i18n={testI18n}>

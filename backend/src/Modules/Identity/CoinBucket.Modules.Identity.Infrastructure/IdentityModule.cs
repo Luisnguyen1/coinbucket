@@ -4,6 +4,7 @@ using CoinBucket.Modules.Identity.Application;
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Application.Auth;
 using CoinBucket.Modules.Identity.Application.Email;
+using CoinBucket.Modules.Identity.Application.Security;
 using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using CoinBucket.Modules.Identity.Infrastructure.Authentication;
@@ -13,8 +14,10 @@ using CoinBucket.Modules.Identity.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Infrastructure.Security;
 using Fido2NetLib;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -75,6 +78,20 @@ public static class IdentityModule
         services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<EmailOptions>>().Value);
 
         services
+            .AddOptions<ExternalAuthOptions>()
+            .Bind(configuration.GetSection(ExternalAuthOptions.SectionName))
+            // Credentials are only mandatory when the provider is switched on.
+            .Validate(
+                options =>
+                    !options.Enabled
+                    || (
+                        !string.IsNullOrWhiteSpace(options.ClientId) && !string.IsNullOrWhiteSpace(options.ClientSecret)
+                    ),
+                "Authentication:Google:ClientId and ClientSecret are required when Google sign-in is enabled."
+            )
+            .ValidateOnStart();
+
+        services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer()
             .AddScheme<ApiKeyOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthDefaults.Scheme, _ => { });
@@ -113,6 +130,43 @@ public static class IdentityModule
                     };
                 }
             );
+
+        // Google sign-in (ACC-007): only registered when enabled, so a missing client id never blocks startup.
+        if (configuration.GetValue($"{ExternalAuthOptions.SectionName}:Enabled", false))
+        {
+            services
+                .AddAuthentication()
+                .AddCookie(
+                    ExternalAuthOptions.CookieScheme,
+                    cookie =>
+                    {
+                        // Remote callbacks are cross-site navigations, so Lax (not Strict) is required.
+                        cookie.Cookie.Name = "cb_ext";
+                        cookie.Cookie.HttpOnly = true;
+                        cookie.Cookie.SecurePolicy = CookieSecurePolicy.Always;
+                        cookie.Cookie.SameSite = SameSiteMode.Lax;
+                        cookie.Cookie.Path = "/api/auth/external";
+                        cookie.Cookie.IsEssential = true;
+                        cookie.ExpireTimeSpan = TimeSpan.FromMinutes(5);
+                        cookie.SlidingExpiration = false;
+                    }
+                )
+                .AddGoogle(google =>
+                {
+                    google.ClientId = configuration[$"{ExternalAuthOptions.SectionName}:ClientId"] ?? string.Empty;
+                    google.ClientSecret =
+                        configuration[$"{ExternalAuthOptions.SectionName}:ClientSecret"] ?? string.Empty;
+                    google.SignInScheme = ExternalAuthOptions.CookieScheme;
+                    google.CallbackPath = ExternalAuthOptions.CallbackPath;
+                    google.UsePkce = true;
+                    google.SaveTokens = false;
+                    google.Scope.Add("openid");
+                    google.Scope.Add("email");
+                    google.Scope.Add("profile");
+                    // The provider asserts this; the handler does not map it by default.
+                    google.ClaimActions.MapJsonKey("email_verified", "email_verified");
+                });
+        }
 
         services.AddAuthorization(options =>
         {
@@ -207,7 +261,10 @@ public static class IdentityModule
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
-        services.AddScoped<IEmailSender, MailKitEmailSender>();
+        services.AddScoped<IEmailSender, QueuedEmailSender>();
+        services.AddSingleton<IAuthThrottle, RedisAuthThrottle>();
+        services.AddScoped<IExternalLinkTicketStore, RedisExternalLinkTicketStore>();
+        services.AddScoped<SecurityEventPublisher>();
 
         // Passkeys (SEC-007): WebAuthn relying party config from Identity:Passkeys (dev defaults:
         // localhost + Vite origin); challenges are single-use entries in Redis for a few minutes.

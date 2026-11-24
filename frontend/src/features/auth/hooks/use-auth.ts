@@ -1,11 +1,18 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { mergeGuestWatchlist } from '@/features/market/hooks/use-watchlist'
-import type { LoginRequest, RegisterRequest, TwoFactorLoginRequest } from '@/lib/api/types'
+import type {
+  ForgotPasswordRequest,
+  LoginRequest,
+  RegisterRequest,
+  ResetPasswordRequest,
+  TwoFactorLoginRequest,
+  VerifyEmailRequest,
+} from '@/lib/api/types'
 import { isTwoFactorChallenge } from '@/lib/api/types'
 
 import { authApi } from '../api/auth-api'
-import { useAuthStore } from '../store'
+import { tryRefresh, useAuthStore } from '../store'
 
 /**
  * After any successful sign-in, fold the visitor's localStorage guest watchlist
@@ -42,6 +49,21 @@ export function getAccessToken(): string | null {
   return useAuthStore.getState().accessToken
 }
 
+/** Which provider buttons to show; the configuration only changes on deploy, so cache it forever. */
+export function useAuthProviders() {
+  return useQuery({
+    queryKey: ['auth', 'providers'],
+    queryFn: authApi.providers,
+    staleTime: Infinity,
+    gcTime: Infinity,
+  })
+}
+
+export function useGoogleEnabled(): boolean {
+  const { data } = useAuthProviders()
+  return data?.includes('google') ?? false
+}
+
 export function useLogin() {
   const setSession = useAuthStore((s) => s.setSession)
   const mergeGuestWatchlistOnSession = useMergeGuestWatchlistOnSession()
@@ -76,6 +98,38 @@ export function useLoginTwoFactor() {
 export function useRegister() {
   return useMutation({
     mutationFn: (body: RegisterRequest) => authApi.register(body),
+  })
+}
+
+export function useVerifyEmail() {
+  return useMutation({
+    mutationFn: (body: VerifyEmailRequest) => authApi.verifyEmail(body),
+    onSuccess: async () => {
+      // Pick up the new email_verified claim and emailVerified flag for the current session.
+      if (useAuthStore.getState().status !== 'anonymous') await tryRefresh()
+    },
+  })
+}
+
+export function useResendVerification() {
+  return useMutation({
+    mutationFn: (email?: string) => {
+      const resolved = email ?? useAuthStore.getState().user?.email
+      if (!resolved) throw new Error('No email address available.')
+      return authApi.resendVerification(resolved)
+    },
+  })
+}
+
+export function useForgotPassword() {
+  return useMutation({
+    mutationFn: (body: ForgotPasswordRequest) => authApi.forgotPassword(body),
+  })
+}
+
+export function useResetPassword() {
+  return useMutation({
+    mutationFn: (body: ResetPasswordRequest) => authApi.resetPassword(body),
   })
 }
 

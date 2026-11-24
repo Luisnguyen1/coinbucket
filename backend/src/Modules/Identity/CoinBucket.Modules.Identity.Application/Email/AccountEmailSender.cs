@@ -5,9 +5,10 @@ using Microsoft.Extensions.Logging;
 namespace CoinBucket.Modules.Identity.Application.Email;
 
 /// <summary>
-/// Builds and sends the account emails (verification, password reset, new-device alert). Delivery is
-/// best-effort: a failed SMTP send is logged and swallowed because the user can always request a new
-/// email via the resend/reset endpoints — registration and forgot-password must not fail because of SMTP.
+/// Builds and sends the account emails (verification, password reset, new-device alert, account locked,
+/// account exists). Delivery is best-effort: a failed send is logged and swallowed because the user can
+/// always request a new email via the resend/reset endpoints — registration and sign-in must not fail
+/// because of SMTP.
 /// </summary>
 internal sealed class AccountEmailSender(
     UserManager<User> userManager,
@@ -37,11 +38,30 @@ internal sealed class AccountEmailSender(
             cancellationToken
         );
 
+    /// <summary>Tells the account owner that a duplicate sign-up was attempted (no account is created).</summary>
+    public Task SendAccountExistsEmailAsync(User user, CancellationToken cancellationToken) =>
+        SendAsync(
+            user,
+            "account-exists",
+            EmailLog.AccountExistsEmailFailed,
+            EmailTemplates.AccountExistsEmail(user.DisplayName, $"{Frontend}/login", user.AntiPhishingCode),
+            cancellationToken
+        );
+
+    /// <summary>Security notice after the lockout kicked in (ACC-005).</summary>
+    public Task SendAccountLockedEmailAsync(User user, CancellationToken cancellationToken) =>
+        SendAsync(
+            user,
+            "account-locked",
+            EmailLog.AccountLockedEmailFailed,
+            EmailTemplates.AccountLockedEmail(user.DisplayName, $"{Frontend}/forgot-password", user.AntiPhishingCode),
+            cancellationToken
+        );
+
     public Task SendNewDeviceLoginEmailAsync(User user, DeviceMetadata device, CancellationToken cancellationToken)
     {
         try
         {
-            var baseUrl = options.FrontendBaseUrl.TrimEnd('/');
             var email = EmailTemplates.NewDeviceLoginEmail(
                 user.DisplayName,
                 device.DeviceName ?? "Unknown device",
@@ -49,11 +69,11 @@ internal sealed class AccountEmailSender(
                 device.Os ?? "Unknown",
                 device.Ip,
                 timeProvider.GetUtcNow(),
-                $"{baseUrl}/forgot-password",
-                $"{baseUrl}/security/sessions",
+                $"{Frontend}/forgot-password",
+                $"{Frontend}/account/security",
                 user.AntiPhishingCode
             );
-            return emailSender.SendAsync(user.Email!, email, cancellationToken);
+            return emailSender.SendAsync(user.Email!, "new-device-login", email, cancellationToken);
         }
         catch (OperationCanceledException)
         {
@@ -62,6 +82,31 @@ internal sealed class AccountEmailSender(
         catch (Exception exception)
         {
             logger.NewDeviceEmailFailed(user.Id, exception);
+            return Task.CompletedTask;
+        }
+    }
+
+    private string Frontend => options.FrontendBaseUrl.TrimEnd('/');
+
+    private Task SendAsync(
+        User user,
+        string category,
+        Action<ILogger, Guid, Exception> logFailure,
+        EmailContent content,
+        CancellationToken cancellationToken
+    )
+    {
+        try
+        {
+            return emailSender.SendAsync(user.Email!, category, content, cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception exception)
+        {
+            logFailure(logger, user.Id, exception);
             return Task.CompletedTask;
         }
     }
@@ -78,10 +123,10 @@ internal sealed class AccountEmailSender(
         try
         {
             var token = await generateToken(user);
-            var url =
-                $"{options.FrontendBaseUrl.TrimEnd('/')}/{path}?userId={user.Id}&token={Uri.EscapeDataString(token)}";
+            var url = $"{Frontend}/{path}?userId={user.Id}&token={Uri.EscapeDataString(token)}";
             await emailSender.SendAsync(
                 user.Email!,
+                path,
                 template(user.DisplayName, url, user.AntiPhishingCode),
                 cancellationToken
             );

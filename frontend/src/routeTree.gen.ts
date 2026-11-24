@@ -14,9 +14,12 @@ import { Route as AccountRouteRouteImport } from './routes/account/route'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as AssetsRouteImport } from './routes/assets'
 import { Route as ConvertRouteImport } from './routes/convert'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
 import { Route as AccountIndexRouteImport } from './routes/account/index'
@@ -30,6 +33,7 @@ import { Route as AccountSecurityRouteImport } from './routes/account/security'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
+import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CoinsSlugRouteImport } from './routes/coins.$slug'
 import { Route as TradeIndexRouteImport } from './routes/trade/index'
 import { Route as TradePairRouteImport } from './routes/trade/$pair'
@@ -61,6 +65,11 @@ const ConvertRoute = ConvertRouteImport.update({
   path: '/convert',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
@@ -74,6 +83,16 @@ const PortfolioRoute = PortfolioRouteImport.update({
 const RegisterRoute = RegisterRouteImport.update({
   id: '/register',
   path: '/register',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const VerifyEmailRoute = VerifyEmailRouteImport.update({
+  id: '/verify-email',
+  path: '/verify-email',
   getParentRoute: () => rootRouteImport,
 } as any)
 const WalletRoute = WalletRouteImport.update({
@@ -141,6 +160,11 @@ const AdminUsersRoute = AdminUsersRouteImport.update({
   path: '/users',
   getParentRoute: () => AdminRoute,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CoinsSlugRoute = CoinsSlugRouteImport.update({
   id: '/coins/$slug',
   path: '/coins/$slug',
@@ -173,9 +197,12 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AdminRouteWithChildren
   '/assets': typeof AssetsRoute
   '/convert': typeof ConvertRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
   '/account/alerts': typeof AccountAlertsRoute
@@ -187,6 +214,7 @@ export interface FileRoutesByFullPath {
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/trade/$pair': typeof TradePairRoute
   '/account/': typeof AccountIndexRoute
@@ -199,9 +227,12 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/assets': typeof AssetsRoute
   '/convert': typeof ConvertRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
   '/account/alerts': typeof AccountAlertsRoute
@@ -213,6 +244,7 @@ export interface FileRoutesByTo {
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/trade/$pair': typeof TradePairRoute
   '/account': typeof AccountIndexRoute
@@ -228,9 +260,12 @@ export interface FileRoutesById {
   '/admin': typeof AdminRouteWithChildren
   '/assets': typeof AssetsRoute
   '/convert': typeof ConvertRoute
+  '/forgot-password': typeof ForgotPasswordRoute
   '/login': typeof LoginRoute
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
   '/account/alerts': typeof AccountAlertsRoute
@@ -242,6 +277,7 @@ export interface FileRoutesById {
   '/account/security': typeof AccountSecurityRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/trade/$pair': typeof TradePairRoute
   '/account/': typeof AccountIndexRoute
@@ -258,9 +294,12 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assets'
     | '/convert'
+    | '/forgot-password'
     | '/login'
     | '/portfolio'
     | '/register'
+    | '/reset-password'
+    | '/verify-email'
     | '/wallet'
     | '/watchlist'
     | '/account/alerts'
@@ -272,6 +311,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/audit'
     | '/admin/users'
+    | '/auth/callback'
     | '/coins/$slug'
     | '/trade/$pair'
     | '/account/'
@@ -284,9 +324,12 @@ export interface FileRouteTypes {
     | '/'
     | '/assets'
     | '/convert'
+    | '/forgot-password'
     | '/login'
     | '/portfolio'
     | '/register'
+    | '/reset-password'
+    | '/verify-email'
     | '/wallet'
     | '/watchlist'
     | '/account/alerts'
@@ -298,6 +341,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/audit'
     | '/admin/users'
+    | '/auth/callback'
     | '/coins/$slug'
     | '/trade/$pair'
     | '/account'
@@ -312,9 +356,12 @@ export interface FileRouteTypes {
     | '/admin'
     | '/assets'
     | '/convert'
+    | '/forgot-password'
     | '/login'
     | '/portfolio'
     | '/register'
+    | '/reset-password'
+    | '/verify-email'
     | '/wallet'
     | '/watchlist'
     | '/account/alerts'
@@ -326,6 +373,7 @@ export interface FileRouteTypes {
     | '/account/security'
     | '/admin/audit'
     | '/admin/users'
+    | '/auth/callback'
     | '/coins/$slug'
     | '/trade/$pair'
     | '/account/'
@@ -341,11 +389,15 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRouteWithChildren
   AssetsRoute: typeof AssetsRoute
   ConvertRoute: typeof ConvertRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
   LoginRoute: typeof LoginRoute
   PortfolioRoute: typeof PortfolioRoute
   RegisterRoute: typeof RegisterRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
+  VerifyEmailRoute: typeof VerifyEmailRoute
   WalletRoute: typeof WalletRoute
   WatchlistRoute: typeof WatchlistRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   CoinsSlugRoute: typeof CoinsSlugRoute
   TradePairRoute: typeof TradePairRoute
   TradeIndexRoute: typeof TradeIndexRoute
@@ -388,6 +440,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ConvertRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/login': {
       id: '/login'
       path: '/login'
@@ -407,6 +466,20 @@ declare module '@tanstack/react-router' {
       path: '/register'
       fullPath: '/register'
       preLoaderRoute: typeof RegisterRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/verify-email': {
+      id: '/verify-email'
+      path: '/verify-email'
+      fullPath: '/verify-email'
+      preLoaderRoute: typeof VerifyEmailRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/wallet': {
@@ -500,6 +573,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminUsersRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/coins/$slug': {
       id: '/coins/$slug'
       path: '/coins/$slug'
@@ -588,11 +668,15 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRouteWithChildren,
   AssetsRoute: AssetsRoute,
   ConvertRoute: ConvertRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
   LoginRoute: LoginRoute,
   PortfolioRoute: PortfolioRoute,
   RegisterRoute: RegisterRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
+  VerifyEmailRoute: VerifyEmailRoute,
   WalletRoute: WalletRoute,
   WatchlistRoute: WatchlistRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   CoinsSlugRoute: CoinsSlugRoute,
   TradePairRoute: TradePairRoute,
   TradeIndexRoute: TradeIndexRoute,

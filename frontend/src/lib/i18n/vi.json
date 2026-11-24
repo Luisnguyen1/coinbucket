@@ -562,14 +562,21 @@
       "submit": "Đăng nhập",
       "submitting": "Đang đăng nhập…",
       "noAccount": "Chưa có tài khoản?",
-      "createOne": "Đăng ký ngay"
+      "createOne": "Đăng ký ngay",
+      "continueWithGoogle": "Tiếp tục với Google",
+      "or": "hoặc",
+      "forgotPassword": "Quên mật khẩu?",
+      "lockedOut": "Tài khoản tạm khoá sau quá nhiều lần đăng nhập sai. Tài khoản sẽ tự mở khoá sau 15 phút.",
+      "retryIn": "Thử lại sau {{seconds}} giây",
+      "passwordReset": "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới."
     },
     "register": {
       "title": "Tạo tài khoản",
       "description": "Theo dõi thị trường và xây dựng danh sách theo dõi của bạn.",
       "submit": "Tạo tài khoản",
       "submitting": "Đang tạo tài khoản…",
-      "hasAccount": "Đã có tài khoản?"
+      "hasAccount": "Đã có tài khoản?",
+      "signUpWithGoogle": "Đăng ký với Google"
     },
     "fields": {
       "email": "Email",

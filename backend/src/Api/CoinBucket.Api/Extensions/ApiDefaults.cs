@@ -3,6 +3,9 @@ using System.Threading.RateLimiting;
 using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using Microsoft.AspNetCore.DataProtection;
+using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using StackExchange.Redis;
 
@@ -33,10 +36,32 @@ public static class ApiDefaults
             options.AddSchemaTransformer<DecimalSchemaTransformer>();
         });
 
+        // Trust X-Forwarded-* only from proxies the deployment explicitly lists.
+        services.Configure<ForwardedHeadersOptions>(options =>
+        {
+            options.ForwardedHeaders =
+                ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost;
+
+            foreach (var cidr in configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+            {
+                if (System.Net.IPNetwork.TryParse(cidr, out var network))
+                {
+                    options.KnownIPNetworks.Add(network);
+                }
+            }
+        });
+
         // One shared multiplexer for the whole process: the Redis OTel instrumentation, the Market module's
         // distributed lock and anything else needing direct Redis access. The caches/backplane below keep
         // their own pooled connections, which is fine — they are not observable through the multiplexer.
-        services.TryAddSingleton<IConnectionMultiplexer>(_ => ConnectionMultiplexer.Connect(redis));
+        var multiplexer = ConnectionMultiplexer.Connect(redis);
+        services.TryAddSingleton<IConnectionMultiplexer>(multiplexer);
+
+        // Email confirmation / password reset tokens must stay valid across instances and restarts.
+        services
+            .AddDataProtection()
+            .SetApplicationName("CoinBucket")
+            .PersistKeysToStackExchangeRedis(multiplexer, "coinbucket:dataprotection-keys");
 
         // L1 in-memory + L2 Redis cache shared by all instances.
         services.AddStackExchangeRedisCache(options =>
@@ -74,17 +99,41 @@ public static class ApiDefaults
         services.AddRateLimiter(options =>
         {
             options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
-            options.AddPolicy(
-                RateLimitPolicies.Auth,
-                http =>
-                    RateLimitPartition.GetFixedWindowLimiter(
-                        http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = authPermitLimit,
-                            Window = TimeSpan.FromMinutes(1),
-                        }
+            options.OnRejected = async (context, cancellationToken) =>
+            {
+                context.HttpContext.Response.Headers.RetryAfter = "60";
+                await Results
+                    .Problem(
+                        statusCode: StatusCodes.Status429TooManyRequests,
+                        title: "Too many requests. Please try again later.",
+                        extensions: new Dictionary<string, object?> { ["code"] = "Identity.TooManyRequests" }
                     )
+                    .ExecuteAsync(context.HttpContext);
+            };
+
+            AddPolicy(
+                options,
+                RateLimitPolicies.Auth,
+                authPermitLimit,
+                configuration.GetValue("RateLimiting:Auth:Default:WindowMinutes", 1)
+            );
+            AddPolicy(
+                options,
+                RateLimitPolicies.AuthLogin,
+                configuration.GetValue("RateLimiting:Auth:Login:PermitLimit", 10),
+                configuration.GetValue("RateLimiting:Auth:Login:WindowMinutes", 1)
+            );
+            AddPolicy(
+                options,
+                RateLimitPolicies.AuthRegister,
+                configuration.GetValue("RateLimiting:Auth:Register:PermitLimit", 5),
+                configuration.GetValue("RateLimiting:Auth:Register:WindowMinutes", 10)
+            );
+            AddPolicy(
+                options,
+                RateLimitPolicies.AuthReset,
+                configuration.GetValue("RateLimiting:Auth:Reset:PermitLimit", 5),
+                configuration.GetValue("RateLimiting:Auth:Reset:WindowMinutes", 15)
             );
             // Mail-triggering endpoints are stricter: every request can fan out to an SMTP send.
             options.AddPolicy(
@@ -112,6 +161,20 @@ public static class ApiDefaults
 
         return services;
     }
+
+    private static void AddPolicy(RateLimiterOptions options, string name, int permitLimit, int windowMinutes) =>
+        options.AddPolicy(
+            name,
+            http =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = permitLimit,
+                        Window = TimeSpan.FromMinutes(windowMinutes),
+                    }
+                )
+        );
 
     public static WebApplication MapHealthEndpoints(this WebApplication app)
     {

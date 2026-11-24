@@ -10,7 +10,14 @@ using Microsoft.AspNetCore.Identity;
 
 namespace CoinBucket.Modules.Identity.Application.Auth.Register;
 
-public sealed record RegisterUserCommand(string Email, string Password, string DisplayName) : ICommand<UserDto>;
+public sealed record RegisterUserCommand(string Email, string Password, string DisplayName)
+    : ICommand<RegisterResponse>;
+
+/// <summary>Deliberately identical whether the email was free or already registered.</summary>
+public sealed record RegisterResponse(string Message)
+{
+    public static readonly RegisterResponse CheckInbox = new("Check your inbox to continue.");
+}
 
 internal sealed class RegisterUserValidator : AbstractValidator<RegisterUserCommand>
 {
@@ -28,15 +35,17 @@ internal sealed class RegisterUserHandler(
     IBreachedPasswordChecker breachedPasswords,
     IEventBus eventBus,
     TimeProvider timeProvider
-) : ICommandHandler<RegisterUserCommand, UserDto>
+) : ICommandHandler<RegisterUserCommand, RegisterResponse>
 {
-    public async Task<Result<UserDto>> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
+    public async Task<Result<RegisterResponse>> Handle(RegisterUserCommand command, CancellationToken cancellationToken)
     {
         var email = command.Email.Trim();
 
-        if (await userManager.FindByEmailAsync(email) is not null)
+        // Never reveal whether an email is registered: notify the owner and return the same response.
+        if (await userManager.FindByEmailAsync(email) is { } existing)
         {
-            return IdentityErrors.EmailTaken;
+            await emails.SendAccountExistsEmailAsync(existing, cancellationToken);
+            return RegisterResponse.CheckInbox;
         }
 
         // k-anonymity HIBP check (SEC-006). Fails open on network errors so offline dev works.
@@ -62,7 +71,7 @@ internal sealed class RegisterUserHandler(
             cancellationToken
         );
 
-        return UserDto.From(user);
+        return RegisterResponse.CheckInbox;
     }
 
     private static ValidationError ToValidationError(IdentityResult result) =>

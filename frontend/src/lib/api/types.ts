@@ -33,10 +33,18 @@ export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type AuthResponse = Schemas['AuthResponse']
-export type TwoFactorChallenge = Schemas['TwoFactorChallengeResponse']
+export type TwoFactorChallenge = { twoFactorRequired: true; ticket: string; expiresAt: string }
 export type TwoFactorLoginRequest = Schemas['TwoFactorLoginRequest']
 /** Login step 1 returns either a full session or a 2FA challenge ticket. */
 export type LoginResult = AuthResponse | TwoFactorChallenge
+
+/** Email verification, password recovery and external sign-in. */
+export type VerifyEmailRequest = Schemas['VerifyEmailRequest']
+export type ForgotPasswordRequest = Schemas['ForgotPasswordRequest']
+export type ResetPasswordRequest = Schemas['ResetPasswordRequest']
+export type ChangePasswordRequest = Schemas['ChangePasswordRequest']
+export type ExternalLogin = Schemas['ExternalLoginDto']
+export type ExternalLinkTicket = Schemas['ExternalLinkTicketDto']
 
 /** Admin portal (back-office) DTOs. */
 export type AuditEntry = Schemas['AuditEntryDto']

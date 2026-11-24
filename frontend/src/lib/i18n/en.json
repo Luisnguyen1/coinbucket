@@ -562,14 +562,21 @@
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "No account?",
-      "createOne": "Create one"
+      "createOne": "Create one",
+      "continueWithGoogle": "Continue with Google",
+      "or": "or",
+      "forgotPassword": "Forgot password?",
+      "lockedOut": "This account is temporarily locked after too many failed attempts. It unlocks in 15 minutes.",
+      "retryIn": "Try again in {{seconds}}s",
+      "passwordReset": "Your password has been reset. Please log in with your new password."
     },
     "register": {
       "title": "Create account",
       "description": "Track markets and build your watchlist.",
       "submit": "Create account",
       "submitting": "Creating account…",
-      "hasAccount": "Already registered?"
+      "hasAccount": "Already registered?",
+      "signUpWithGoogle": "Sign up with Google"
     },
     "fields": {
       "email": "Email",
