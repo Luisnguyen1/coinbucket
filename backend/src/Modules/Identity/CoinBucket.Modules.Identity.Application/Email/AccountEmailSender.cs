@@ -123,7 +123,8 @@ internal sealed class AccountEmailSender(
         try
         {
             var token = await generateToken(user);
-            var url = $"{Frontend}/{path}?userId={user.Id}&token={Uri.EscapeDataString(token)}";
+            var idParam = path == "reset-password" ? "uid" : "userId";
+            var url = $"{Frontend}/{path}?{idParam}={user.Id}&token={Uri.EscapeDataString(token)}";
             await emailSender.SendAsync(
                 user.Email!,
                 path,
