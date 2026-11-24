@@ -56,7 +56,6 @@ internal sealed class CreateApiKeyEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<ApiKeyCreatedDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 

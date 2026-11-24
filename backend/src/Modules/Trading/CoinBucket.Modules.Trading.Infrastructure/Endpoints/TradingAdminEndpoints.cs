@@ -74,7 +74,6 @@ internal sealed class CreateTradingPairEndpoint : IEndpoint
             .RequireAuthorization(TradingAuthorizationPolicies.Admin)
             .Produces<AdminPairDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -124,7 +123,6 @@ internal sealed class UpdateTradingPairEndpoint : IEndpoint
             .RequireAuthorization(TradingAuthorizationPolicies.Admin)
             .Produces<AdminPairDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -181,7 +179,6 @@ internal sealed class UpdateFeeScheduleEndpoint : IEndpoint
             .RequireAuthorization(TradingAuthorizationPolicies.Admin)
             .Produces<IReadOnlyList<FeeTierDto>>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }

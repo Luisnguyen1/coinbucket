@@ -36,7 +36,6 @@ internal sealed class GetWithdrawalQueueEndpoint : IEndpoint
             .WithTags(Tags.WalletAdmin)
             .RequireAuthorization(WalletAuthorizationPolicies.Admin)
             .Produces<PagedResult<WithdrawalDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }
@@ -70,7 +69,6 @@ internal sealed class ApproveWithdrawalEndpoint : IEndpoint
             .WithTags(Tags.WalletAdmin)
             .RequireAuthorization(WalletAuthorizationPolicies.Admin)
             .Produces<WithdrawalDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -111,7 +109,6 @@ internal sealed class RejectWithdrawalEndpoint : IEndpoint
             .RequireAuthorization(WalletAuthorizationPolicies.Admin)
             .Produces<WithdrawalDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

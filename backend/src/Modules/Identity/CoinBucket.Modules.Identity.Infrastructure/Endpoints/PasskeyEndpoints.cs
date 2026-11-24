@@ -83,7 +83,6 @@ internal sealed class VerifyPasskeyRegistrationEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<PasskeyRegisteredDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
@@ -152,7 +151,6 @@ internal sealed class VerifyPasskeyLoginEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }
@@ -218,7 +216,6 @@ internal sealed class VerifyPasskeyPasswordlessEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces<AuthResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }

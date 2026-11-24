@@ -48,7 +48,6 @@ internal sealed class CreateConvertQuoteEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<ConvertQuoteDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 }
@@ -80,7 +79,6 @@ internal sealed class ExecuteConvertEndpoint : IEndpoint
             .AddEndpointFilter<IdempotencyKeyFilter>()
             .Produces<ConvertResultDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

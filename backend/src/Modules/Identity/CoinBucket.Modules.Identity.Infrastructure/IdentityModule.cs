@@ -35,6 +35,9 @@ public static class IdentityAuthorizationPolicies
 {
     /// <summary>Admin user management console: search, freeze/unfreeze, force logout (ADM-002).</summary>
     public const string UsersAdmin = "users-admin";
+
+    /// <summary>Requires an authenticated user with a verified email (ACC-003 / SEC-001).</summary>
+    public const string EmailVerified = "email-verified";
 }
 
 public static class IdentityModule
@@ -59,6 +62,9 @@ public static class IdentityModule
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityModuleDbContext>()
             .AddDefaultTokenProviders();
+
+        // SEC-001: encrypted authenticator keys + hashed recovery codes.
+        services.AddScoped<IUserStore<User>, CoinBucketUserStore>();
 
         // Email confirmation and password reset tokens are single-use and expire after 30 minutes (ACC-003/004).
         services.Configure<DataProtectionTokenProviderOptions>(options =>
@@ -209,9 +215,14 @@ public static class IdentityModule
                 IdentityAuthorizationPolicies.UsersAdmin,
                 policy => policy.RequireRole(IdentityAuthorizationPolicies.UsersAdmin)
             );
+            options.AddPolicy(
+                IdentityAuthorizationPolicies.EmailVerified,
+                policy => policy.RequireAuthenticatedUser().AddRequirements(new EmailVerifiedRequirement())
+            );
         });
 
         services.AddSingleton<IAuthorizationHandler, ApiKeyReadScopeAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, EmailVerifiedAuthorizationHandler>();
 
         services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
         services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
@@ -265,6 +276,7 @@ public static class IdentityModule
         services.AddSingleton<IAuthThrottle, RedisAuthThrottle>();
         services.AddScoped<IExternalLinkTicketStore, RedisExternalLinkTicketStore>();
         services.AddScoped<SecurityEventPublisher>();
+        services.AddScoped<ITotpReplayGuard, RedisTotpReplayGuard>();
 
         // Passkeys (SEC-007): WebAuthn relying party config from Identity:Passkeys (dev defaults:
         // localhost + Vite origin); challenges are single-use entries in Redis for a few minutes.

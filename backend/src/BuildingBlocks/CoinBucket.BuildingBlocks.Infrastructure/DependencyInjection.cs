@@ -43,4 +43,7 @@ public static class RateLimitPolicies
 
     /// <summary>Per-IP limit for password reset requests.</summary>
     public const string AuthReset = "auth-reset";
+
+    /// <summary>Per-user limit for sensitive account-security operations (2FA).</summary>
+    public const string Sensitive = "sensitive";
 }

@@ -53,7 +53,6 @@ internal sealed class CreateWithdrawalEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<WithdrawalDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -81,6 +80,5 @@ internal sealed class GetMyWithdrawalsEndpoint : IEndpoint
             .WithTags(Tags.Wallet)
             .RequireAuthorization()
             .Produces<IReadOnlyList<WithdrawalDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }

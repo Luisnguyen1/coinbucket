@@ -138,7 +138,6 @@ internal sealed class LoginEndpoint : IEndpoint
             .WithTags(Tags.Auth)
             .RequireRateLimiting(RateLimitPolicies.AuthLogin)
             .Produces<AuthResponse>()
-            .Produces<TwoFactorChallengeResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)

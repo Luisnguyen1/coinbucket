@@ -64,7 +64,6 @@ internal sealed class UpdateKycLimitsEndpoint : IEndpoint
             .RequireAuthorization(KycAuthorizationPolicies.Admin)
             .Produces<IReadOnlyList<KycLimitDto>>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }
@@ -133,7 +132,6 @@ internal sealed class DecideKycReviewEndpoint : IEndpoint
             .RequireAuthorization(KycAuthorizationPolicies.Admin)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

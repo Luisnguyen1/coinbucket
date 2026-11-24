@@ -23,4 +23,7 @@ public static class SecurityActions
     public const string ExternalLoginLinked = "identity.external_login.linked";
     public const string ExternalLoginUnlinked = "identity.external_login.unlinked";
     public const string ExternalLoginSucceeded = "identity.external_login.login";
+    public const string TwoFactorEnabled = "identity.2fa.enabled";
+    public const string TwoFactorDisabled = "identity.2fa.disabled";
+    public const string RecoveryCodesRegenerated = "identity.2fa.recovery_codes_regenerated";
 }

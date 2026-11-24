@@ -24,8 +24,8 @@ const RECOVERY_CODES = Array.from(
 )
 
 const setupResponse = {
-  otpauthUri: 'otpauth://totp/CoinBucket:test%40cb.vnm?secret=ABC',
-  qrCodePngBase64: 'aGVsbG8=',
+  authenticatorUri: 'otpauth://totp/CoinBucket:test%40cb.vnm?secret=ABC&issuer=CoinBucket&digits=6&period=30',
+  sharedKey: 'ABCD EFGH',
 }
 
 describe('TwoFactorCard', () => {
@@ -51,12 +51,8 @@ describe('TwoFactorCard', () => {
     await user.type(await screen.findByLabelText("Password"), 'correct horse battery')
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
-    // Step 2: QR + manual otpauth URI (visible for manual entry, copyable).
-    const image = await screen.findByRole('img', { name: /QR code/i })
-    expect(image).toHaveAttribute('src', `data:image/png;base64,${setupResponse.qrCodePngBase64}`)
-    expect(
-      screen.getByRole('button', { name: /copy can't scan\? enter the setup key manually:/i }),
-    ).toBeInTheDocument()
+    // Step 2: shared key + otpauth URI shown for manual entry.
+    expect(await screen.findByText('ABCD EFGH')).toBeInTheDocument()
     expect(screen.getByText(/otpauth:\/\//i)).toBeInTheDocument()
     await user.click(screen.getByRole('button', { name: 'Continue' }))
 
@@ -70,7 +66,7 @@ describe('TwoFactorCard', () => {
     }
     expect(screen.getByRole('button', { name: /copy all/i })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: /download/i })).toBeInTheDocument()
-    expect(twoFactorApi.enable).toHaveBeenCalledWith('correct horse battery', '123456')
+    expect(twoFactorApi.enable).toHaveBeenCalledWith('123456')
 
     // Acknowledging storage closes the wizard and flips the status badge to On.
     await user.click(screen.getByRole('button', { name: /I've saved these codes/i }))

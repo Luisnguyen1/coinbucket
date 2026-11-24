@@ -65,18 +65,16 @@ public class TwoFactorCodesTests
     [Fact]
     public void TotpVerifier_accepts_the_current_code_and_rejects_wrong_ones()
     {
-        var protector = new FakeSecretProtector();
-        var verifier = new TotpVerifier(protector);
+        var verifier = new TotpVerifier();
         var secret = TwoFactorCodes.GenerateSecret();
-        var encrypted = protector.Protect(secret);
 
         var totp = new Totp(Base32Encoding.ToBytes(secret));
         var current = totp.ComputeTotp(DateTimeOffset.UtcNow.UtcDateTime);
         var wrong = current == "000000" ? "000001" : "000000"; // deterministic wrong code
 
-        verifier.Verify(encrypted, current).ShouldBeTrue();
-        verifier.Verify(encrypted, wrong).ShouldBeFalse();
-        verifier.Verify(encrypted, "").ShouldBeFalse();
+        verifier.Verify(secret, current).ShouldBeTrue();
+        verifier.Verify(secret, wrong).ShouldBeFalse();
+        verifier.Verify(secret, "").ShouldBeFalse();
         verifier.Verify(null, current).ShouldBeFalse();
         verifier.Verify("not-cipher-data!", current).ShouldBeFalse();
     }

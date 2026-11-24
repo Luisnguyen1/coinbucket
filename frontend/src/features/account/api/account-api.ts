@@ -46,16 +46,19 @@ export const accountKeys = {
 }
 
 export const twoFactorApi = {
+  status: () => unwrap(api.GET('/api/account/2fa')) as Promise<{ enabled: boolean; recoveryCodesLeft: number }>,
   setup: (password: string) =>
     unwrap(
-      api.POST('/api/auth/2fa/setup', { body: { password } }),
+      api.POST('/api/account/2fa/setup', { body: { password } }),
     ) as Promise<TwoFactorSetupResponse>,
-  enable: (password: string, code: string) =>
+  enable: (code: string) =>
     unwrap(
-      api.POST('/api/auth/2fa/enable', { body: { password, code } }),
+      api.POST('/api/account/2fa/enable', { body: { code } }),
     ) as Promise<TwoFactorEnabledResponse>,
   disable: (password: string, code: string) =>
-    unwrap(api.POST('/api/auth/2fa/disable', { body: { password, code } })),
+    unwrap(api.POST('/api/account/2fa/disable', { body: { password, code } })),
+  regenerateRecoveryCodes: (password: string, code: string) =>
+    unwrap(api.POST('/api/account/2fa/recovery-codes', { body: { password, code } })) as Promise<TwoFactorEnabledResponse>,
 }
 
 export const securityApi = {

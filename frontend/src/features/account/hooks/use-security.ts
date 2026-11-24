@@ -17,8 +17,8 @@ export function useTwoFactorSetup() {
 export function useTwoFactorEnable() {
   const setFlag = useSetTwoFactorEnabled()
   return useMutation({
-    mutationFn: ({ password, code }: { password: string; code: string }) =>
-      twoFactorApi.enable(password, code),
+    mutationFn: ({ code }: { password?: string; code: string }) =>
+      twoFactorApi.enable(code),
     onSuccess: () => setFlag(true),
   })
 }
@@ -30,6 +30,13 @@ export function useTwoFactorDisable() {
     mutationFn: ({ password, code }: { password: string; code: string }) =>
       twoFactorApi.disable(password, code),
     onSuccess: () => setFlag(false),
+  })
+}
+
+export function useRegenerateRecoveryCodes() {
+  return useMutation({
+    mutationFn: ({ password, code }: { password: string; code: string }) =>
+      twoFactorApi.regenerateRecoveryCodes(password, code),
   })
 }
 

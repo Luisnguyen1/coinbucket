@@ -58,6 +58,5 @@ internal sealed class UpdateNotificationPreferencesEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<NotificationPreferencesDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }

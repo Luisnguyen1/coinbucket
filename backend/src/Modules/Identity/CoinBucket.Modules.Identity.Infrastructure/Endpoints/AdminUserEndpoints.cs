@@ -98,7 +98,6 @@ internal sealed class FreezeUserEndpoint : IEndpoint
             .RequireAuthorization(IdentityAuthorizationPolicies.UsersAdmin)
             .Produces<AdminUserSummaryDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -139,7 +138,6 @@ internal sealed class UnfreezeUserEndpoint : IEndpoint
             .RequireAuthorization(IdentityAuthorizationPolicies.UsersAdmin)
             .Produces<AdminUserSummaryDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -179,7 +177,6 @@ internal sealed class ForceLogoutUserEndpoint : IEndpoint
             .RequireAuthorization(IdentityAuthorizationPolicies.UsersAdmin)
             .Produces<AdminUserSummaryDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);

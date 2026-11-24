@@ -29,10 +29,9 @@ internal sealed class Login2FaHandler(
     UserManager<User> userManager,
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
-    IRecoveryCodeRepository recoveryCodes,
     ILoginAttemptRepository loginAttempts,
     ITokenService tokenService,
-    TotpVerifier totp,
+    ITotpReplayGuard replayGuard,
     NewDeviceLoginAlerter newDeviceAlerter,
     TimeProvider timeProvider
 ) : ICommandHandler<Login2FaCommand, AuthResult>
@@ -58,11 +57,15 @@ internal sealed class Login2FaHandler(
 
         var device = LoginHandler.DescribeDevice(command.UserAgent, command.RemoteIp);
         var now = timeProvider.GetUtcNow();
+        var normalizedCode = command.Code.Trim().Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
+        var looksLikeTotp = normalizedCode.Length == 6 && normalizedCode.All(char.IsDigit);
+        var totpValid = false;
+        if (looksLikeTotp && await replayGuard.TryConsumeAsync(user.Id, normalizedCode, cancellationToken))
+        {
+            totpValid = await userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, normalizedCode);
+        }
 
-        if (
-            !totp.Verify(user.TwoFactorSecret, command.Code)
-            && !await TryUseRecoveryCodeAsync(user, command.Code, now, cancellationToken)
-        )
+        if (!totpValid && !await TryUseRecoveryCodeAsync(user, command.Code, now, cancellationToken))
         {
             // Count failures so brute-forcing codes trips the same lockout as password guessing.
             await userManager.AccessFailedAsync(user);
@@ -102,22 +105,12 @@ internal sealed class Login2FaHandler(
     private async Task<bool> TryUseRecoveryCodeAsync(
         User user,
         string code,
-        DateTimeOffset now,
-        CancellationToken cancellationToken
+        DateTimeOffset _,
+        CancellationToken __
     )
     {
-        var normalized = TwoFactorCodes.NormalizeRecoveryCode(code);
-        var hash = TwoFactorCodes.HashRecoveryCode(normalized);
-        var unused = await recoveryCodes.GetUnusedForUserAsync(user.Id, cancellationToken);
-        var match = unused.FirstOrDefault(c => c.CodeHash == hash);
-        if (match is null)
-        {
-            return false;
-        }
-
-        match.MarkUsed(now);
-        await recoveryCodes.SaveChangesAsync(cancellationToken);
-        return true;
+        var redeem = await userManager.RedeemTwoFactorRecoveryCodeAsync(user, code);
+        return redeem.Succeeded;
     }
 
     private async Task RecordAsync(

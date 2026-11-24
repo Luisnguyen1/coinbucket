@@ -52,8 +52,7 @@ export function TwoFactorCard() {
 
   const [step, setStep] = useState<SetupStep>('idle')
   const [otpauthUri, setOtpauthUri] = useState<string | null>(null)
-  const [qrPng, setQrPng] = useState<string | null>(null)
-  const [setupPassword, setSetupPassword] = useState('')
+  const [sharedKey, setSharedKey] = useState<string | null>(null)
   const [recoveryCodes, setRecoveryCodes] = useState<string[]>([])
   const [disableOpen, setDisableOpen] = useState(false)
 
@@ -76,8 +75,7 @@ export function TwoFactorCard() {
   const cancelSetup = () => {
     setStep('idle')
     setOtpauthUri(null)
-    setQrPng(null)
-    setSetupPassword('')
+    setSharedKey(null)
     setRecoveryCodes([])
     passwordForm.reset()
     codeForm.reset()
@@ -86,9 +84,8 @@ export function TwoFactorCard() {
   const onPassword = passwordForm.handleSubmit(async ({ password }) => {
     try {
       const result = await setup.mutateAsync(password)
-      setSetupPassword(password)
-      setOtpauthUri(result.otpauthUri)
-      setQrPng(result.qrCodePngBase64)
+      setOtpauthUri(result.authenticatorUri)
+      setSharedKey(result.sharedKey)
       setStep('qr')
     } catch (error) {
       // 409 = already enabled (possible when the local flag was unknown) — adopt the truth.
@@ -104,7 +101,7 @@ export function TwoFactorCard() {
 
   const onVerify = codeForm.handleSubmit(async ({ code }) => {
     try {
-      const result = await enable.mutateAsync({ password: setupPassword, code })
+      const result = await enable.mutateAsync({ code })
       setRecoveryCodes(result.recoveryCodes)
       setStep('recovery')
     } catch (error) {
@@ -212,36 +209,20 @@ export function TwoFactorCard() {
           </form>
         )}
 
-        {step === 'qr' && qrPng && otpauthUri && (
-          <div className="grid gap-4 sm:grid-cols-[auto_1fr] sm:items-start">
-            <div className="rounded-lg border bg-white p-2">
-              <img
-                src={`data:image/png;base64,${qrPng}`}
-                alt={t('account.security.twoFactor.qrAlt')}
-                className="size-40"
-              />
-            </div>
-            <div className="flex flex-col gap-3">
-              <p className="text-sm text-muted-foreground">
-                {t('account.security.twoFactor.qrHelp')}
-              </p>
-              <div className="grid gap-1.5">
-                <span className="flex items-center gap-2 text-xs text-muted-foreground">
-                  {t('account.security.twoFactor.manualUri')}
-                  <CopyButton
-                    size="sm"
-                    variant="ghost"
-                    value={otpauthUri}
-                    label={t('account.security.twoFactor.manualUri')}
-                  />
-                </span>
-                <code className="overflow-x-auto rounded-lg bg-muted p-2.5 font-mono text-xs break-all">
-                  {otpauthUri}
-                </code>
+        {step === 'qr' && sharedKey && otpauthUri && (
+          <div className="grid gap-4">
+            <p className="text-sm text-muted-foreground">{t('account.security.twoFactor.qrHelp')}</p>
+            <div className="grid gap-1">
+              <p className="text-xs font-medium text-muted-foreground">{t('account.security.twoFactor.manualUri')}</p>
+              <div className="flex items-start gap-2">
+                <code className="min-w-0 flex-1 rounded-md bg-muted px-2 py-1.5 text-[11px] break-all">{sharedKey}</code>
+                <CopyButton value={sharedKey} label={t('account.security.twoFactor.manualUri')} />
               </div>
-              <Button onClick={() => setStep('verify')} className="w-fit">
-                {t('account.common.continue')}
-              </Button>
+              <p className="text-xs text-muted-foreground break-all">{otpauthUri}</p>
+            </div>
+            <div className="flex gap-2 pt-1">
+              <Button type="button" onClick={() => setStep('verify')}>{t('account.common.continue')}</Button>
+              <Button type="button" variant="ghost" onClick={cancelSetup}>{t('account.common.cancel')}</Button>
             </div>
           </div>
         )}

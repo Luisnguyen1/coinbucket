@@ -53,7 +53,6 @@ internal sealed class CreateAdjustmentEndpoint : IEndpoint
             .RequireAuthorization(LedgerAuthorizationPolicies.Admin)
             .Produces<AdjustmentDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -117,7 +116,6 @@ internal sealed class ApproveAdjustmentEndpoint : IEndpoint
             .WithTags(Tags.LedgerAdmin)
             .RequireAuthorization(LedgerAuthorizationPolicies.Admin)
             .Produces<AdjustmentDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -153,7 +151,6 @@ internal sealed class RejectAdjustmentEndpoint : IEndpoint
             .WithTags(Tags.LedgerAdmin)
             .RequireAuthorization(LedgerAuthorizationPolicies.Admin)
             .Produces<AdjustmentDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)

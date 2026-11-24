@@ -92,7 +92,6 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
             .RequireAuthorization(ApiKeyScopes.Trade)
             .Produces<PlacedOrderV1Dto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
@@ -205,7 +204,6 @@ internal sealed class V1CancelOrderEndpoint : IEndpoint
             .WithTags(Tags.Trading)
             .RequireAuthorization(ApiKeyScopes.Trade)
             .Produces<CanceledOrderV1Dto>(StatusCodes.Status202Accepted)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);

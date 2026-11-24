@@ -70,7 +70,7 @@ public static class IdentityErrors
         "Two-factor authentication is already enabled."
     );
 
-    public static readonly Error TwoFactorNotEnabled = Error.Failure(
+    public static readonly Error TwoFactorNotEnabled = Error.Conflict(
         "Identity.TwoFactorNotEnabled",
         "Two-factor authentication is not enabled for this account."
     );
@@ -80,7 +80,7 @@ public static class IdentityErrors
         "Two-factor setup has not been started. Call the setup endpoint first."
     );
 
-    public static readonly Error InvalidTwoFactorCode = Error.Unauthorized(
+    public static readonly Error InvalidTwoFactorCode = Error.Failure(
         "Identity.InvalidTwoFactorCode",
         "The two-factor code is invalid or has expired."
     );
@@ -164,6 +164,11 @@ public static class IdentityErrors
     public static readonly Error ExternalLoginAlreadyLinked = Error.Conflict(
         "Identity.ExternalLoginAlreadyLinked",
         "This Google account is already linked to another CoinBucket account."
+    );
+
+    public static readonly Error EmailNotVerified = Error.Forbidden(
+        "Identity.EmailNotVerified",
+        "Verify your email address before using this feature."
     );
 
     public static readonly Error ExternalEmailNotVerified = Error.Failure(

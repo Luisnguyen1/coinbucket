@@ -67,7 +67,6 @@ internal sealed class PlaceOrderEndpoint : IEndpoint
             .AddEndpointFilter<IdempotencyKeyFilter>()
             .Produces<PlacedOrderDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -93,7 +92,6 @@ internal sealed class CancelOrderEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<OrderActionDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -125,7 +123,6 @@ internal sealed class CancelAllOrdersEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<CancelAllResultDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -157,7 +154,6 @@ internal sealed class AmendOrderEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<OrderActionDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);

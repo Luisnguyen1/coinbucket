@@ -57,6 +57,16 @@ public interface IBreachedPasswordChecker
     Task<bool> IsBreachedAsync(string password, CancellationToken cancellationToken);
 }
 
+/// <summary>
+/// Prevents TOTP code replay within a short window (SEC-001). Implementations use Redis SET NX with a
+/// 90-second TTL keyed by user + code.
+/// </summary>
+public interface ITotpReplayGuard
+{
+    /// <summary>Returns true when the code has not been used before (and records it); false on replay.</summary>
+    Task<bool> TryConsumeAsync(Guid userId, string code, CancellationToken cancellationToken = default);
+}
+
 public interface IRefreshTokenRepository
 {
     Task<RefreshToken?> GetByHashAsync(string tokenHash, CancellationToken cancellationToken);

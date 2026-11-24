@@ -36,8 +36,7 @@ internal sealed class GetNetworksEndpoint : IEndpoint
             )
             .WithName("GetWalletNetworks")
             .WithTags(Tags.Wallet)
-            .Produces<IReadOnlyList<NetworkDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .Produces<IReadOnlyList<NetworkDto>>();
 }
 
 /// <summary>The caller's deposit address on a network, generated on first call (CUS-003).</summary>
@@ -65,7 +64,6 @@ internal sealed class GetDepositAddressEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<DepositAddressDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -92,7 +90,6 @@ internal sealed class GetDepositsEndpoint : IEndpoint
             .WithTags(Tags.Wallet)
             .RequireAuthorization()
             .Produces<IReadOnlyList<DepositDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -133,7 +130,6 @@ internal sealed class SimulateDepositEndpoint(IHostEnvironment environment) : IE
             .RequireAuthorization()
             .Produces<DepositDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

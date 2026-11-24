@@ -9,7 +9,7 @@ namespace CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
 /// Generates and verifies TOTP secrets/codes and recovery codes (SEC-001). Recovery codes are random
 /// 12-hex-char tokens stored only as SHA-256 hashes; the TOTP secret is stored encrypted at rest.
 /// </summary>
-internal static class TwoFactorCodes
+public static class TwoFactorCodes
 {
     public const int RecoveryCodeCount = 10;
     public const int RecoveryCodeEntropyBytes = 6; // 48 bits per code
@@ -42,17 +42,33 @@ internal static class TwoFactorCodes
 
     private static string FormatRecoveryCode(string hex) =>
         hex.Length == 12 ? $"{hex[..4]}-{hex[4..8]}-{hex[8..12]}" : hex;
+
+    public static bool Verify(string? secret, string code)
+    {
+        if (string.IsNullOrWhiteSpace(secret))
+        {
+            return false;
+        }
+        try
+        {
+            var totp = new Totp(Base32Encoding.ToBytes(secret));
+            return totp.VerifyTotp(code.Trim().Replace(" ", "", StringComparison.Ordinal), out _, new VerificationWindow(1, 1));
+        }
+        catch
+        {
+            return false;
+        }
+    }
 }
 
 /// <summary>Verifies 6-digit TOTP codes against a user's encrypted secret (one step of drift allowed).</summary>
-internal sealed class TotpVerifier([FromKeyedServices(SecretPurposes.Totp)] ISecretProtector protector)
+public sealed class TotpVerifier
 {
     private static readonly VerificationWindow SteppedWindow = new(1, 1); // accept the previous and next 30s step
 
-    public bool Verify(string? encryptedSecret, string code)
+    public bool Verify(string? secret, string code)
     {
-        var secret = protector.TryUnprotect(encryptedSecret ?? string.Empty);
-        if (secret is null)
+        if (string.IsNullOrWhiteSpace(secret))
         {
             return false;
         }

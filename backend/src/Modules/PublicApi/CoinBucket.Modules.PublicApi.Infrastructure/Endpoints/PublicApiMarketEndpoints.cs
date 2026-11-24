@@ -164,7 +164,6 @@ internal sealed class V1Ticker24hEndpoint : IEndpoint
             .WithName("V1Ticker24h")
             .WithTags(Tags.MarketData)
             .Produces<Ticker24hV1Dto>()
-            .Produces<IReadOnlyList<Ticker24hV1Dto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
     private static Ticker24hV1Dto Build(PublicPairDto pair, ITradingMarketDataApi market)
