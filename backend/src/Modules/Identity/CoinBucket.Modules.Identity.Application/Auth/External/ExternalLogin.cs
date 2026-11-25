@@ -31,8 +31,16 @@ public sealed record ExternalLoginCommand(
     string? Ticket = null
 ) : ICommand<ExternalLoginResult>;
 
-/// <summary><see cref="Session"/> is null for a link, because the user already has one.</summary>
-public sealed record ExternalLoginResult(AuthResult? Session, Guid UserId, bool Linked);
+/// <summary>
+/// <see cref="Session"/> is null for a link, because the user already has one, and for a sign-in that
+/// still owes a second factor (<see cref="Challenge"/>).
+/// </summary>
+public sealed record ExternalLoginResult(
+    AuthResult? Session,
+    Guid UserId,
+    bool Linked,
+    TwoFactorChallenge? Challenge = null
+);
 
 internal sealed class ExternalLoginValidator : AbstractValidator<ExternalLoginCommand>
 {
@@ -49,6 +57,8 @@ internal sealed class ExternalLoginHandler(
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
     IExternalLinkTicketStore tickets,
+    ITwoFactorChallengeStore twoFactorChallenges,
+    IPasskeyCredentialRepository passkeyCredentials,
     IEventBus eventBus,
     SecurityEventPublisher security,
     TimeProvider timeProvider
@@ -70,6 +80,28 @@ internal sealed class ExternalLoginHandler(
             if (await userManager.IsLockedOutAsync(user))
             {
                 return IdentityErrors.LockedOut;
+            }
+
+            if (user.TwoFactorEnabled)
+            {
+                // A provider login is still only step 1 for a 2FA account: issue a challenge and let the
+                // browser complete it on the same second-factor screen as a password sign-in.
+                var challenge = await TwoFactorChallengeFactory.CreateAsync(
+                    twoFactorChallenges,
+                    passkeyCredentials,
+                    user.Id,
+                    cancellationToken
+                );
+
+                await security.PublishAsync(
+                    user.Id,
+                    SecurityActions.LoginTwoFactorRequired,
+                    user.Email,
+                    new Dictionary<string, string> { ["provider"] = command.Provider },
+                    cancellationToken
+                );
+
+                return new ExternalLoginResult(null, user.Id, false, challenge);
             }
 
             await userManager.ResetAccessFailedCountAsync(user);

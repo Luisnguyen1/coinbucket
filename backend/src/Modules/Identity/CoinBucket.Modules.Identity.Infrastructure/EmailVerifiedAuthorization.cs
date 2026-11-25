@@ -14,7 +14,8 @@ internal sealed class EmailVerifiedAuthorizationHandler(UserManager<User> userMa
         EmailVerifiedRequirement requirement
     )
     {
-        var sub = context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+        var sub =
+            context.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
             ?? context.User.FindFirst("sub")?.Value;
         if (!Guid.TryParse(sub, out var userId))
         {

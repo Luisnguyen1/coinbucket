@@ -39,4 +39,11 @@ internal static partial class EmailLog
         Message = "Failed to send account-locked notice for user {UserId}"
     )]
     public static partial void AccountLockedEmailFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2106,
+        Level = LogLevel.Warning,
+        Message = "Failed to send recovery-code-used notice for user {UserId}"
+    )]
+    public static partial void RecoveryCodeUsedEmailFailed(this ILogger logger, Guid userId, Exception exception);
 }

@@ -161,6 +161,15 @@ internal sealed class ExternalCompleteEndpoint : IEndpoint
                         return Results.Redirect(ErrorRedirect(result.Error));
                     }
 
+                    if (result.Value.Challenge is { } challenge)
+                    {
+                        // The account has 2FA: no cookie yet. The SPA collects the code and calls
+                        // POST /api/auth/login/2fa with this challenge.
+                        return Results.Redirect(
+                            $"{frontend}/login/2fa?challenge={Uri.EscapeDataString(challenge.ChallengeToken)}"
+                        );
+                    }
+
                     if (result.Value.Session is { } session)
                     {
                         RefreshTokenCookie.Append(http, session);

@@ -52,7 +52,8 @@ internal sealed class BeginTwoFactorSetupHandler(UserManager<User> userManager)
         }
 
         var sharedKey = FormatSharedKey(key);
-        var uri = $"otpauth://totp/CoinBucket:{Uri.EscapeDataString(user.Email!)}?secret={key}&issuer=CoinBucket&digits=6&period=30";
+        var uri =
+            $"otpauth://totp/CoinBucket:{Uri.EscapeDataString(user.Email!)}?secret={key}&issuer=CoinBucket&digits=6&period=30";
         return new TwoFactorSetupDto(sharedKey, uri);
     }
 

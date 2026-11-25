@@ -52,7 +52,11 @@ public static class TwoFactorCodes
         try
         {
             var totp = new Totp(Base32Encoding.ToBytes(secret));
-            return totp.VerifyTotp(code.Trim().Replace(" ", "", StringComparison.Ordinal), out _, new VerificationWindow(1, 1));
+            return totp.VerifyTotp(
+                code.Trim().Replace(" ", "", StringComparison.Ordinal),
+                out _,
+                new VerificationWindow(1, 1)
+            );
         }
         catch
         {

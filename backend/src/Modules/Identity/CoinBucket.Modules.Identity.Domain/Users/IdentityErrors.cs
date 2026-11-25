@@ -85,9 +85,9 @@ public static class IdentityErrors
         "The two-factor code is invalid or has expired."
     );
 
-    public static readonly Error InvalidTwoFactorTicket = Error.Unauthorized(
-        "Identity.InvalidTwoFactorTicket",
-        "The two-factor sign-in ticket is invalid or has expired. Please sign in again."
+    public static readonly Error InvalidTwoFactorChallenge = Error.Unauthorized(
+        "Identity.InvalidTwoFactorChallenge",
+        "The two-factor challenge is invalid or has expired. Please sign in again."
     );
 
     public static readonly Error SessionNotFound = Error.NotFound(

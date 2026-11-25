@@ -19,10 +19,14 @@ public sealed class CoinBucketUserStore(IdentityModuleDbContext context, IDataPr
     private const string AuthenticatorKeyName = "AuthenticatorKey";
     private const string RecoveryCodeLoginProvider = "RecoveryCode";
 
-    private readonly IDataProtector _protector =
-        dataProtection.CreateProtector("CoinBucket.Identity.AuthenticatorKey.v1");
+    private readonly IDataProtector _protector = dataProtection.CreateProtector(
+        "CoinBucket.Identity.AuthenticatorKey.v1"
+    );
 
-    public override async Task<string?> GetAuthenticatorKeyAsync(User user, CancellationToken cancellationToken = default)
+    public override async Task<string?> GetAuthenticatorKeyAsync(
+        User user,
+        CancellationToken cancellationToken = default
+    )
     {
         var protectedKey = await base.GetAuthenticatorKeyAsync(user, cancellationToken);
         if (string.IsNullOrEmpty(protectedKey))
@@ -55,8 +59,8 @@ public sealed class CoinBucketUserStore(IdentityModuleDbContext context, IDataPr
         CancellationToken cancellationToken = default
     )
     {
-        var existing = await Context.UserTokens
-            .Where(t => t.UserId.Equals(user.Id) && t.LoginProvider == RecoveryCodeLoginProvider)
+        var existing = await Context
+            .UserTokens.Where(t => t.UserId.Equals(user.Id) && t.LoginProvider == RecoveryCodeLoginProvider)
             .ToListAsync(cancellationToken);
         Context.UserTokens.RemoveRange(existing);
 
@@ -78,13 +82,17 @@ public sealed class CoinBucketUserStore(IdentityModuleDbContext context, IDataPr
         await Context.SaveChangesAsync(cancellationToken);
     }
 
-    public override async Task<bool> RedeemCodeAsync(User user, string code, CancellationToken cancellationToken = default)
+    public override async Task<bool> RedeemCodeAsync(
+        User user,
+        string code,
+        CancellationToken cancellationToken = default
+    )
     {
         var normalized = TwoFactorCodes.NormalizeRecoveryCode(code);
         var hash = TwoFactorCodes.HashRecoveryCode(normalized);
 
-        var tokens = await Context.UserTokens
-            .Where(t => t.UserId.Equals(user.Id) && t.LoginProvider == RecoveryCodeLoginProvider)
+        var tokens = await Context
+            .UserTokens.Where(t => t.UserId.Equals(user.Id) && t.LoginProvider == RecoveryCodeLoginProvider)
             .ToListAsync(cancellationToken);
 
         var hashBytes = Convert.FromHexString(hash);
@@ -98,15 +106,16 @@ public sealed class CoinBucketUserStore(IdentityModuleDbContext context, IDataPr
             try
             {
                 var candidate = Convert.FromHexString(t.Name);
-                if (candidate.Length == hashBytes.Length && CryptographicOperations.FixedTimeEquals(candidate, hashBytes))
+                if (
+                    candidate.Length == hashBytes.Length
+                    && CryptographicOperations.FixedTimeEquals(candidate, hashBytes)
+                )
                 {
                     token = t;
                     break;
                 }
             }
-            catch (FormatException)
-            {
-            }
+            catch (FormatException) { }
         }
 
         if (token is null)

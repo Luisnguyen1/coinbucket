@@ -1,5 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
+using System.Text.Json;
 using CoinBucket.IntegrationTests.Infrastructure;
 
 namespace CoinBucket.IntegrationTests.Identity;
@@ -23,8 +24,11 @@ public class TwoFactorTests(ApiFactory factory)
         setupBody!.OtpauthUri.ShouldStartWith("otpauth://totp/");
         Convert.FromBase64String(setupBody.QrCodePngBase64).Length.ShouldBeGreaterThan(100);
 
-        // Not yet enabled: plain login still returns a full session.
-        (await LoginAsync(client, ExtractEmail(token))).AccessToken.ShouldNotBeNullOrWhiteSpace();
+        // Not yet enabled: plain login still returns a full session and no challenge.
+        var plainLogin = await LoginAsync(client, ExtractEmail(token));
+        plainLogin.AccessToken.ShouldNotBeNullOrWhiteSpace();
+        plainLogin.TwoFactorRequired.ShouldBeFalse();
+        plainLogin.Challenge.ShouldBeNull();
 
         // Step 2: enable with a code from the "authenticator app".
         var secret = TestTotp.SecretFromOtpauthUri(setupBody.OtpauthUri);
@@ -50,7 +54,7 @@ public class TwoFactorTests(ApiFactory factory)
             new { ticket = challenge.Ticket, code = wrongCode },
             Ct
         );
-        wrong.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         // Step 4: a valid TOTP code completes the sign-in and sets the refresh cookie.
         var complete = await client.PostAsJsonAsync(
@@ -80,15 +84,16 @@ public class TwoFactorTests(ApiFactory factory)
             Ct
         );
         used.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await used.Content.ReadFromJsonAsync<SessionBody>(Ct))!.RecoveryCodesLeft.ShouldBe(9);
 
-        // Same recovery code is spent; the fresh ticket must fall through to 401.
+        // Same recovery code is spent; the fresh challenge must reject it.
         var second = await LoginAsync(client, email);
         var replay = await client.PostAsJsonAsync(
             "/api/auth/login-2fa",
             new { ticket = second.Ticket, code = codes[0] },
             Ct
         );
-        replay.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        replay.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -113,7 +118,7 @@ public class TwoFactorTests(ApiFactory factory)
             "/api/auth/2fa/disable",
             new { password = Password, code = "000002" }
         );
-        wrongCode.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        wrongCode.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
         var disable = await PostAsync(
             client,
@@ -157,7 +162,7 @@ public class TwoFactorTests(ApiFactory factory)
             "/api/auth/2fa/enable",
             new { password = Password, code = "000003" }
         );
-        enable.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        enable.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
     }
 
     [Fact]
@@ -172,6 +177,91 @@ public class TwoFactorTests(ApiFactory factory)
         );
 
         response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(response)).ShouldBe("Identity.InvalidTwoFactorChallenge");
+    }
+
+    [Fact]
+    public async Task Challenge_exposes_methods_and_the_new_endpoint_completes_login()
+    {
+        var client = factory.CreateHttpsClient();
+        var email = $"tfa-new-{Guid.NewGuid():N}@example.com";
+        var token = await RegisterAndLoginAsync(client, email);
+        var (secret, _) = await EnableTwoFactorAsync(client, token);
+
+        var challenge = await LoginAsync(client, email);
+        challenge.TwoFactorRequired.ShouldBeTrue();
+        challenge.Challenge.ShouldNotBeNull();
+        challenge.Challenge!.ChallengeToken.ShouldNotBeNullOrWhiteSpace();
+        challenge.Challenge.Methods.ShouldContain("totp");
+        challenge.Challenge.Methods.ShouldContain("recovery_code");
+
+        // Current path and field name from SEC-001-BE2.
+        var complete = await client.PostAsJsonAsync(
+            "/api/auth/login/2fa",
+            new { challengeToken = challenge.Challenge.ChallengeToken, code = TestTotp.Compute(secret) },
+            Ct
+        );
+
+        complete.StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await complete.Content.ReadFromJsonAsync<SessionBody>(Ct))!.AccessToken.ShouldNotBeNullOrWhiteSpace();
+    }
+
+    [Fact]
+    public async Task Two_factor_login_sets_no_refresh_cookie_until_the_second_step_passes()
+    {
+        var client = factory.CreateHttpsClient();
+        var email = $"tfa-cookie-{Guid.NewGuid():N}@example.com";
+        var token = await RegisterAndLoginAsync(client, email);
+        var (secret, _) = await EnableTwoFactorAsync(client, token);
+
+        var step1 = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
+        step1.StatusCode.ShouldBe(HttpStatusCode.OK);
+        HasRefreshCookie(step1).ShouldBeFalse();
+
+        var challenge = (await step1.Content.ReadFromJsonAsync<LoginOutcomeBody>(Ct))!;
+        challenge.AccessToken.ShouldBeNull();
+
+        var step2 = await client.PostAsJsonAsync(
+            "/api/auth/login/2fa",
+            new { challengeToken = challenge.Challenge!.ChallengeToken, code = TestTotp.Compute(secret) },
+            Ct
+        );
+        step2.StatusCode.ShouldBe(HttpStatusCode.OK);
+        HasRefreshCookie(step2).ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Five_wrong_codes_destroy_the_challenge()
+    {
+        var client = factory.CreateHttpsClient();
+        var email = $"tfa-attempts-{Guid.NewGuid():N}@example.com";
+        var token = await RegisterAndLoginAsync(client, email);
+        var (secret, _) = await EnableTwoFactorAsync(client, token);
+
+        var challenge = await LoginAsync(client, email);
+        var challengeToken = challenge.Challenge!.ChallengeToken;
+
+        for (var attempt = 1; attempt <= 4; attempt++)
+        {
+            var wrong = await client.PostAsJsonAsync(
+                "/api/auth/login/2fa",
+                new { challengeToken, code = "000001" },
+                Ct
+            );
+            wrong.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+        }
+
+        // The fifth rejection destroys the challenge, so even the right code must now be rejected.
+        var fifth = await client.PostAsJsonAsync("/api/auth/login/2fa", new { challengeToken, code = "000001" }, Ct);
+        fifth.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await ErrorCodeAsync(fifth)).ShouldBe("Identity.InvalidTwoFactorChallenge");
+
+        var tooLate = await client.PostAsJsonAsync(
+            "/api/auth/login/2fa",
+            new { challengeToken, code = TestTotp.Compute(secret) },
+            Ct
+        );
+        tooLate.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     private async Task<string> RegisterAndLoginAsync(HttpClient client, string email)
@@ -237,15 +327,37 @@ public class TwoFactorTests(ApiFactory factory)
 
     private sealed record TwoFactorEnabledBody(IReadOnlyList<string> RecoveryCodes);
 
+    private static bool HasRefreshCookie(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values)
+        && values.Any(value => value.StartsWith("cb_refresh=", StringComparison.Ordinal));
+
+    private static async Task<string?> ErrorCodeAsync(HttpResponseMessage response)
+    {
+        using var document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(Ct));
+        return document.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
+    }
+
     private sealed record LoginOutcomeBody(
         string? AccessToken,
         DateTimeOffset? ExpiresAt,
         LoginOutcomeUser? User,
         bool TwoFactorRequired,
-        string? Ticket
+        string? Ticket,
+        TwoFactorChallengeBody? Challenge
+    );
+
+    private sealed record TwoFactorChallengeBody(
+        string ChallengeToken,
+        DateTimeOffset ExpiresAt,
+        IReadOnlyList<string> Methods
     );
 
     private sealed record LoginOutcomeUser(Guid Id, string Email, string DisplayName, bool EmailConfirmed);
 
-    private sealed record SessionBody(string AccessToken, DateTimeOffset ExpiresAt, LoginOutcomeUser User);
+    private sealed record SessionBody(
+        string AccessToken,
+        DateTimeOffset ExpiresAt,
+        LoginOutcomeUser User,
+        int? RecoveryCodesLeft
+    );
 }

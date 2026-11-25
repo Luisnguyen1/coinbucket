@@ -140,16 +140,13 @@ public static class ApiDefaults
                 RateLimitPolicies.Sensitive,
                 http =>
                 {
-                    var key = http.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                    var key =
+                        http.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
                         ?? http.Connection.RemoteIpAddress?.ToString()
                         ?? "unknown";
                     return RateLimitPartition.GetFixedWindowLimiter(
                         key,
-                        _ => new FixedWindowRateLimiterOptions
-                        {
-                            PermitLimit = 10,
-                            Window = TimeSpan.FromMinutes(1),
-                        }
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }
                     );
                 }
             );

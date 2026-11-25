@@ -17,6 +17,8 @@ public static class SecurityActions
 {
     public const string LoginSucceeded = "identity.login.succeeded";
     public const string LoginFailed = "identity.login.failed";
+    public const string LoginTwoFactorRequired = "identity.login.2fa_required";
+    public const string TwoFactorRecoveryCodeUsed = "identity.2fa.recovery_code_used";
     public const string AccountLockedOut = "identity.account.locked_out";
     public const string PasswordReset = "identity.password.reset";
     public const string PasswordChanged = "identity.password.changed";

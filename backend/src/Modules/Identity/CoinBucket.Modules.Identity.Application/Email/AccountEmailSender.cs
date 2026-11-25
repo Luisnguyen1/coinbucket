@@ -58,6 +58,21 @@ internal sealed class AccountEmailSender(
             cancellationToken
         );
 
+    /// <summary>Security notice after a recovery code completed a 2FA sign-in (SEC-001-BE2).</summary>
+    public Task SendRecoveryCodeUsedEmailAsync(User user, int recoveryCodesLeft, CancellationToken cancellationToken) =>
+        SendAsync(
+            user,
+            "recovery-code-used",
+            EmailLog.RecoveryCodeUsedEmailFailed,
+            EmailTemplates.RecoveryCodeUsedEmail(
+                user.DisplayName,
+                recoveryCodesLeft,
+                $"{Frontend}/account/security",
+                user.AntiPhishingCode
+            ),
+            cancellationToken
+        );
+
     public Task SendNewDeviceLoginEmailAsync(User user, DeviceMetadata device, CancellationToken cancellationToken)
     {
         try

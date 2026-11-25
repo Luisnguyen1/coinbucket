@@ -1,6 +1,6 @@
 using CoinBucket.Modules.Identity.Application.Auth.AntiPhishing;
 using CoinBucket.Modules.Identity.Application.Auth.ApiKeys;
-using CoinBucket.Modules.Identity.Application.Auth.Login2Fa;
+using CoinBucket.Modules.Identity.Application.Auth.LoginTwoFactor;
 using CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
 
 namespace CoinBucket.Modules.Identity.UnitTests.Application;
@@ -97,7 +97,15 @@ public class SecurityValidatorsTests
             .Validate(new DisableTwoFactorCommand(Guid.Empty, "pw", "123456"))
             .IsValid.ShouldBeFalse();
 
-        new Login2FaValidator().Validate(new Login2FaCommand("ticket", "123456")).IsValid.ShouldBeTrue();
-        new Login2FaValidator().Validate(new Login2FaCommand("", "123456")).IsValid.ShouldBeFalse();
+        var loginValidator = new CompleteTwoFactorLoginValidator();
+        loginValidator.Validate(new CompleteTwoFactorLoginCommand("challenge", Code: "123456")).IsValid.ShouldBeTrue();
+        loginValidator
+            .Validate(new CompleteTwoFactorLoginCommand("challenge", RecoveryCode: "ABCD-EFGH-IJKL"))
+            .IsValid.ShouldBeTrue();
+        loginValidator.Validate(new CompleteTwoFactorLoginCommand("", Code: "123456")).IsValid.ShouldBeFalse();
+        loginValidator.Validate(new CompleteTwoFactorLoginCommand("challenge")).IsValid.ShouldBeFalse();
+        loginValidator
+            .Validate(new CompleteTwoFactorLoginCommand("challenge", Code: "123456", RecoveryCode: "ABCD-EFGH-IJKL"))
+            .IsValid.ShouldBeFalse();
     }
 }

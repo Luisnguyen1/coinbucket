@@ -38,7 +38,8 @@ internal sealed class LoginHandler(
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
     ILoginAttemptRepository loginAttempts,
-    ITokenService tokenService,
+    ITwoFactorChallengeStore twoFactorChallenges,
+    IPasskeyCredentialRepository passkeyCredentials,
     NewDeviceLoginAlerter newDeviceAlerter,
     IAuthThrottle throttle,
     AccountEmailSender emails,
@@ -122,11 +123,17 @@ internal sealed class LoginHandler(
             return IdentityErrors.InvalidCredentials;
         }
 
-        await userManager.ResetAccessFailedCountAsync(user);
-
         if (user.TwoFactorEnabled)
         {
-            var ticket = tokenService.CreateTwoFactorTicket(user);
+            // Do not reset the failure counter yet: the second factor still has to pass. A wrong code
+            // in step 2 counts toward the same lockout as a wrong password.
+            var challenge = await TwoFactorChallengeFactory.CreateAsync(
+                twoFactorChallenges,
+                passkeyCredentials,
+                user.Id,
+                cancellationToken
+            );
+
             await RecordAsync(
                 user,
                 device,
@@ -135,8 +142,17 @@ internal sealed class LoginHandler(
                 LoginFailureReasons.TwoFactorPending,
                 cancellationToken
             );
-            return LoginOutcome.Challenge(new TwoFactorChallenge(ticket.Token, ticket.ExpiresAt));
+            await security.PublishAsync(
+                user.Id,
+                SecurityActions.LoginTwoFactorRequired,
+                email,
+                null,
+                cancellationToken
+            );
+            return LoginOutcome.Challenge(challenge);
         }
+
+        await userManager.ResetAccessFailedCountAsync(user);
 
         var (result, _) = sessions.Create(user, device);
         await AlertNewDeviceAsync(user, device, cancellationToken);

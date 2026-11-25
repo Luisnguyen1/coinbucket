@@ -277,6 +277,7 @@ public static class IdentityModule
         services.AddScoped<IExternalLinkTicketStore, RedisExternalLinkTicketStore>();
         services.AddScoped<SecurityEventPublisher>();
         services.AddScoped<ITotpReplayGuard, RedisTotpReplayGuard>();
+        services.AddScoped<ITwoFactorChallengeStore, RedisTwoFactorChallengeStore>();
 
         // Passkeys (SEC-007): WebAuthn relying party config from Identity:Passkeys (dev defaults:
         // localhost + Vite origin); challenges are single-use entries in Redis for a few minutes.

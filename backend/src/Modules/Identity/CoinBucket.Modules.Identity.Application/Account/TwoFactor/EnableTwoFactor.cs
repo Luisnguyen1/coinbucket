@@ -58,7 +58,13 @@ internal sealed class EnableTwoFactorHandler(
             return IdentityErrors.InvalidTwoFactorCode;
         }
 
-        if (!await userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, command.Code.Trim()))
+        if (
+            !await userManager.VerifyTwoFactorTokenAsync(
+                user,
+                TokenOptions.DefaultAuthenticatorProvider,
+                command.Code.Trim()
+            )
+        )
         {
             await userManager.AccessFailedAsync(user);
             return IdentityErrors.InvalidTwoFactorCode;

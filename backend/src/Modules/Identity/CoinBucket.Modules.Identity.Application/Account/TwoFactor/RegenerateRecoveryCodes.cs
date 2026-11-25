@@ -1,9 +1,9 @@
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
 using CoinBucket.Modules.Identity.Application.Email;
 using CoinBucket.Modules.Identity.Application.Security;
-using CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
 using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using FluentValidation;
@@ -52,14 +52,21 @@ internal sealed class RegenerateRecoveryCodesHandler(
             return IdentityErrors.TwoFactorNotEnabled;
         }
 
-        var normalizedCode = command.Code.Trim().Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
+        var normalizedCode = command
+            .Code.Trim()
+            .Replace(" ", "", StringComparison.Ordinal)
+            .Replace("-", "", StringComparison.Ordinal);
         var totpValid = false;
         var looksLikeTotp = normalizedCode.Length == 6 && normalizedCode.All(char.IsDigit);
         if (looksLikeTotp)
         {
             if (await replayGuard.TryConsumeAsync(user.Id, normalizedCode, cancellationToken))
             {
-                totpValid = await userManager.VerifyTwoFactorTokenAsync(user, TokenOptions.DefaultAuthenticatorProvider, normalizedCode);
+                totpValid = await userManager.VerifyTwoFactorTokenAsync(
+                    user,
+                    TokenOptions.DefaultAuthenticatorProvider,
+                    normalizedCode
+                );
             }
         }
 

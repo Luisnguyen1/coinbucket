@@ -5,7 +5,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Identity.Application.Account.TwoFactor;
 using CoinBucket.Modules.Identity.Application.Auth;
-using CoinBucket.Modules.Identity.Application.Auth.Login2Fa;
+using CoinBucket.Modules.Identity.Application.Auth.LoginTwoFactor;
 using CoinBucket.Modules.Identity.Domain.Users;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -42,11 +42,23 @@ internal sealed class GetTwoFactorStatusEndpoint : IEndpoint
                 {
                     if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Problem(statusCode: 403, title: IdentityErrors.EmailNotVerified.Description, extensions: new Dictionary<string, object?> { ["code"] = IdentityErrors.EmailNotVerified.Code });
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
-                    var result = await handler.Handle(new GetTwoFactorStatusQuery(userContext.UserId), cancellationToken);
-                    return result.Match(status => Results.Ok(new TwoFactorStatusResponse(status.Enabled, status.RecoveryCodesLeft)));
+                    var result = await handler.Handle(
+                        new GetTwoFactorStatusQuery(userContext.UserId),
+                        cancellationToken
+                    );
+                    return result.Match(status =>
+                        Results.Ok(new TwoFactorStatusResponse(status.Enabled, status.RecoveryCodesLeft))
+                    );
                 }
             )
             .WithName("GetTwoFactorStatus")
@@ -73,14 +85,23 @@ internal sealed class TwoFactorSetupEndpoint : IEndpoint
                 {
                     if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Problem(statusCode: 403, title: IdentityErrors.EmailNotVerified.Description, extensions: new Dictionary<string, object?> { ["code"] = IdentityErrors.EmailNotVerified.Code });
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
                         new BeginTwoFactorSetupCommand(userContext.UserId, request.Password),
                         cancellationToken
                     );
-                    return result.Match(setup => Results.Ok(new TwoFactorSetupResponse(setup.SharedKey, setup.AuthenticatorUri)));
+                    return result.Match(setup =>
+                        Results.Ok(new TwoFactorSetupResponse(setup.SharedKey, setup.AuthenticatorUri))
+                    );
                 }
             )
             .WithName("SetupTwoFactor")
@@ -109,7 +130,14 @@ internal sealed class TwoFactorEnableEndpoint : IEndpoint
                 {
                     if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Problem(statusCode: 403, title: IdentityErrors.EmailNotVerified.Description, extensions: new Dictionary<string, object?> { ["code"] = IdentityErrors.EmailNotVerified.Code });
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
@@ -145,7 +173,14 @@ internal sealed class TwoFactorDisableEndpoint : IEndpoint
                 {
                     if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Problem(statusCode: 403, title: IdentityErrors.EmailNotVerified.Description, extensions: new Dictionary<string, object?> { ["code"] = IdentityErrors.EmailNotVerified.Code });
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
@@ -181,7 +216,14 @@ internal sealed class RegenerateRecoveryCodesEndpoint : IEndpoint
                 {
                     if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Problem(statusCode: 403, title: IdentityErrors.EmailNotVerified.Description, extensions: new Dictionary<string, object?> { ["code"] = IdentityErrors.EmailNotVerified.Code });
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
@@ -211,42 +253,91 @@ internal static class TwoFactorEndpointHelpers
     }
 }
 
+/// <summary>Full session returned by step 2 of sign-in; <see cref="RecoveryCodesLeft"/> is set when a recovery code was used.</summary>
+public sealed record TwoFactorLoginResponse(
+    string AccessToken,
+    DateTimeOffset ExpiresAt,
+    UserDto User,
+    int? RecoveryCodesLeft
+);
 
 internal sealed class TwoFactorLoginEndpoint : IEndpoint
 {
-    public sealed record TwoFactorLoginRequest(string Ticket, string Code);
+    /// <summary>
+    /// Accepts both the current <c>challengeToken</c> and the legacy <c>ticket</c> field, and a TOTP code
+    /// or a recovery code in either <c>code</c> (legacy clients) or <c>recoveryCode</c>.
+    /// </summary>
+    public sealed record TwoFactorLoginRequest(
+        string? ChallengeToken,
+        string? Ticket,
+        string? Code,
+        string? RecoveryCode
+    )
+    {
+        public string Token => ChallengeToken ?? Ticket ?? string.Empty;
+    }
 
-    public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapPost(
-                "api/auth/login-2fa",
-                async (
-                    TwoFactorLoginRequest request,
-                    ICommandHandler<Login2FaCommand, AuthResult> handler,
-                    HttpContext http,
-                    CancellationToken cancellationToken
-                ) =>
-                {
-                    var result = await handler.Handle(
-                        new Login2FaCommand(
-                            request.Ticket,
-                            request.Code,
-                            http.Connection.RemoteIpAddress?.ToString(),
-                            http.Request.Headers.UserAgent.ToString()
-                        ),
-                        cancellationToken
-                    );
-                    return result.Match(auth =>
-                    {
-                        RefreshTokenCookie.Append(http, auth);
-                        return Results.Ok(AuthResponse.From(auth));
-                    });
-                }
-            )
-            .WithName("LoginTwoFactor")
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        Map(app, "api/auth/login/2fa", "LoginTwoFactor");
+        Map(app, "api/auth/login-2fa", "LoginTwoFactorLegacy");
+    }
+
+    private static void Map(IEndpointRouteBuilder app, string path, string name) =>
+        app.MapPost(path, HandleAsync)
+            .WithName(name)
             .WithTags(Tags.Auth)
-            .RequireRateLimiting(RateLimitPolicies.Auth)
-            .Produces<AuthResponse>()
+            .RequireRateLimiting(RateLimitPolicies.AuthLogin)
+            .Produces<TwoFactorLoginResponse>()
             .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+    private static async Task<IResult> HandleAsync(
+        TwoFactorLoginRequest request,
+        ICommandHandler<CompleteTwoFactorLoginCommand, TwoFactorLoginResult> handler,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        // A legacy client sends either kind of code in `code`; anything that is not a 6-digit TOTP value
+        // after removing spaces/dashes is treated as a recovery code.
+        var code = request.Code;
+        var recoveryCode = request.RecoveryCode;
+        if (recoveryCode is null && code is not null)
+        {
+            var compact = code.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
+            if (compact.Length != 6 || !compact.All(char.IsDigit))
+            {
+                recoveryCode = code;
+                code = null;
+            }
+        }
+
+        var result = await handler.Handle(
+            new CompleteTwoFactorLoginCommand(
+                request.Token,
+                code,
+                recoveryCode,
+                http.Connection.RemoteIpAddress?.ToString(),
+                http.Request.Headers.UserAgent.ToString()
+            ),
+            cancellationToken
+        );
+
+        return result.Match(login =>
+        {
+            RefreshTokenCookie.Append(http, login.Session);
+            return Results.Ok(
+                new TwoFactorLoginResponse(
+                    login.Session.AccessToken,
+                    login.Session.AccessTokenExpiresAt,
+                    login.Session.User,
+                    login.RecoveryCodesLeft
+                )
+            );
+        });
+    }
 }

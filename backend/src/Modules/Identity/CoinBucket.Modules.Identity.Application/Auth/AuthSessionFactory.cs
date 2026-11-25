@@ -6,7 +6,8 @@ namespace CoinBucket.Modules.Identity.Application.Auth;
 /// <summary>The signed-in user as returned by register/login/refresh/me. EmailConfirmed lets the frontend nudge unverified users (ACC-003).</summary>
 public sealed record UserDto(Guid Id, string Email, string DisplayName, bool EmailConfirmed, bool TwoFactorEnabled)
 {
-    public static UserDto From(User user) => new(user.Id, user.Email!, user.DisplayName, user.EmailConfirmed, user.TwoFactorEnabled);
+    public static UserDto From(User user) =>
+        new(user.Id, user.Email!, user.DisplayName, user.EmailConfirmed, user.TwoFactorEnabled);
 }
 
 /// <summary>Result of a successful sign-in or refresh. The refresh token is delivered as an httpOnly cookie, never in the body.</summary>
@@ -18,8 +19,11 @@ public sealed record AuthResult(
     UserDto User
 );
 
-/// <summary>Issued instead of a session when the account has 2FA enabled: a short-lived ticket for the second step.</summary>
-public sealed record TwoFactorChallenge(string Ticket, DateTimeOffset ExpiresAt);
+/// <summary>
+/// Issued instead of a session when the account has 2FA enabled: an opaque challenge for the second
+/// step plus the methods the account can use to complete it ("totp", "recovery_code", "passkey").
+/// </summary>
+public sealed record TwoFactorChallenge(string ChallengeToken, DateTimeOffset ExpiresAt, IReadOnlyList<string> Methods);
 
 /// <summary>The outcome of step 1 of sign-in: either a full session, or a 2FA challenge.</summary>
 public sealed record LoginOutcome

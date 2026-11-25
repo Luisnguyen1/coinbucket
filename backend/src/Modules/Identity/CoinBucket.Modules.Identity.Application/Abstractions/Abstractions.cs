@@ -11,9 +11,6 @@ public interface ITokenService
 {
     TimeSpan RefreshTokenLifetime { get; }
 
-    /// <summary>Lifetime of the short-lived two-factor sign-in ticket issued when 2FA is enabled.</summary>
-    TimeSpan TwoFactorTicketLifetime { get; }
-
     AccessToken CreateAccessToken(User user);
 
     /// <summary>
@@ -22,18 +19,40 @@ public interface ITokenService
     /// </summary>
     AccessToken CreateAccessToken(User user, IReadOnlyList<string> authenticationMethods);
 
-    /// <summary>
-    /// Short-lived (default 5 minutes) proof that step 1 of a 2FA login (password) succeeded. Uses a
-    /// separate audience so it can never be replayed as a full access token.
-    /// </summary>
-    AccessToken CreateTwoFactorTicket(User user);
-
-    /// <summary>Returns the user id when the ticket is valid, otherwise null.</summary>
-    Task<Guid?> ValidateTwoFactorTicketAsync(string ticket);
-
     RefreshTokenValue CreateRefreshToken();
 
     string HashRefreshToken(string rawToken);
+}
+
+/// <summary>A pending two-factor sign-in: which user it belongs to and how many codes were already rejected.</summary>
+public sealed record TwoFactorChallengeState(Guid UserId, int Attempts);
+
+/// <summary>A freshly created two-factor challenge; the raw token is returned to the client once.</summary>
+public sealed record TwoFactorChallengeValue(string Token, DateTimeOffset ExpiresAt);
+
+/// <summary>
+/// Server-side store for the short-lived challenge issued after a correct password when the account has
+/// 2FA enabled (SEC-001). The token is random, stored hashed and consumed exactly once; five failed codes
+/// destroy the challenge. Implementations use Redis with a five-minute TTL.
+/// </summary>
+public interface ITwoFactorChallengeStore
+{
+    /// <summary>Maximum number of rejected codes before the challenge is destroyed.</summary>
+    int MaxAttempts { get; }
+
+    Task<TwoFactorChallengeValue> CreateAsync(Guid userId, CancellationToken cancellationToken = default);
+
+    /// <summary>Returns the stored challenge without consuming it, or null when absent/expired.</summary>
+    Task<TwoFactorChallengeState?> GetAsync(string token, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Records one failed attempt. Returns the updated state, or null when the challenge was destroyed
+    /// because <see cref="MaxAttempts"/> was reached.
+    /// </summary>
+    Task<TwoFactorChallengeState?> IncrementAttemptsAsync(string token, CancellationToken cancellationToken = default);
+
+    /// <summary>Atomically removes the challenge so it can never be replayed.</summary>
+    Task ConsumeAsync(string token, CancellationToken cancellationToken = default);
 }
 
 /// <summary>

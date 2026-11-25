@@ -87,11 +87,30 @@ internal sealed class RegisterEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
+/// <summary>The methods the account can use to complete the second factor.</summary>
+public sealed record TwoFactorChallengeDto(
+    string ChallengeToken,
+    DateTimeOffset ExpiresAt,
+    IReadOnlyList<string> Methods
+);
+
 /// <summary>
-/// Returned by login when the account has 2FA enabled: no tokens are issued, instead a short-lived
-/// ticket must be redeemed at POST /api/auth/login-2fa with a TOTP or recovery code.
+/// Step 1 of sign-in. When <see cref="RequiresTwoFactor"/> is true no tokens are issued and the client
+/// must redeem <see cref="Challenge"/> at POST /api/auth/login/2fa. The legacy <see cref="TwoFactorRequired"/>
+/// and <see cref="Ticket"/> aliases keep pre-SEC-001-BE2 clients working during the rollout.
 /// </summary>
-public sealed record TwoFactorChallengeResponse(bool TwoFactorRequired, string Ticket, DateTimeOffset ExpiresAt);
+public sealed record LoginResponse(
+    bool RequiresTwoFactor,
+    string? AccessToken,
+    DateTimeOffset? ExpiresAt,
+    UserDto? User,
+    TwoFactorChallengeDto? Challenge
+)
+{
+    public bool TwoFactorRequired => RequiresTwoFactor;
+
+    public string? Ticket => Challenge?.ChallengeToken;
+}
 
 internal sealed class LoginEndpoint : IEndpoint
 {
@@ -118,26 +137,41 @@ internal sealed class LoginEndpoint : IEndpoint
                     );
                     return result.Match(outcome =>
                     {
-                        if (outcome.TwoFactor is not null)
+                        if (outcome.TwoFactor is { } challenge)
                         {
                             return Results.Ok(
-                                new TwoFactorChallengeResponse(
+                                new LoginResponse(
                                     true,
-                                    outcome.TwoFactor.Ticket,
-                                    outcome.TwoFactor.ExpiresAt
+                                    null,
+                                    null,
+                                    null,
+                                    new TwoFactorChallengeDto(
+                                        challenge.ChallengeToken,
+                                        challenge.ExpiresAt,
+                                        challenge.Methods
+                                    )
                                 )
                             );
                         }
 
-                        RefreshTokenCookie.Append(http, outcome.Session!);
-                        return Results.Ok(AuthResponse.From(outcome.Session!));
+                        var session = outcome.Session!;
+                        RefreshTokenCookie.Append(http, session);
+                        return Results.Ok(
+                            new LoginResponse(
+                                false,
+                                session.AccessToken,
+                                session.AccessTokenExpiresAt,
+                                session.User,
+                                null
+                            )
+                        );
                     });
                 }
             )
             .WithName("Login")
             .WithTags(Tags.Auth)
             .RequireRateLimiting(RateLimitPolicies.AuthLogin)
-            .Produces<AuthResponse>()
+            .Produces<LoginResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)

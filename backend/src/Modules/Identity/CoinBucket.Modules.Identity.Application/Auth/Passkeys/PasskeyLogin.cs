@@ -37,7 +37,7 @@ internal sealed class CreatePasskeyLoginOptionsValidator : AbstractValidator<Cre
 
 internal sealed class CreatePasskeyLoginOptionsHandler(
     UserManager<User> userManager,
-    ITokenService tokenService,
+    ITwoFactorChallengeStore twoFactorChallenges,
     IPasskeyCredentialRepository passkeys,
     IPasskeyCeremony ceremony
 ) : ICommandHandler<CreatePasskeyLoginOptionsCommand, PasskeyAssertionOptionsDto>
@@ -47,16 +47,16 @@ internal sealed class CreatePasskeyLoginOptionsHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = await tokenService.ValidateTwoFactorTicketAsync(command.Ticket);
-        if (userId is null)
+        var challenge = await twoFactorChallenges.GetAsync(command.Ticket, cancellationToken);
+        if (challenge is null)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
-        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        var user = await userManager.FindByIdAsync(challenge.UserId.ToString());
         if (user is null || !user.TwoFactorEnabled)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -112,7 +112,7 @@ internal sealed partial class VerifyPasskeyLoginHandler(
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
     ILoginAttemptRepository loginAttempts,
-    ITokenService tokenService,
+    ITwoFactorChallengeStore twoFactorChallenges,
     IPasskeyCredentialRepository passkeys,
     IPasskeyCeremony ceremony,
     PasskeySecurityAlerter alerter,
@@ -123,16 +123,16 @@ internal sealed partial class VerifyPasskeyLoginHandler(
 {
     public async Task<Result<AuthResult>> Handle(VerifyPasskeyLoginCommand command, CancellationToken cancellationToken)
     {
-        var userId = await tokenService.ValidateTwoFactorTicketAsync(command.Ticket);
-        if (userId is null)
+        var challenge = await twoFactorChallenges.GetAsync(command.Ticket, cancellationToken);
+        if (challenge is null)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
-        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        var user = await userManager.FindByIdAsync(challenge.UserId.ToString());
         if (user is null || !user.TwoFactorEnabled)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -161,7 +161,7 @@ internal sealed partial class VerifyPasskeyLoginHandler(
                 LoginFailureReasons.InvalidPasskeyAssertion,
                 cancellationToken
             );
-            return verified.Error;
+            return await ChallengeErrorAsync(command.Ticket, cancellationToken);
         }
 
         var credential = verified.Value.Credential;
@@ -177,14 +177,16 @@ internal sealed partial class VerifyPasskeyLoginHandler(
                 LoginFailureReasons.InvalidPasskeyAssertion,
                 cancellationToken
             );
-            return IdentityErrors.InvalidPasskeyAssertion;
+            return await ChallengeErrorAsync(command.Ticket, cancellationToken);
         }
 
         if (verified.Value.CloneSuspected || credential.IsCloneSuspected(verified.Value.NewSignCount))
         {
+            await twoFactorChallenges.ConsumeAsync(command.Ticket, cancellationToken);
             return await RejectClonedAsync(credential, user, device, command, now, cancellationToken);
         }
 
+        await twoFactorChallenges.ConsumeAsync(command.Ticket, cancellationToken);
         await userManager.ResetAccessFailedCountAsync(user);
         credential.MarkUsed(verified.Value.NewSignCount, now);
         await passkeys.SaveChangesAsync(cancellationToken);
@@ -195,6 +197,12 @@ internal sealed partial class VerifyPasskeyLoginHandler(
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         return result;
+    }
+
+    private async Task<Error> ChallengeErrorAsync(string ticket, CancellationToken cancellationToken)
+    {
+        var updated = await twoFactorChallenges.IncrementAttemptsAsync(ticket, cancellationToken);
+        return updated is null ? IdentityErrors.InvalidTwoFactorChallenge : IdentityErrors.InvalidPasskeyAssertion;
     }
 
     private async Task<Result<AuthResult>> RejectClonedAsync(
