@@ -70,20 +70,27 @@ export function useLogin() {
   return useMutation({
     mutationFn: (body: LoginRequest) => authApi.login(body),
     onSuccess: (result) => {
-      // A 2FA challenge carries a ticket instead of a session; the login form collects the code.
-      // Either way the handshake tells us whether the account has 2FA enabled.
-      if (!isTwoFactorChallenge(result)) {
-        setSession(result, false)
+      // A 2FA challenge carries no tokens and must never create a session. Only a completed
+      // step 1 (requiresTwoFactor === false) may sign the user in.
+      if (result.requiresTwoFactor === false && result.accessToken) {
+        setSession(
+          {
+            accessToken: result.accessToken,
+            expiresAt: result.expiresAt ?? '',
+            user: result.user!,
+          },
+          false,
+        )
         mergeGuestWatchlistOnSession()
-      } else {
+      } else if (isTwoFactorChallenge(result)) {
         useAuthStore.getState().setTwoFactorEnabled(true)
       }
     },
   })
 }
 
-/** Step 2 of sign-in for accounts with 2FA: exchange the ticket + TOTP/recovery code for a session. */
-export function useLoginTwoFactor() {
+/** Step 2 of sign-in: redeem the challenge with a TOTP or recovery code for a full session. */
+export function useCompleteTwoFactorLogin() {
   const setSession = useAuthStore((s) => s.setSession)
   const mergeGuestWatchlistOnSession = useMergeGuestWatchlistOnSession()
   return useMutation({

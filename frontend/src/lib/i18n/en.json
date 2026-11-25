@@ -602,7 +602,14 @@
       "submit": "Verify",
       "back": "Back",
       "invalidCode": "The code is invalid or expired.",
-      "codeInvalid": "Invalid code"
+      "codeInvalid": "Invalid code",
+      "expiresIn": "Code expires in {{seconds}}s",
+      "challengeExpired": "The sign-in code expired. Please enter your password again.",
+      "useRecoveryCode": "Use a recovery code",
+      "useTotp": "Use the authenticator app instead",
+      "recoveryCodeLabel": "Recovery code",
+      "lowRecoveryCodes": "Only {{count}} recovery codes left.",
+      "securitySettingsLink": "Security settings"
     },
     "account": "Your account"
   },

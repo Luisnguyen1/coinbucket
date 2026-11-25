@@ -290,7 +290,6 @@ internal sealed class TwoFactorLoginEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.AuthLogin)
             .Produces<TwoFactorLoginResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);

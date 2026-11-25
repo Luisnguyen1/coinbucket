@@ -46,6 +46,7 @@ export function setAuthHandlers(handlers: AuthHandlers) {
 
 const AUTH_ENDPOINTS = [
   '/api/auth/login',
+  '/api/auth/login/2fa',
   '/api/auth/register',
   '/api/auth/refresh',
   '/api/auth/verify-email',

@@ -602,7 +602,14 @@
       "submit": "Xác nhận",
       "back": "Quay lại",
       "invalidCode": "Mã xác thực không đúng hoặc đã hết hạn.",
-      "codeInvalid": "Mã không hợp lệ"
+      "codeInvalid": "Mã không hợp lệ",
+      "expiresIn": "Mã hết hạn sau {{seconds}} giây",
+      "challengeExpired": "Mã xác thực đã hết hạn. Vui lòng nhập mật khẩu lại.",
+      "useRecoveryCode": "Dùng mã khôi phục",
+      "useTotp": "Dùng ứng dụng xác thực thay thế",
+      "recoveryCodeLabel": "Mã khôi phục",
+      "lowRecoveryCodes": "Chỉ còn {{count}} mã khôi phục.",
+      "securitySettingsLink": "Cài đặt bảo mật"
     },
     "account": "Tài khoản của bạn"
   },

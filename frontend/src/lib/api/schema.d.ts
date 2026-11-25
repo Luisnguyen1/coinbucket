@@ -660,7 +660,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/login-2fa": {
+    "/api/auth/login/2fa": {
         parameters: {
             query?: never;
             header?: never;
@@ -670,6 +670,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["LoginTwoFactor"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login-2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["LoginTwoFactorLegacy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2532,6 +2548,16 @@ export interface components {
             email: string;
             password: string;
         };
+        LoginResponse: {
+            requiresTwoFactor: boolean;
+            accessToken: null | string;
+            /** Format: date-time */
+            expiresAt: null | string;
+            user: null | components["schemas"]["UserDto"];
+            challenge: null | components["schemas"]["TwoFactorChallengeDto"];
+            twoFactorRequired?: boolean;
+            ticket?: null | string;
+        };
         MyAssetsDto: {
             balances: components["schemas"]["AssetBalanceDto"][];
             estimatedUsdTotal: string;
@@ -3058,6 +3084,12 @@ export interface components {
             /** Format: int64 */
             time: number;
         };
+        TwoFactorChallengeDto: {
+            challengeToken: string;
+            /** Format: date-time */
+            expiresAt: string;
+            methods: string[];
+        };
         TwoFactorDisableRequest: {
             password: string;
             code: string;
@@ -3069,8 +3101,19 @@ export interface components {
             recoveryCodes: string[];
         };
         TwoFactorLoginRequest: {
-            ticket: string;
-            code: string;
+            challengeToken: null | string;
+            ticket: null | string;
+            code: null | string;
+            recoveryCode: null | string;
+            token?: null | string;
+        };
+        TwoFactorLoginResponse: {
+            accessToken: string;
+            /** Format: date-time */
+            expiresAt: string;
+            user: components["schemas"]["UserDto"];
+            /** Format: int32 */
+            recoveryCodesLeft: null | number;
         };
         TwoFactorSetupRequest: {
             password: string;
@@ -3667,7 +3710,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResponse"];
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
             /** @description Bad Request */
@@ -5069,7 +5112,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResponse"];
+                    "application/json": components["schemas"]["TwoFactorLoginResponse"];
                 };
             };
             /** @description Bad Request */
@@ -5092,6 +5135,75 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    LoginTwoFactorLegacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorLoginResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
