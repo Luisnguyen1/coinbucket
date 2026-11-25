@@ -33,7 +33,12 @@ internal sealed class RefreshTokenRepository(IdentityModuleDbContext db, TimePro
 
     public void Add(RefreshToken token) => db.RefreshTokens.Add(token);
 
-    public async Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken)
+    public async Task RevokeAllForUserAsync(
+        Guid userId,
+        DateTimeOffset now,
+        RevokedReason reason,
+        CancellationToken cancellationToken
+    )
     {
         var active = await db
             .RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null)
@@ -43,7 +48,26 @@ internal sealed class RefreshTokenRepository(IdentityModuleDbContext db, TimePro
         {
             token.Revoke(now);
         }
+
+        var sessions = await db
+            .UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var session in sessions)
+        {
+            session.Revoke(now, reason);
+        }
     }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class UserSessionRepository(IdentityModuleDbContext db) : IUserSessionRepository
+{
+    public Task<UserSession?> GetAsync(Guid id, CancellationToken cancellationToken) =>
+        db.UserSessions.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public void Add(UserSession session) => db.UserSessions.Add(session);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

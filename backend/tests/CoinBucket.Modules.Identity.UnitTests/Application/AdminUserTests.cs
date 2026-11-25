@@ -114,7 +114,9 @@ public class FreezeUserHandlerTests
         result.Value.LockedOut.ShouldBeTrue();
         target.LockoutEnd.ShouldNotBeNull();
         target.LockoutEnd.Value.ShouldBeGreaterThan(Now.AddYears(99));
-        await refreshTokens.Received().RevokeAllForUserAsync(target.Id, Now, Arg.Any<CancellationToken>());
+        await refreshTokens
+            .Received()
+            .RevokeAllForUserAsync(target.Id, Now, RevokedReason.RevokeAll, Arg.Any<CancellationToken>());
         await auditLog
             .Received()
             .AppendAsync(
@@ -333,7 +335,9 @@ public class ForceLogoutUserHandlerTests
 
         result.IsSuccess.ShouldBeTrue();
         result.Value.Id.ShouldBe(target.Id);
-        await refreshTokens.Received().RevokeAllForUserAsync(target.Id, Now, Arg.Any<CancellationToken>());
+        await refreshTokens
+            .Received()
+            .RevokeAllForUserAsync(target.Id, Now, RevokedReason.RevokeAll, Arg.Any<CancellationToken>());
         await auditLog
             .Received()
             .AppendAsync(

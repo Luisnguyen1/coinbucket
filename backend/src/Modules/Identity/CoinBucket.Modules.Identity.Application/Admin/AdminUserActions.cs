@@ -76,7 +76,7 @@ internal sealed partial class FreezeUserHandler(
 
         user.Freeze(frozenUntil);
         await userManager.UpdateAsync(user);
-        await refreshTokens.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+        await refreshTokens.RevokeAllForUserAsync(user.Id, now, RevokedReason.RevokeAll, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         await auditLog.AppendAsync(
@@ -279,7 +279,7 @@ internal sealed class ForceLogoutUserHandler(
         }
 
         var now = timeProvider.GetUtcNow();
-        await refreshTokens.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+        await refreshTokens.RevokeAllForUserAsync(user.Id, now, RevokedReason.RevokeAll, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         await auditLog.AppendAsync(

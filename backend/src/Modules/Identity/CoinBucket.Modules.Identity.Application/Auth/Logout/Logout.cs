@@ -1,6 +1,7 @@
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Identity.Application.Abstractions;
+using CoinBucket.Modules.Identity.Domain.Users;
 
 namespace CoinBucket.Modules.Identity.Application.Auth.Logout;
 
@@ -9,6 +10,7 @@ public sealed record LogoutCommand(string? RefreshToken) : ICommand;
 internal sealed class LogoutHandler(
     ITokenService tokenService,
     IRefreshTokenRepository refreshTokens,
+    IUserSessionRepository userSessions,
     TimeProvider timeProvider
 ) : ICommandHandler<LogoutCommand>
 {
@@ -26,7 +28,12 @@ internal sealed class LogoutHandler(
 
         if (token is not null)
         {
-            token.Revoke(timeProvider.GetUtcNow());
+            var now = timeProvider.GetUtcNow();
+            token.Revoke(now);
+
+            var session = await userSessions.GetAsync(token.SessionId, cancellationToken);
+            session?.Revoke(now, RevokedReason.Logout);
+
             await refreshTokens.SaveChangesAsync(cancellationToken);
         }
 

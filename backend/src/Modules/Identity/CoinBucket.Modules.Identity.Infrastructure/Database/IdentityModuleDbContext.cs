@@ -11,6 +11,7 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
     public const string Schema = "identity";
 
     public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+    public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
@@ -43,12 +44,27 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
             token.Property(t => t.TokenHash).HasMaxLength(128).IsRequired();
             token.HasIndex(t => t.TokenHash).IsUnique();
             token.HasIndex(t => t.UserId);
+            token.HasIndex(t => t.SessionId);
             token.HasOne<User>().WithMany().HasForeignKey(t => t.UserId).OnDelete(DeleteBehavior.Cascade);
+            token.HasOne<UserSession>().WithMany().HasForeignKey(t => t.SessionId).OnDelete(DeleteBehavior.Cascade);
             token.Property(t => t.DeviceName).HasMaxLength(64);
             token.Property(t => t.Browser).HasMaxLength(32);
             token.Property(t => t.Os).HasMaxLength(32);
             token.Property(t => t.IpAddress).HasMaxLength(45);
             token.Property(t => t.UserAgentFingerprint).HasMaxLength(128);
+        });
+
+        builder.Entity<UserSession>(session =>
+        {
+            session.ToTable("user_sessions");
+            session.HasKey(s => s.Id);
+            session.HasIndex(s => s.UserId);
+            session.Property(s => s.IpAddress).HasMaxLength(UserSession.IpAddressMaxLength);
+            session.Property(s => s.UserAgent).HasMaxLength(UserSession.UserAgentMaxLength);
+            session.Property(s => s.DeviceName).HasMaxLength(UserSession.DeviceNameMaxLength);
+            session.Property(s => s.Country).HasMaxLength(UserSession.CountryMaxLength);
+            session.Property(s => s.City).HasMaxLength(UserSession.CityMaxLength);
+            session.HasOne<User>().WithMany().HasForeignKey(s => s.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<RecoveryCode>(code =>

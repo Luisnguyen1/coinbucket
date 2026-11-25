@@ -106,7 +106,7 @@ internal sealed class ExternalLoginHandler(
 
             await userManager.ResetAccessFailedCountAsync(user);
 
-            var (session, _) = sessions.Create(user);
+            var (session, _) = await sessions.Create(user, cancellationToken: cancellationToken);
             await refreshTokens.SaveChangesAsync(cancellationToken);
             await security.PublishAsync(
                 user.Id,
@@ -156,7 +156,7 @@ internal sealed class ExternalLoginHandler(
             cancellationToken
         );
 
-        var (newSession, _) = sessions.Create(created);
+        var (newSession, _) = await sessions.Create(created, cancellationToken: cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
         await security.PublishAsync(
             created.Id,

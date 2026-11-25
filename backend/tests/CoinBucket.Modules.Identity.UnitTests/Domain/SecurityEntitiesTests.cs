@@ -49,7 +49,10 @@ public class SecurityEntitiesTests
     public void RefreshToken_keeps_device_metadata_across_rotation()
     {
         var device = new DeviceMetadata("Windows PC", "Chrome", "Windows", "203.0.113.10", "FP");
-        var token = RefreshToken.Issue(Guid.NewGuid(), "hash", Now, TimeSpan.FromDays(7), device);
+        var sessionId = Guid.CreateVersion7();
+        var token = RefreshToken.Issue(Guid.NewGuid(), sessionId, "hash", Now, TimeSpan.FromDays(7), device);
+
+        token.SessionId.ShouldBe(sessionId);
 
         token.DeviceName.ShouldBe("Windows PC");
         token.Browser.ShouldBe("Chrome");
@@ -60,6 +63,7 @@ public class SecurityEntitiesTests
 
         var replacement = RefreshToken.Issue(
             token.UserId,
+            token.SessionId,
             "hash2",
             Now.AddMinutes(15),
             TimeSpan.FromDays(7),
@@ -69,12 +73,13 @@ public class SecurityEntitiesTests
 
         token.IsRevoked.ShouldBeTrue();
         token.ReplacedByTokenId.ShouldBe(replacement.Id);
+        replacement.SessionId.ShouldBe(token.SessionId);
     }
 
     [Fact]
     public void RefreshToken_without_device_has_no_metadata()
     {
-        var token = RefreshToken.Issue(Guid.NewGuid(), "hash", Now, TimeSpan.FromDays(7));
+        var token = RefreshToken.Issue(Guid.NewGuid(), Guid.CreateVersion7(), "hash", Now, TimeSpan.FromDays(7));
 
         token.DeviceName.ShouldBeNull();
         token.Browser.ShouldBeNull();

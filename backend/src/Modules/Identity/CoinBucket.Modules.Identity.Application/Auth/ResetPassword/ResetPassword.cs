@@ -59,7 +59,7 @@ internal sealed class ResetPasswordHandler(
 
         // A reset means the old credential may be compromised: kill every session.
         var now = timeProvider.GetUtcNow();
-        await refreshTokens.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+        await refreshTokens.RevokeAllForUserAsync(user.Id, now, RevokedReason.PasswordReset, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         return Result.Success();

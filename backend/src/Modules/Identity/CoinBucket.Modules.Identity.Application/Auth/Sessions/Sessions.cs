@@ -65,6 +65,7 @@ public sealed record RevokeSessionOutcome(bool WasCurrent);
 
 internal sealed class RevokeSessionHandler(
     IRefreshTokenRepository refreshTokens,
+    IUserSessionRepository userSessions,
     ITokenService tokenService,
     TimeProvider timeProvider
 ) : ICommandHandler<RevokeSessionCommand, RevokeSessionOutcome>
@@ -85,7 +86,12 @@ internal sealed class RevokeSessionHandler(
             : tokenService.HashRefreshToken(command.CurrentRefreshToken);
         var wasCurrent = currentHash is not null && token.TokenHash == currentHash;
 
-        token.Revoke(timeProvider.GetUtcNow());
+        var now = timeProvider.GetUtcNow();
+        token.Revoke(now);
+
+        var session = await userSessions.GetAsync(token.SessionId, cancellationToken);
+        session?.Revoke(now, RevokedReason.UserRevoked);
+
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         return new RevokeSessionOutcome(wasCurrent);
@@ -100,7 +106,12 @@ internal sealed class RevokeAllSessionsHandler(IRefreshTokenRepository refreshTo
 {
     public async Task<Result> Handle(RevokeAllSessionsCommand command, CancellationToken cancellationToken)
     {
-        await refreshTokens.RevokeAllForUserAsync(command.UserId, timeProvider.GetUtcNow(), cancellationToken);
+        await refreshTokens.RevokeAllForUserAsync(
+            command.UserId,
+            timeProvider.GetUtcNow(),
+            RevokedReason.UserRevoked,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

@@ -12,6 +12,7 @@ using CoinBucket.Modules.Identity.Infrastructure.Database;
 using CoinBucket.Modules.Identity.Infrastructure.Email;
 using CoinBucket.Modules.Identity.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Infrastructure.Security;
+using CoinBucket.Modules.Identity.Infrastructure.Workers;
 using Fido2NetLib;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -267,6 +268,8 @@ public static class IdentityModule
 
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+        services.AddSingleton<IUserAgentParser, UaParserUserAgentParser>();
         services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
         services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
@@ -309,6 +312,7 @@ public static class IdentityModule
         // Role claims are enriched per request (fresh revocation) and staff roles are seeded at startup.
         services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, RolesClaimsTransformation>();
         services.AddHostedService<AdminRoleSeeder>();
+        services.AddHostedService<IdentityCleanupWorker>();
 
         services.AddIdentityApplication();
         services.AddEndpoints(typeof(IdentityModule).Assembly);

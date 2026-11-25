@@ -154,7 +154,7 @@ internal sealed class LoginHandler(
 
         await userManager.ResetAccessFailedCountAsync(user);
 
-        var (result, _) = sessions.Create(user, device);
+        var (result, _) = await sessions.Create(user, device, cancellationToken);
         await AlertNewDeviceAsync(user, device, cancellationToken);
         await RecordAsync(user, device, command, success: true, null, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);

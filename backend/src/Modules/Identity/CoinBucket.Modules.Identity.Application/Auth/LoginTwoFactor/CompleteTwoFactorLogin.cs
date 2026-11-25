@@ -136,7 +136,7 @@ internal sealed class CompleteTwoFactorLoginHandler(
         await challenges.ConsumeAsync(command.ChallengeToken, cancellationToken);
         await userManager.ResetAccessFailedCountAsync(user);
 
-        var (result, _) = sessions.Create(user, device);
+        var (result, _) = await sessions.Create(user, device, cancellationToken);
 
         var seen =
             device.UserAgentFingerprint is not null

@@ -191,7 +191,12 @@ internal sealed partial class VerifyPasskeyLoginHandler(
         credential.MarkUsed(verified.Value.NewSignCount, now);
         await passkeys.SaveChangesAsync(cancellationToken);
 
-        var (result, _) = sessions.Create(user, device, PasskeyAuthenticationMethods.SecondFactor);
+        var (result, _) = await sessions.Create(
+            user,
+            device,
+            PasskeyAuthenticationMethods.SecondFactor,
+            cancellationToken
+        );
         await alerter.AlertNewDeviceAsync(user, device, cancellationToken);
         await RecordAsync(user, device, command, true, null, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
@@ -437,7 +442,12 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
         credential.MarkUsed(verified.Value.NewSignCount, now);
         await passkeys.SaveChangesAsync(cancellationToken);
 
-        var (result, _) = sessions.Create(user, device, PasskeyAuthenticationMethods.Passwordless);
+        var (result, _) = await sessions.Create(
+            user,
+            device,
+            PasskeyAuthenticationMethods.Passwordless,
+            cancellationToken
+        );
         await alerter.AlertNewDeviceAsync(user, device, cancellationToken);
         await RecordAsync(user, device, command, true, null, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);

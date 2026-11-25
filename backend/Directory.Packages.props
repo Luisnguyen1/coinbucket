@@ -36,6 +36,8 @@
   <ItemGroup Label="Infrastructure">
     <PackageVersion Include="MailKit" Version="4.18.2" />
     <PackageVersion Include="Polly.Core" Version="8.4.2" />
+    <PackageVersion Include="UAParser" Version="3.1.47" />
+    <PackageVersion Include="MaxMind.GeoIP2" Version="6.2.0" />
   </ItemGroup>
   <ItemGroup Label="Observability">
     <PackageVersion Include="Serilog.AspNetCore" Version="10.0.0" />

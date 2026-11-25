@@ -8,6 +8,7 @@
     <PackageReference Include="EFCore.NamingConventions" />
     <PackageReference Include="MailKit" />
     <PackageReference Include="Polly.Core" />
+    <PackageReference Include="MaxMind.GeoIP2" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />

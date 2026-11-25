@@ -11,13 +11,14 @@ public interface ITokenService
 {
     TimeSpan RefreshTokenLifetime { get; }
 
-    AccessToken CreateAccessToken(User user);
+    /// <summary>Access token carrying the "sid" claim of the session it belongs to (SEC-002).</summary>
+    AccessToken CreateAccessToken(User user, Guid sessionId);
 
     /// <summary>
     /// Access token with an explicit "amr" (authentication method references) claim, e.g.
     /// ["pwd", "webauthn"] for a password + passkey sign-in or ["webauthn"] for passwordless.
     /// </summary>
-    AccessToken CreateAccessToken(User user, IReadOnlyList<string> authenticationMethods);
+    AccessToken CreateAccessToken(User user, Guid sessionId, IReadOnlyList<string> authenticationMethods);
 
     RefreshTokenValue CreateRefreshToken();
 
@@ -99,7 +100,23 @@ public interface IRefreshTokenRepository
 
     void Add(RefreshToken token);
 
-    Task RevokeAllForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+    /// <summary>Revokes every refresh token and every session of the user, recording <paramref name="reason"/> on sessions.</summary>
+    Task RevokeAllForUserAsync(
+        Guid userId,
+        DateTimeOffset now,
+        RevokedReason reason,
+        CancellationToken cancellationToken
+    );
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>Persists sign-in sessions (SEC-002). Shares the module DbContext with the token repositories.</summary>
+public interface IUserSessionRepository
+{
+    Task<UserSession?> GetAsync(Guid id, CancellationToken cancellationToken);
+
+    void Add(UserSession session);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

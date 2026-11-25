@@ -40,9 +40,9 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
 
     public TimeSpan RefreshTokenLifetime => TimeSpan.FromDays(_options.RefreshTokenDays);
 
-    public AccessToken CreateAccessToken(User user) => CreateAccessToken(user, null);
+    public AccessToken CreateAccessToken(User user, Guid sessionId) => CreateAccessToken(user, sessionId, null);
 
-    public AccessToken CreateAccessToken(User user, IReadOnlyList<string>? authenticationMethods)
+    public AccessToken CreateAccessToken(User user, Guid sessionId, IReadOnlyList<string>? authenticationMethods)
     {
         var now = timeProvider.GetUtcNow();
         var expiresAt = now.AddMinutes(_options.AccessTokenMinutes);
@@ -53,6 +53,7 @@ internal sealed class JwtTokenService(IOptions<JwtOptions> options, TimeProvider
             new(JwtRegisteredClaimNames.Email, user.Email!),
             new(JwtRegisteredClaimNames.Name, user.DisplayName),
             new(JwtRegisteredClaimNames.Jti, Guid.NewGuid().ToString()),
+            new("sid", sessionId.ToString()),
         };
         // RFC 8176 authentication method references, e.g. "pwd" / "otp" / "webauthn".
         claims.AddRange(authenticationMethods?.Select(method => new Claim("amr", method)) ?? []);

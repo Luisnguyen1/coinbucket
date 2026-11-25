@@ -88,7 +88,12 @@ internal sealed class DisableTwoFactorHandler(
         await userManager.ResetAuthenticatorKeyAsync(user);
         await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 0);
 
-        await refreshTokens.RevokeAllForUserAsync(user.Id, timeProvider.GetUtcNow(), cancellationToken);
+        await refreshTokens.RevokeAllForUserAsync(
+            user.Id,
+            timeProvider.GetUtcNow(),
+            RevokedReason.RevokeAll,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         await security.PublishAsync(user.Id, SecurityActions.TwoFactorDisabled, user.Email, null, cancellationToken);

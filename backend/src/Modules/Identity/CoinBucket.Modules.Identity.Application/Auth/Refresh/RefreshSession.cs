@@ -41,7 +41,12 @@ internal sealed class RefreshSessionHandler(
             // the client that still holds it simply gets a 401 without a family-wide kill.
             if (current.ReplacedByTokenId is not null)
             {
-                await refreshTokens.RevokeAllForUserAsync(current.UserId, now, cancellationToken);
+                await refreshTokens.RevokeAllForUserAsync(
+                    current.UserId,
+                    now,
+                    RevokedReason.TokenReuse,
+                    cancellationToken
+                );
                 await refreshTokens.SaveChangesAsync(cancellationToken);
             }
 
@@ -68,7 +73,7 @@ internal sealed class RefreshSessionHandler(
             current.IpAddress,
             current.UserAgentFingerprint
         );
-        var (result, replacement) = sessions.Create(user, device);
+        var (result, replacement) = await sessions.Create(user, device, current.SessionId, null, cancellationToken);
         current.Revoke(now, replacement.Id);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 

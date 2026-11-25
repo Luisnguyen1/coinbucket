@@ -46,8 +46,13 @@ internal sealed class ChangePasswordHandler(
         }
 
         // Every existing session is invalidated; the caller gets a fresh one below so it stays signed in.
-        await refreshTokens.RevokeAllForUserAsync(user.Id, timeProvider.GetUtcNow(), cancellationToken);
-        var (result, _) = sessions.Create(user);
+        await refreshTokens.RevokeAllForUserAsync(
+            user.Id,
+            timeProvider.GetUtcNow(),
+            RevokedReason.PasswordReset,
+            cancellationToken
+        );
+        var (result, _) = await sessions.Create(user, cancellationToken: cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         await security.PublishAsync(user.Id, SecurityActions.PasswordChanged, user.Email, null, cancellationToken);
