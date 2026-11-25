@@ -639,7 +639,8 @@
       "pageOf": "Page {{page}} of {{total}}",
       "prevPage": "Prev",
       "nextPage": "Next",
-      "copyLabel": "Copy {{label}}"
+      "copyLabel": "Copy {{label}}",
+      "done": "Done"
     },
     "verifyEmail": {
       "title": "Verify your email",
@@ -677,7 +678,19 @@
         "alreadyEnabled": "2FA is already enabled on this account.",
         "invalidCode": "The code is invalid or expired.",
         "disableTitle": "Disable two-factor authentication?",
-        "disableDescription": "Enter your password and a current code to turn 2FA off. Your account will be protected by password only."
+        "disableDescription": "Enter your password and a current code to turn 2FA off. Your account will be protected by password only.",
+        "setupIntro": "Confirm your password to start setting up an authenticator app.",
+        "verifyHelp": "Enter the 6-digit code from your authenticator app.",
+        "recoveryIntro": "Save your recovery codes now — they will not be shown again.",
+        "emailNotVerifiedTitle": "Verify your email first",
+        "emailNotVerified": "You must verify your email address before changing two-factor authentication. Use the banner above to resend the verification email.",
+        "regenerateAction": "Regenerate codes",
+        "regenerateTitle": "Generate new recovery codes?",
+        "regenerateDescription": "Your current recovery codes will stop working. Confirm with your password and a current code.",
+        "recoveryCodesLeft": "{{count}} recovery codes left.",
+        "lowCodesTitle": "Recovery codes running low",
+        "lowCodes": "Generate a new set before you run out. Each code works only once.",
+        "codeOrRecoveryLabel": "Authenticator code or recovery code"
       },
       "sessions": {
         "title": "Active sessions",

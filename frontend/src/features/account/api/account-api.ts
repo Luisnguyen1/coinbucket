@@ -31,6 +31,7 @@ import type {
 export const accountKeys = {
   all: ['account'] as const,
   profile: () => [...accountKeys.all, 'profile'] as const,
+  twoFactor: () => [...accountKeys.all, '2fa'] as const,
   sessions: () => [...accountKeys.all, 'sessions'] as const,
   loginHistory: (page: number, pageSize: number) =>
     [...accountKeys.all, 'login-history', page, pageSize] as const,
@@ -46,7 +47,8 @@ export const accountKeys = {
 }
 
 export const twoFactorApi = {
-  status: () => unwrap(api.GET('/api/account/2fa')) as Promise<{ enabled: boolean; recoveryCodesLeft: number }>,
+  status: () =>
+    unwrap(api.GET('/api/account/2fa')) as Promise<{ enabled: boolean; recoveryCodesLeft: number }>,
   setup: (password: string) =>
     unwrap(
       api.POST('/api/account/2fa/setup', { body: { password } }),
@@ -58,7 +60,9 @@ export const twoFactorApi = {
   disable: (password: string, code: string) =>
     unwrap(api.POST('/api/account/2fa/disable', { body: { password, code } })),
   regenerateRecoveryCodes: (password: string, code: string) =>
-    unwrap(api.POST('/api/account/2fa/recovery-codes', { body: { password, code } })) as Promise<TwoFactorEnabledResponse>,
+    unwrap(
+      api.POST('/api/account/2fa/recovery-codes', { body: { password, code } }),
+    ) as Promise<TwoFactorEnabledResponse>,
 }
 
 export const securityApi = {
@@ -133,6 +137,8 @@ export const accountApi = {
     unwrap(api.POST('/api/account/password', { body })) as Promise<AuthResponse>,
   externalLogins: () => unwrap(api.GET('/api/account/external-logins')) as Promise<ExternalLogin[]>,
   createLinkTicket: () =>
-    unwrap(api.POST('/api/account/external-logins/google/link-ticket')) as Promise<ExternalLinkTicket>,
+    unwrap(
+      api.POST('/api/account/external-logins/google/link-ticket'),
+    ) as Promise<ExternalLinkTicket>,
   removeExternalLogin: () => unwrap(api.DELETE('/api/account/external-logins/google')),
 }

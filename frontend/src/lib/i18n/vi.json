@@ -639,7 +639,8 @@
       "pageOf": "Trang {{page}} / {{total}}",
       "prevPage": "Trước",
       "nextPage": "Sau",
-      "copyLabel": "Sao chép {{label}}"
+      "copyLabel": "Sao chép {{label}}",
+      "done": "Hoàn tất"
     },
     "verifyEmail": {
       "title": "Xác thực email của bạn",
@@ -677,7 +678,19 @@
         "alreadyEnabled": "Tài khoản đã bật 2FA từ trước.",
         "invalidCode": "Mã xác thực không đúng hoặc đã hết hạn.",
         "disableTitle": "Tắt xác thực hai bước?",
-        "disableDescription": "Nhập mật khẩu và mã xác thực hiện tại để tắt 2FA. Tài khoản sẽ chỉ còn bảo vệ bằng mật khẩu."
+        "disableDescription": "Nhập mật khẩu và mã xác thực hiện tại để tắt 2FA. Tài khoản sẽ chỉ còn bảo vệ bằng mật khẩu.",
+        "setupIntro": "Xác nhận mật khẩu để bắt đầu cài đặt ứng dụng xác thực.",
+        "verifyHelp": "Nhập mã 6 số từ ứng dụng xác thực.",
+        "recoveryIntro": "Hãy lưu mã khôi phục ngay — các mã này sẽ không hiển thị lại.",
+        "emailNotVerifiedTitle": "Cần xác minh email trước",
+        "emailNotVerified": "Bạn phải xác minh địa chỉ email trước khi thay đổi xác thực hai bước. Dùng thanh thông báo ở trên để gửi lại email xác minh.",
+        "regenerateAction": "Tạo lại mã",
+        "regenerateTitle": "Tạo mã khôi phục mới?",
+        "regenerateDescription": "Các mã khôi phục hiện tại sẽ hết hiệu lực. Xác nhận bằng mật khẩu và mã xác thực hiện tại.",
+        "recoveryCodesLeft": "Còn {{count}} mã khôi phục.",
+        "lowCodesTitle": "Mã khôi phục sắp hết",
+        "lowCodes": "Hãy tạo bộ mã mới trước khi hết. Mỗi mã chỉ dùng được một lần.",
+        "codeOrRecoveryLabel": "Mã xác thực hoặc mã khôi phục"
       },
       "sessions": {
         "title": "Phiên đăng nhập",
