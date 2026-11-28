@@ -18,6 +18,7 @@ public sealed class SettlementRetryService(
 )
 {
     public const int ReasonMinLength = 10;
+    public const int ReasonMaxLength = 1024;
 
     public async Task<Result> RetryAsync(
         Guid tradeId,
@@ -33,6 +34,11 @@ public sealed class SettlementRetryService(
         if (trimmedReason.Length < ReasonMinLength)
         {
             return Result.Failure(TradingErrors.RetryReasonRequired());
+        }
+
+        if (trimmedReason.Length > ReasonMaxLength)
+        {
+            return Result.Failure(TradingErrors.RetryReasonTooLong(ReasonMaxLength));
         }
 
         await using var db = await dbFactory.CreateDbContextAsync(cancellationToken);

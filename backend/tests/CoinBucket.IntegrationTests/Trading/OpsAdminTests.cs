@@ -106,6 +106,13 @@ public sealed class OpsAdminTests(ApiFactory factory)
         );
         shortReason.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
 
+        var longReason = await admin.PostAsJsonAsync(
+            $"/api/admin/trading/settlements/{Guid.NewGuid()}/retry",
+            new { reason = new string('x', 1025) },
+            Ct
+        );
+        longReason.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
+
         var unknownTrade = await admin.PostAsJsonAsync(
             $"/api/admin/trading/settlements/{Guid.NewGuid()}/retry",
             new { reason = "A valid operational reason" },

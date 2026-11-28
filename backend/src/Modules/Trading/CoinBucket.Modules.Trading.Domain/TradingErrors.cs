@@ -119,6 +119,13 @@ public static class TradingErrors
             ErrorType.Validation
         );
 
+    public static Error RetryReasonTooLong(int maxLength) =>
+        new(
+            "Trading.RetryReasonTooLong",
+            $"The retry reason must be at most {maxLength} characters.",
+            ErrorType.Validation
+        );
+
     // --- PRD-001: convert (instant swap) ---
 
     public static Error ConvertSameAsset(string assetCode) =>
