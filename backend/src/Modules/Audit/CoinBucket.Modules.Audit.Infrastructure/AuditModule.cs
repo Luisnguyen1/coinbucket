@@ -30,7 +30,7 @@ public static class AuditModule
         // The shared append-only audit trail every module writes through (BuildingBlocks IAuditLog).
         services.AddScoped<IAuditLog, AuditLog>();
 
-        // Deny-by-default until the orchestrator wires Identity's password check (see the type's doc).
+        // Account closure re-checks the user's password through Identity's Contracts.
         services.AddScoped<IAccountPasswordVerifier, Accounts.IdentityAccountPasswordVerifier>();
 
         services
