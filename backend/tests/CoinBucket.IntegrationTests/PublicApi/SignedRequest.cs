@@ -121,14 +121,7 @@ public sealed class ApiKeyUser(ApiFactory api)
             },
             TestContext.Current.CancellationToken
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
-        UserId = JsonDocument
-            .Parse(await register.Content.ReadAsStringAsync(TestContext.Current.CancellationToken))
-            .RootElement.GetProperty("id")
-            .GetString()
-            is { } id
-            ? Guid.Parse(id)
-            : throw new InvalidOperationException("register response had no id");
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var login = await client.PostAsJsonAsync(
             "/api/auth/login",
@@ -141,6 +134,10 @@ public sealed class ApiKeyUser(ApiFactory api)
             .RootElement.GetProperty("accessToken")
             .GetString();
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
+
+        // Register no longer returns the user id (anti-enumeration); read it from the authenticated profile.
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me", TestContext.Current.CancellationToken);
+        UserId = me.GetProperty("id").GetGuid();
 
         var create = await client.PostAsJsonAsync(
             "/api/auth/api-keys",

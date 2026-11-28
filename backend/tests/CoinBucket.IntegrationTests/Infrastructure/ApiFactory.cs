@@ -58,6 +58,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("MarketData:Provider", "Simulated");
         builder.UseSetting("MarketData:EnableSync", "false");
         builder.UseSetting("Email:Provider", "InMemory");
+        // Identity's provider is in-memory, but the Notifications outbox always sends over SMTP:
+        // point it at the Mailpit container instead of the localhost default.
+        builder.UseSetting("Email:Smtp:Host", _mailpit.Hostname);
+        builder.UseSetting("Email:Smtp:Port", _mailpit.GetMappedPublicPort(1025).ToString());
         builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "1000");
         builder.UseSetting("RateLimiting:AuthMailPermitsPerMinute", "1000");
         builder.UseSetting("RateLimiting:Auth:Login:PermitLimit", "1000");

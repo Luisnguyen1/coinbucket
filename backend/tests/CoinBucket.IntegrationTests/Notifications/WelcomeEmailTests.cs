@@ -34,7 +34,7 @@ public class WelcomeEmailTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         // The integration event is dispatched in-process, so the outbox row exists right after registration.
         var row = await FindOutboxRowAsync(email);

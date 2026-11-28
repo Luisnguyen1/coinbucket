@@ -186,7 +186,7 @@ public class TwoFactorTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         var login = await LoginAsync(client, email);
         login.AccessToken.ShouldNotBeNullOrWhiteSpace();
         return login.AccessToken!;

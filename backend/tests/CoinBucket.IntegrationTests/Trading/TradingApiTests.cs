@@ -56,8 +56,7 @@ public sealed class TradingApiTests(ApiFactory api)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var created = await register.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -66,7 +65,9 @@ public sealed class TradingApiTests(ApiFactory api)
             "Bearer",
             auth.GetProperty("accessToken").GetString()
         );
-        return (client, Guid.Parse(created.GetProperty("id").GetString()!));
+        // Register no longer returns the user id (anti-enumeration); read it from the authenticated profile.
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me", Ct);
+        return (client, me.GetProperty("id").GetGuid());
     }
 
     /// <summary>Credits the user via the ledger Adjustment account — the same surface the admin flow uses.</summary>
@@ -256,12 +257,27 @@ public sealed class TradingApiTests(ApiFactory api)
 
         // Insufficient funds carries asset/required/available detail.
         await CreditAsync(userId, "USDT", 100m);
-        var poor = await PlaceAsync(client, "BTCUSDT", "buy", "limit", "1", price: "65000");
+        // Price at the live last price so the risk-band check passes and funds are the only failure.
+        var reference = await ReferencePriceAsync("BTCUSDT");
+        var poor = await PlaceAsync(
+            client,
+            "BTCUSDT",
+            "buy",
+            "limit",
+            "1",
+            price: reference.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)
+        );
         poor.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
         var poorBody = JsonNode.Parse(await poor.Content.ReadAsStringAsync(Ct))!;
         poorBody["code"]!.GetValue<string>().ShouldBe("Trading.InsufficientFunds");
         poorBody["asset"]!.GetValue<string>().ShouldBe("USDT");
-        poorBody["required"]!.GetValue<string>().ShouldBe("65000");
+        decimal.Parse(poorBody["required"]!.GetValue<string>(), System.Globalization.CultureInfo.InvariantCulture)
+            .ShouldBe(
+                decimal.Parse(
+                    reference.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
+                    System.Globalization.CultureInfo.InvariantCulture
+                )
+            );
         poorBody["available"]!.GetValue<string>().ShouldBe("100");
     }
 
