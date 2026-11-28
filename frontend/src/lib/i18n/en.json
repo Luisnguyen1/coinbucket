@@ -903,6 +903,8 @@
       "expand": "Expand sidebar",
       "openMenu": "Open admin menu",
       "closeMenu": "Close admin menu",
+      "ops": "Exchange ops",
+      "settlements": "Settlements",
       "backToApp": "Back to app"
     },
     "common": {
@@ -921,6 +923,104 @@
       "open": "Open",
       "approved": "Approved",
       "rejected": "Rejected"
+    },
+    "ops": {
+      "title": "Exchange operations",
+      "subtitle": "Engine health, volume and the settlement queue.",
+      "viewSettlements": "View settlements",
+      "updatedAt": "Updated {{time}}",
+      "autoRefresh": "Auto-refreshes every 5 seconds",
+      "engineOn": "Running",
+      "engineOff": "Disabled",
+      "alerts": {
+        "none": "No operations alerts.",
+        "title": "Operations alerts",
+        "critical": "Critical",
+        "warning": "Warning"
+      },
+      "cards": {
+        "engine": "Matching engine",
+        "pairs": "{{count}} trading pairs",
+        "volume24h": "24h volume",
+        "volumeHint": "Total traded value",
+        "openOrders": "Open orders",
+        "settlement": "Pending settlements",
+        "failed": "{{count}} failed jobs"
+      },
+      "engineTable": {
+        "title": "Engine health",
+        "empty": "No pairs are registered yet.",
+        "recovering": "Recovering",
+        "available": "Available",
+        "unavailable": "Unavailable",
+        "trading": "Trading",
+        "halted": "Halted",
+        "columns": {
+          "pair": "Pair",
+          "engine": "Engine",
+          "pairStatus": "Status",
+          "sequence": "Sequence (engine / snapshot)",
+          "projectionLag": "Projection lag",
+          "queue": "Queue",
+          "latency": "p50 / p99",
+          "lastCommand": "Last command"
+        }
+      },
+      "pairTable": {
+        "title": "Volume by pair",
+        "columns": {
+          "pair": "Pair",
+          "volume24h": "24h volume",
+          "quoteVolume24h": "24h value (USDT)",
+          "trades24h": "24h trades",
+          "openOrders": "Open buys / sells",
+          "openNotional": "Buy / sell value (USDT)"
+        }
+      }
+    },
+    "settlements": {
+      "title": "Settlements",
+      "subtitle": "Track settlement jobs and retry the failed ones.",
+      "empty": "No settlement jobs.",
+      "retry": "Retry",
+      "pendingBadge": "Pending",
+      "settledBadge": "Settled",
+      "ageSeconds": "{{count}} seconds",
+      "ageMinutes": "{{count}} minutes",
+      "ageHours": "{{count}} hours",
+      "filters": {
+        "failed": "Failed",
+        "pending": "Pending",
+        "settled": "Settled",
+        "all": "All"
+      },
+      "columns": {
+        "trade": "Trade",
+        "pair": "Pair",
+        "price": "Price",
+        "quantity": "Quantity",
+        "executedAt": "Executed",
+        "age": "Age",
+        "settledAt": "Settled at",
+        "action": "Action"
+      },
+      "retryDialog": {
+        "title": "Retry settlement",
+        "body": "Job {{id}} will run again. The retry is idempotent and written to the audit log.",
+        "reason": "Reason",
+        "reasonHint": "required, at least {{min}} characters",
+        "reasonPlaceholder": "Example: the job was stuck on a ledger timeout",
+        "reasonMin": "The reason must be at least {{min}} characters.",
+        "reasonMax": "The reason must be at most {{max}} characters.",
+        "submit": "Retry",
+        "submitting": "Working…",
+        "success": "Settlement job retried.",
+        "errors": {
+          "notFound": "This trade no longer exists.",
+          "failed": "Settlement failed; check the logs for details.",
+          "fallback": "The action failed: {{message}}"
+        }
+      }
     },
     "dashboard": {
       "title": "Dashboard",

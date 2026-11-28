@@ -39,6 +39,8 @@ import { Route as TradeIndexRouteImport } from './routes/trade/index'
 import { Route as TradePairRouteImport } from './routes/trade/$pair'
 import { Route as AdminKycIndexRouteImport } from './routes/admin/kyc/index'
 import { Route as AdminKycLimitsRouteImport } from './routes/admin/kyc/limits'
+import { Route as AdminTradingOpsRouteImport } from './routes/admin/trading/ops'
+import { Route as AdminTradingSettlementsRouteImport } from './routes/admin/trading/settlements'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -190,6 +192,16 @@ const AdminKycLimitsRoute = AdminKycLimitsRouteImport.update({
   path: '/kyc/limits',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminTradingOpsRoute = AdminTradingOpsRouteImport.update({
+  id: '/trading/ops',
+  path: '/trading/ops',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTradingSettlementsRoute = AdminTradingSettlementsRouteImport.update({
+  id: '/trading/settlements',
+  path: '/trading/settlements',
+  getParentRoute: () => AdminRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -221,6 +233,8 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/trade/': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/trading/ops': typeof AdminTradingOpsRoute
+  '/admin/trading/settlements': typeof AdminTradingSettlementsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
 export interface FileRoutesByTo {
@@ -251,6 +265,8 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/trade': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/trading/ops': typeof AdminTradingOpsRoute
+  '/admin/trading/settlements': typeof AdminTradingSettlementsRoute
   '/admin/kyc': typeof AdminKycIndexRoute
 }
 export interface FileRoutesById {
@@ -284,6 +300,8 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/trade/': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/trading/ops': typeof AdminTradingOpsRoute
+  '/admin/trading/settlements': typeof AdminTradingSettlementsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
 export interface FileRouteTypes {
@@ -318,6 +336,8 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/trade/'
     | '/admin/kyc/limits'
+    | '/admin/trading/ops'
+    | '/admin/trading/settlements'
     | '/admin/kyc/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -348,6 +368,8 @@ export interface FileRouteTypes {
     | '/admin'
     | '/trade'
     | '/admin/kyc/limits'
+    | '/admin/trading/ops'
+    | '/admin/trading/settlements'
     | '/admin/kyc'
   id:
     | '__root__'
@@ -380,6 +402,8 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/trade/'
     | '/admin/kyc/limits'
+    | '/admin/trading/ops'
+    | '/admin/trading/settlements'
     | '/admin/kyc/'
   fileRoutesById: FileRoutesById
 }
@@ -615,6 +639,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminKycLimitsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/trading/ops': {
+      id: '/admin/trading/ops'
+      path: '/trading/ops'
+      fullPath: '/admin/trading/ops'
+      preLoaderRoute: typeof AdminTradingOpsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/trading/settlements': {
+      id: '/admin/trading/settlements'
+      path: '/trading/settlements'
+      fullPath: '/admin/trading/settlements'
+      preLoaderRoute: typeof AdminTradingSettlementsRouteImport
+      parentRoute: typeof AdminRoute
+    }
   }
 }
 
@@ -649,6 +687,8 @@ interface AdminRouteChildren {
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminKycLimitsRoute: typeof AdminKycLimitsRoute
+  AdminTradingOpsRoute: typeof AdminTradingOpsRoute
+  AdminTradingSettlementsRoute: typeof AdminTradingSettlementsRoute
   AdminKycIndexRoute: typeof AdminKycIndexRoute
 }
 
@@ -657,6 +697,8 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminKycLimitsRoute: AdminKycLimitsRoute,
+  AdminTradingOpsRoute: AdminTradingOpsRoute,
+  AdminTradingSettlementsRoute: AdminTradingSettlementsRoute,
   AdminKycIndexRoute: AdminKycIndexRoute,
 }
 

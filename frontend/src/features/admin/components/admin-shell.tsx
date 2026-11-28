@@ -3,10 +3,12 @@ import { Link, Outlet } from '@tanstack/react-router'
 import {
   ArrowLeft,
   Coins,
+  Gauge,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  ReceiptText,
   ScrollText,
   ShieldCheck,
   SlidersHorizontal,
@@ -25,6 +27,13 @@ const SIDEBAR_STORAGE_KEY = 'cb:admin:sidebar-collapsed'
 /** Sidebar entries: icon + i18n key + route. `exact` keeps parents inactive on child pages. */
 const NAV_ITEMS = [
   { to: '/admin', icon: LayoutDashboard, key: 'admin.nav.dashboard', exact: true },
+  { to: '/admin/trading/ops', icon: Gauge, key: 'admin.nav.ops', exact: true },
+  {
+    to: '/admin/trading/settlements',
+    icon: ReceiptText,
+    key: 'admin.nav.settlements',
+    exact: true,
+  },
   { to: '/admin/users', icon: Users, key: 'admin.nav.users', exact: true },
   { to: '/admin/kyc', icon: ShieldCheck, key: 'admin.nav.kyc', exact: true },
   { to: '/admin/audit', icon: ScrollText, key: 'admin.nav.audit', exact: true },

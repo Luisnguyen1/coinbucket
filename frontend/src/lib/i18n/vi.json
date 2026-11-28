@@ -903,6 +903,8 @@
       "expand": "Mở rộng thanh bên",
       "openMenu": "Mở menu quản trị",
       "closeMenu": "Đóng menu quản trị",
+      "ops": "Vận hành sàn",
+      "settlements": "Quyết toán",
       "backToApp": "Về ứng dụng"
     },
     "common": {
@@ -921,6 +923,104 @@
       "open": "Chờ duyệt",
       "approved": "Đã duyệt",
       "rejected": "Đã từ chối"
+    },
+    "ops": {
+      "title": "Vận hành sàn",
+      "subtitle": "Sức khỏe engine, khối lượng và hàng đợi quyết toán.",
+      "viewSettlements": "Xem quyết toán",
+      "updatedAt": "Cập nhật lúc {{time}}",
+      "autoRefresh": "Tự làm mới mỗi 5 giây",
+      "engineOn": "Đang chạy",
+      "engineOff": "Đã tắt",
+      "alerts": {
+        "none": "Không có cảnh báo vận hành.",
+        "title": "Cảnh báo vận hành",
+        "critical": "Nghiêm trọng",
+        "warning": "Cảnh báo"
+      },
+      "cards": {
+        "engine": "Engine khớp lệnh",
+        "pairs": "{{count}} cặp giao dịch",
+        "volume24h": "Khối lượng 24 giờ",
+        "volumeHint": "Tổng giá trị giao dịch",
+        "openOrders": "Lệnh đang mở",
+        "settlement": "Quyết toán đang chờ",
+        "failed": "{{count}} job lỗi"
+      },
+      "engineTable": {
+        "title": "Sức khỏe engine",
+        "empty": "Chưa có cặp nào được đăng ký.",
+        "recovering": "Đang phục hồi",
+        "available": "Sẵn sàng",
+        "unavailable": "Không sẵn sàng",
+        "trading": "Đang giao dịch",
+        "halted": "Đã tạm dừng",
+        "columns": {
+          "pair": "Cặp",
+          "engine": "Engine",
+          "pairStatus": "Trạng thái",
+          "sequence": "Sequence (engine / snapshot)",
+          "projectionLag": "Độ trễ chiếu",
+          "queue": "Hàng đợi",
+          "latency": "p50 / p99",
+          "lastCommand": "Lệnh gần nhất"
+        }
+      },
+      "pairTable": {
+        "title": "Khối lượng theo cặp",
+        "columns": {
+          "pair": "Cặp",
+          "volume24h": "Khối lượng 24h",
+          "quoteVolume24h": "Giá trị 24h (USDT)",
+          "trades24h": "Số lệnh khớp 24h",
+          "openOrders": "Mua / bán đang mở",
+          "openNotional": "Giá trị mua / bán (USDT)"
+        }
+      }
+    },
+    "settlements": {
+      "title": "Quyết toán",
+      "subtitle": "Theo dõi job quyết toán và thử lại các job bị lỗi.",
+      "empty": "Không có job quyết toán nào.",
+      "retry": "Thử lại",
+      "pendingBadge": "Đang chờ",
+      "settledBadge": "Đã xong",
+      "ageSeconds": "{{count}} giây",
+      "ageMinutes": "{{count}} phút",
+      "ageHours": "{{count}} giờ",
+      "filters": {
+        "failed": "Lỗi",
+        "pending": "Đang chờ",
+        "settled": "Đã xong",
+        "all": "Tất cả"
+      },
+      "columns": {
+        "trade": "Mã giao dịch",
+        "pair": "Cặp",
+        "price": "Giá",
+        "quantity": "Khối lượng",
+        "executedAt": "Thời điểm khớp",
+        "age": "Tuổi job",
+        "settledAt": "Quyết toán lúc",
+        "action": "Thao tác"
+      },
+      "retryDialog": {
+        "title": "Thử lại quyết toán",
+        "body": "Job {{id}} sẽ được chạy lại. Thao tác này idempotent và được ghi vào nhật ký kiểm toán.",
+        "reason": "Lý do",
+        "reasonHint": "bắt buộc, tối thiểu {{min}} ký tự",
+        "reasonPlaceholder": "Ví dụ: job bị kẹt do timeout khi gọi ledger",
+        "reasonMin": "Lý do tối thiểu {{min}} ký tự.",
+        "reasonMax": "Lý do tối đa {{max}} ký tự.",
+        "submit": "Thử lại",
+        "submitting": "Đang xử lý…",
+        "success": "Đã chạy lại job quyết toán.",
+        "errors": {
+          "notFound": "Không tìm thấy giao dịch này.",
+          "failed": "Quyết toán thất bại, hãy xem log để biết chi tiết.",
+          "fallback": "Không thực hiện được thao tác: {{message}}"
+        }
+      }
     },
     "dashboard": {
       "title": "Tổng quan",

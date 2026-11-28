@@ -55,6 +55,15 @@ export type KycLimitItem = Schemas['KycLimitItem']
 export type AdminUserSummary = Schemas['AdminUserSummaryDto']
 export type AdminUserDetail = Schemas['AdminUserDetailDto']
 
+/** Exchange operations dashboard (ADX-002). Amounts are exact decimal strings (ADR-0005). */
+export type ExchangeOpsOverview = Schemas['ExchangeOpsOverviewDto']
+export type ExchangeOpsPair = Schemas['ExchangeOpsPairDto']
+export type EngineOpsStats = Schemas['EngineOpsStatsDto']
+export type ExchangeOpsOpenOrders = Schemas['ExchangeOpsOpenOrdersDto']
+export type ExchangeOpsSettlement = Schemas['ExchangeOpsSettlementDto']
+export type OpsAlert = Schemas['OpsAlertDto']
+export type SettlementJob = Schemas['SettlementJobDto']
+
 /** Account area (security settings, KYC, notifications, privacy). */
 export type Session = Schemas['SessionDto']
 export type LoginAttempt = Schemas['LoginAttemptDto']
