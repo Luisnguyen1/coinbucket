@@ -157,7 +157,7 @@ export function RegisterForm() {
         </Button>
         <p className="text-center text-sm text-muted-foreground">
           {t('auth.register.hasAccount')}{' '}
-          <Link to="/login" className="text-link font-medium hover:underline">
+          <Link to="/login" className="font-medium text-link hover:underline">
             {t('nav.login')}
           </Link>
         </p>

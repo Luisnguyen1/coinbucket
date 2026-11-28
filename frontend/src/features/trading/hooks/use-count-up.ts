@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from 'react'
 
 const prefersReducedMotion = () =>
-  typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  typeof window.matchMedia === 'function' &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 /**
  * Count-up for hero numerals on first paint only (DESIGN.md elevation layer:

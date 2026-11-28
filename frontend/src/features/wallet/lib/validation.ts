@@ -44,8 +44,7 @@ export function isValidAddress(network: string, address: string): boolean {
 }
 
 export type WithdrawAmountCheck =
-  | { ok: true }
-  | { ok: false; reason: 'empty' | 'invalid' | 'belowMin' | 'insufficient' }
+  { ok: true } | { ok: false; reason: 'empty' | 'invalid' | 'belowMin' | 'insufficient' }
 
 /**
  * Validates the withdrawal amount against the network minimum and the

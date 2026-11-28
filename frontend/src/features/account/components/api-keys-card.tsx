@@ -427,7 +427,7 @@ export function ApiKeysCard() {
                   ) : (
                     <code
                       aria-label={t('account.apiKeys.secret.hiddenAria')}
-                      className="select-none font-mono text-sm tracking-widest"
+                      className="font-mono text-sm tracking-widest select-none"
                     >
                       ••••••••••••••••
                     </code>

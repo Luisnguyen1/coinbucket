@@ -44,13 +44,7 @@ export function nameInitials(name: string | null | undefined, fallback: string):
 }
 
 /** Neutral initials disc for real people (users, reviewers). */
-export function Monogram({
-  initials,
-  className,
-}: {
-  initials: string
-  className?: string
-}) {
+export function Monogram({ initials, className }: { initials: string; className?: string }) {
   return (
     <span
       aria-hidden

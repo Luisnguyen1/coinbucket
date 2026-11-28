@@ -74,9 +74,7 @@ export function AlertsPage() {
                 <TableRow>
                   <TableHead>{t('alerts.colCoin')}</TableHead>
                   <TableHead>{t('alerts.colCondition')}</TableHead>
-                  <TableHead className="hidden sm:table-cell">
-                    {t('alerts.colCurrent')}
-                  </TableHead>
+                  <TableHead className="hidden sm:table-cell">{t('alerts.colCurrent')}</TableHead>
                   <TableHead>{t('alerts.colStatus')}</TableHead>
                   <TableHead className="hidden sm:table-cell">{t('alerts.colCreated')}</TableHead>
                   <TableHead className="hidden md:table-cell">{t('alerts.colTriggered')}</TableHead>
@@ -137,7 +135,7 @@ function AlertRow({
             <span className="font-medium transition-colors group-hover:text-link">
               {alert.symbol}
             </span>
-            <span className="truncate text-xs lowercase text-muted-foreground">{alert.slug}</span>
+            <span className="truncate text-xs text-muted-foreground lowercase">{alert.slug}</span>
           </span>
         </Link>
       </TableCell>

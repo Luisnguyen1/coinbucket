@@ -20,7 +20,8 @@ export const authApi = {
   logout: () => unwrap(api.POST('/api/auth/logout', {})),
   me: () => unwrap(api.GET('/api/auth/me')),
   verifyEmail: (body: VerifyEmailRequest) => unwrap(api.POST('/api/auth/verify-email', { body })),
-  resendVerification: (email: string) => unwrap(api.POST('/api/auth/resend-verification', { body: { email } })),
+  resendVerification: (email: string) =>
+    unwrap(api.POST('/api/auth/resend-verification', { body: { email } })),
   forgotPassword: (body: ForgotPasswordRequest) =>
     unwrap(api.POST('/api/auth/forgot-password', { body })),
   resetPassword: (body: ResetPasswordRequest) =>

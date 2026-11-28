@@ -326,7 +326,11 @@ export function ProfileForm() {
             </p>
           )}
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={form.formState.isSubmitting} aria-busy={form.formState.isSubmitting}>
+            <Button
+              type="submit"
+              disabled={form.formState.isSubmitting}
+              aria-busy={form.formState.isSubmitting}
+            >
               {form.formState.isSubmitting ? (
                 <>
                   <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />

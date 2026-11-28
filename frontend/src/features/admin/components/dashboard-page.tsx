@@ -117,10 +117,7 @@ export function DashboardPage() {
                 <span
                   aria-hidden
                   title={verify.data.isValid ? t('admin.status.valid') : t('admin.status.invalid')}
-                  className={cn(
-                    'size-2 rounded-full',
-                    verify.data.isValid ? 'bg-up' : 'bg-down',
-                  )}
+                  className={cn('size-2 rounded-full', verify.data.isValid ? 'bg-up' : 'bg-down')}
                 />
               ) : undefined
             }
@@ -130,10 +127,7 @@ export function DashboardPage() {
 
       <div className="enter-up enter-delay-1 grid gap-4 md:grid-cols-2">
         <AuditChainCard state={verify} onRetry={verify.refetch} />
-        <RecentActivityCard
-          query={recent}
-          onRetry={() => void recent.refetch()}
-        />
+        <RecentActivityCard query={recent} onRetry={() => void recent.refetch()} />
       </div>
     </div>
   )
@@ -158,7 +152,10 @@ function StatTile({
   return (
     <div className="flex h-full flex-col gap-3 p-4">
       <div className="flex items-center justify-between gap-2">
-        <span aria-hidden className={cn('flex size-8 items-center justify-center rounded-lg', tint)}>
+        <span
+          aria-hidden
+          className={cn('flex size-8 items-center justify-center rounded-lg', tint)}
+        >
           <Icon className="size-4" />
         </span>
         {hint}

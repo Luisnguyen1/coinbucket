@@ -31,9 +31,18 @@ describe('withdraw validation', () => {
     it('flags empty, invalid and non-positive amounts', () => {
       const base = { minWithdraw: 0.0001, withdrawFee: 0.00004, available: 1 }
       expect(checkWithdrawAmount({ ...base, amount: '' })).toEqual({ ok: false, reason: 'empty' })
-      expect(checkWithdrawAmount({ ...base, amount: 'abc' })).toEqual({ ok: false, reason: 'invalid' })
-      expect(checkWithdrawAmount({ ...base, amount: '0' })).toEqual({ ok: false, reason: 'invalid' })
-      expect(checkWithdrawAmount({ ...base, amount: '-1' })).toEqual({ ok: false, reason: 'invalid' })
+      expect(checkWithdrawAmount({ ...base, amount: 'abc' })).toEqual({
+        ok: false,
+        reason: 'invalid',
+      })
+      expect(checkWithdrawAmount({ ...base, amount: '0' })).toEqual({
+        ok: false,
+        reason: 'invalid',
+      })
+      expect(checkWithdrawAmount({ ...base, amount: '-1' })).toEqual({
+        ok: false,
+        reason: 'invalid',
+      })
     })
 
     it('rejects amounts below the network minimum', () => {

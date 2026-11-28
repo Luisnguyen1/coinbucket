@@ -12,7 +12,8 @@ export const buttonVariants = cva(
         /* Brand buttons brighten on hover (a step up, not an alpha wash). */
         default: 'bg-primary text-primary-foreground hover:brightness-110',
         destructive: 'bg-destructive text-white hover:brightness-110',
-        outline: 'border bg-background hover:border-foreground/25 hover:bg-accent hover:text-accent-foreground',
+        outline:
+          'border bg-background hover:border-foreground/25 hover:bg-accent hover:text-accent-foreground',
         secondary: 'bg-secondary text-secondary-foreground hover:bg-secondary/80',
         ghost: 'hover:bg-accent hover:text-accent-foreground',
         link: 'text-link underline-offset-4 hover:underline',
@@ -52,7 +53,9 @@ export function Button({
       disabled={disabled || loading}
       {...props}
     >
-      {loading && <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />}
+      {loading && (
+        <Loader2 aria-hidden className="size-4 animate-spin motion-reduce:animate-none" />
+      )}
       {children}
     </button>
   )

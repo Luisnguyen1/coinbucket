@@ -17,7 +17,11 @@ export function useNowTicker(active: boolean, intervalMs = 30_000): number {
   return now
 }
 
-export function formatRelative(value: string | null | undefined, now: number, t: TFunction): string {
+export function formatRelative(
+  value: string | null | undefined,
+  now: number,
+  t: TFunction,
+): string {
   if (!value) return ''
   const time = new Date(value).getTime()
   if (Number.isNaN(time)) return ''

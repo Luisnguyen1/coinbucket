@@ -37,7 +37,11 @@ function subscribe(listener: () => void) {
  * server semantics.
  */
 export function useFavoritePairs() {
-  const list = useSyncExternalStore(subscribe, () => favorites, () => favorites as string[])
+  const list = useSyncExternalStore(
+    subscribe,
+    () => favorites,
+    () => favorites as string[],
+  )
 
   const toggleFavorite = useCallback((symbol: string) => {
     writeStorage(

@@ -19,12 +19,7 @@ export function ChainBanner({
   const { hashPrefix, shortId } = useAdminFormat()
 
   if (isLoading || !verification) {
-    return (
-      <div
-        aria-hidden
-        className="skeleton-shimmer h-9 w-full max-w-md rounded-lg bg-muted"
-      />
-    )
+    return <div aria-hidden className="skeleton-shimmer h-9 w-full max-w-md rounded-lg bg-muted" />
   }
 
   if (!verification.isValid) {
@@ -52,7 +47,7 @@ export function ChainBanner({
     >
       <ShieldCheck aria-hidden className="size-4 shrink-0" />
       <span className="font-semibold">{t('admin.audit.chainValid')}</span>
-      <span className="text-[13px] tabular-nums text-muted-foreground">
+      <span className="text-[13px] text-muted-foreground tabular-nums">
         {t('admin.audit.chainEntries', { count: number(verification.entryCount) })}
       </span>
       <span className="flex items-center gap-1.5 text-xs text-muted-foreground">

@@ -135,7 +135,7 @@ export function AssetList({
                     <TableCell className="text-right tabular-nums">
                       {hidden ? MASKED : fmtAmount(row.available)}
                     </TableCell>
-                    <TableCell className="text-right tabular-nums text-muted-foreground md:table-cell">
+                    <TableCell className="text-right text-muted-foreground tabular-nums md:table-cell">
                       {hidden ? MASKED : fmtAmount(row.locked)}
                     </TableCell>
                     <TableCell className="text-right font-medium tabular-nums">

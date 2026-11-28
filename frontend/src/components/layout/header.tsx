@@ -217,7 +217,7 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
       {menuOpen && (
         <div
           id="mobile-menu"
-          className="fixed inset-x-0 bottom-0 top-14 z-40 overflow-y-auto bg-background sm:hidden"
+          className="fixed inset-x-0 top-14 bottom-0 z-40 overflow-y-auto bg-background sm:hidden"
         >
           <div className="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5">
             <nav className="enter-up flex flex-col" aria-label={t('nav.primary')}>
@@ -233,7 +233,10 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
                 >
                   {t(item.key)}
                   {isNavItemActive(item, pathname) && (
-                    <span aria-hidden className="ml-auto size-1.5 shrink-0 rounded-full bg-primary" />
+                    <span
+                      aria-hidden
+                      className="ml-auto size-1.5 shrink-0 rounded-full bg-primary"
+                    />
                   )}
                 </Link>
               ))}
@@ -248,7 +251,10 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
                   <Icon aria-hidden className="size-4" />
                   {t(key)}
                   {pathname.startsWith(to) && (
-                    <span aria-hidden className="ml-auto size-1.5 shrink-0 rounded-full bg-primary" />
+                    <span
+                      aria-hidden
+                      className="ml-auto size-1.5 shrink-0 rounded-full bg-primary"
+                    />
                   )}
                 </Link>
               ))}

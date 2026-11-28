@@ -41,10 +41,7 @@ function LoginPage() {
   return (
     <AuthSplitLayout title={t('auth.login.title')} description={t('auth.login.description')}>
       {reset !== undefined && (
-        <p
-          role="status"
-          className="mb-4 rounded-md bg-up/10 px-4 py-3 text-sm text-up"
-        >
+        <p role="status" className="mb-4 rounded-md bg-up/10 px-4 py-3 text-sm text-up">
           {t('auth.login.passwordReset')}
         </p>
       )}

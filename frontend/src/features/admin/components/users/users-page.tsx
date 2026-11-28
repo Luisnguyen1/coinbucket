@@ -31,7 +31,14 @@ import { useAdminFormat } from '@/features/admin/lib/format'
 import { useFormat } from '@/lib/format'
 import { Pagination } from '@/features/market/components/pagination'
 
-import { AdminDataTable, AdminEmptyState, AdminErrorState, AdminPageHeader, Monogram, nameInitials } from '../admin-states'
+import {
+  AdminDataTable,
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  Monogram,
+  nameInitials,
+} from '../admin-states'
 import { ForceLogoutDialog, UserReasonDialog } from './user-action-dialogs'
 import { UserDetailDialog } from './user-detail-dialog'
 

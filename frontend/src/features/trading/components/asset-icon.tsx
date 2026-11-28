@@ -31,13 +31,7 @@ const ASSET_SLUGS: Record<string, string> = {
  * /coins/<slug>.svg tried first through CoinIcon's `slug` hop, then its own
  * letter-avatar fallback).
  */
-export function AssetIcon({
-  asset,
-  className,
-}: {
-  asset: string
-  className?: string
-}) {
+export function AssetIcon({ asset, className }: { asset: string; className?: string }) {
   const slug = ASSET_SLUGS[asset]
   return <CoinIcon src={null} symbol={asset} slug={slug} className={cn('size-4', className)} />
 }

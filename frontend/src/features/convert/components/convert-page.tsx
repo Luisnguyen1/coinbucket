@@ -211,7 +211,11 @@ export function ConvertPage() {
                     />
                   </div>
                 </div>
-                <div className="mt-2 flex gap-1" role="group" aria-label={t('trading.form.percentLabel')}>
+                <div
+                  className="mt-2 flex gap-1"
+                  role="group"
+                  aria-label={t('trading.form.percentLabel')}
+                >
                   {PERCENT_STEPS.map((pct) => (
                     <button
                       key={pct}
@@ -319,7 +323,10 @@ export function ConvertPage() {
                     >
                       <RefreshCw
                         aria-hidden
-                        className={cn('size-3.5', quoteQuery.isFetching && 'animate-spin motion-reduce:animate-none')}
+                        className={cn(
+                          'size-3.5',
+                          quoteQuery.isFetching && 'animate-spin motion-reduce:animate-none',
+                        )}
                       />
                     </Button>
                     <ExpiryRing expiresAt={quote.expiresAt} now={now} />
@@ -334,7 +341,9 @@ export function ConvertPage() {
                 >
                   {routePath.map((asset, i) => (
                     <span key={`${asset}-${i}`} className="flex items-center gap-1.5">
-                      {i > 0 && <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />}
+                      {i > 0 && (
+                        <ArrowRight aria-hidden className="size-3.5 text-muted-foreground" />
+                      )}
                       <span
                         className={
                           i === 0 || i === routePath.length - 1

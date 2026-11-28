@@ -515,7 +515,8 @@ function PagedOrders({
     ) : (
       <EmptyState icon={FileText} text={t('trading.orders.emptyHistory')} />
     )
-  if (data.items.length === 0) return <EmptyState icon={FileText} text={t('trading.orders.emptyHistory')} />
+  if (data.items.length === 0)
+    return <EmptyState icon={FileText} text={t('trading.orders.emptyHistory')} />
   return (
     <>
       <OrdersTable pair={pair} orders={data.items} onCancel={() => undefined} canceling={false} />
@@ -548,7 +549,8 @@ function PagedTrades({
     ) : (
       <EmptyState icon={ReceiptText} text={t('trading.orders.emptyTrades')} />
     )
-  if (data.items.length === 0) return <EmptyState icon={ReceiptText} text={t('trading.orders.emptyTrades')} />
+  if (data.items.length === 0)
+    return <EmptyState icon={ReceiptText} text={t('trading.orders.emptyTrades')} />
   return (
     <>
       <table className="w-full border-collapse">

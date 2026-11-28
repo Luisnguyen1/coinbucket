@@ -33,7 +33,13 @@ export function SecurityCardHeader({
   return (
     <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
       <div className="flex min-w-0 items-start gap-3">
-        <span aria-hidden className={cn('mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg', TONE_CLASS[tone])}>
+        <span
+          aria-hidden
+          className={cn(
+            'mt-0.5 flex size-9 shrink-0 items-center justify-center rounded-lg',
+            TONE_CLASS[tone],
+          )}
+        >
           <Icon className="size-4.5" />
         </span>
         <div className="flex min-w-0 flex-col gap-1">

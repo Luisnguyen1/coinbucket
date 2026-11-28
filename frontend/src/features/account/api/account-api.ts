@@ -130,6 +130,8 @@ export const accountApi = {
     unwrap(api.POST('/api/account/password', { body })) as Promise<AuthResponse>,
   externalLogins: () => unwrap(api.GET('/api/account/external-logins')) as Promise<ExternalLogin[]>,
   createLinkTicket: () =>
-    unwrap(api.POST('/api/account/external-logins/google/link-ticket')) as Promise<ExternalLinkTicket>,
+    unwrap(
+      api.POST('/api/account/external-logins/google/link-ticket'),
+    ) as Promise<ExternalLinkTicket>,
   removeExternalLogin: () => unwrap(api.DELETE('/api/account/external-logins/google')),
 }

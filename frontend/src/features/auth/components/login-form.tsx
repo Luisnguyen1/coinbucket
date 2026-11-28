@@ -224,13 +224,13 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           )}
         </Button>
         <p className="text-center text-sm text-muted-foreground">
-          <Link to="/forgot-password" className="text-link font-medium hover:underline">
+          <Link to="/forgot-password" className="font-medium text-link hover:underline">
             {t('auth.login.forgotPassword')}
           </Link>
         </p>
         <p className="text-center text-sm text-muted-foreground">
           {t('auth.login.noAccount')}{' '}
-          <Link to="/register" className="text-link font-medium hover:underline">
+          <Link to="/register" className="font-medium text-link hover:underline">
             {t('auth.login.createOne')}
           </Link>
         </p>

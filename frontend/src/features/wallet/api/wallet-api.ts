@@ -4,11 +4,7 @@ import type { Client } from 'openapi-fetch'
 import { api, unwrap } from '@/lib/api/client'
 import type { paths } from '@/lib/api/schema'
 
-import type {
-  CreateWithdrawalRequest,
-  SimulateDepositRequest,
-  WalletPinnedPaths,
-} from './types'
+import type { CreateWithdrawalRequest, SimulateDepositRequest, WalletPinnedPaths } from './types'
 
 /**
  * The shared openapi-fetch client re-typed with the pinned wallet routes.
@@ -55,7 +51,11 @@ export const walletApi = {
 
 export const walletQueries = {
   networks: () =>
-    queryOptions({ queryKey: walletKeys.networks(), queryFn: walletApi.networks, staleTime: 60_000 }),
+    queryOptions({
+      queryKey: walletKeys.networks(),
+      queryFn: walletApi.networks,
+      staleTime: 60_000,
+    }),
   depositAddress: (network: string) =>
     queryOptions({
       queryKey: walletKeys.depositAddress(network),

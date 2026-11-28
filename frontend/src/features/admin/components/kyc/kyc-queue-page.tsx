@@ -13,7 +13,13 @@ import { useFormat } from '@/lib/format'
 import { Pagination } from '@/features/market/components/pagination'
 import { cn } from '@/lib/utils'
 
-import { AdminDataTable, AdminEmptyState, AdminErrorState, AdminPageHeader, PersonAvatar } from '../admin-states'
+import {
+  AdminDataTable,
+  AdminEmptyState,
+  AdminErrorState,
+  AdminPageHeader,
+  PersonAvatar,
+} from '../admin-states'
 import { DecisionDialog } from './decision-dialog'
 
 const PAGE_SIZE = 20

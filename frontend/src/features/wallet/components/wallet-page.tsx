@@ -24,7 +24,10 @@ import { WithdrawForm } from './withdraw-form'
 
 type Panel = 'deposit' | 'withdraw' | 'history'
 
-const PANELS: { value: Panel; key: 'wallet.panel.deposit' | 'wallet.panel.withdraw' | 'wallet.panel.history' }[] = [
+const PANELS: {
+  value: Panel
+  key: 'wallet.panel.deposit' | 'wallet.panel.withdraw' | 'wallet.panel.history'
+}[] = [
   { value: 'deposit', key: 'wallet.panel.deposit' },
   { value: 'withdraw', key: 'wallet.panel.withdraw' },
   { value: 'history', key: 'wallet.panel.history' },
@@ -131,10 +134,7 @@ export function WalletPage() {
               {t('wallet.panel.networkLabel')}
             </span>
             <Select value={current.code} onValueChange={(code) => setActiveNetwork(code)}>
-              <SelectTrigger
-                className="w-44"
-                aria-label={t('wallet.panel.networkLabel')}
-              >
+              <SelectTrigger className="w-44" aria-label={t('wallet.panel.networkLabel')}>
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

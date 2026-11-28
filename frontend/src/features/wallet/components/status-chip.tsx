@@ -67,7 +67,10 @@ function ChipGlyph({ tone }: { tone: ChipTone }) {
   }
 }
 
-const DEPOSIT_KEYS: Record<string, 'wallet.status.pending' | 'wallet.status.confirmed' | 'wallet.status.credited'> = {
+const DEPOSIT_KEYS: Record<
+  string,
+  'wallet.status.pending' | 'wallet.status.confirmed' | 'wallet.status.credited'
+> = {
   Pending: 'wallet.status.pending',
   Confirmed: 'wallet.status.confirmed',
   Credited: 'wallet.status.credited',

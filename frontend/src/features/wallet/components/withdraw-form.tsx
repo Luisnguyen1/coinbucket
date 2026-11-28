@@ -26,7 +26,12 @@ import { ApiError } from '@/lib/api/client'
 
 import type { WalletNetwork, WalletNetworkAsset } from '../api/types'
 import { useCreateWithdrawal, walletErrorKey } from '../hooks/use-wallet-queries'
-import { checkWithdrawAmount, isValidAddress, maxWithdrawable, totalDeduction } from '../lib/validation'
+import {
+  checkWithdrawAmount,
+  isValidAddress,
+  maxWithdrawable,
+  totalDeduction,
+} from '../lib/validation'
 
 /** Minimal balance shape (structural — matches trading's AssetBalanceDto). */
 export type WalletBalanceView = { assetCode: string; available: string }
@@ -125,7 +130,10 @@ export function WithdrawForm({
   const showBreakdown = amount.trim() !== '' && asset && amountCheck.ok
 
   return (
-    <section className="flex flex-col gap-4" aria-label={t('wallet.withdraw.title', { network: network.name })}>
+    <section
+      className="flex flex-col gap-4"
+      aria-label={t('wallet.withdraw.title', { network: network.name })}
+    >
       <h2 className="text-base font-semibold">
         {t('wallet.withdraw.title', { network: network.name })}
       </h2>
@@ -217,7 +225,12 @@ export function WithdrawForm({
           {t('wallet.withdraw.memoLabel')}{' '}
           <span className="text-muted-foreground">({t('wallet.withdraw.memoOptional')})</span>
         </Label>
-        <Input id="withdraw-memo" value={memo} onChange={(e) => setMemo(e.target.value)} autoComplete="off" />
+        <Input
+          id="withdraw-memo"
+          value={memo}
+          onChange={(e) => setMemo(e.target.value)}
+          autoComplete="off"
+        />
       </div>
 
       {showBreakdown && asset && (
@@ -323,7 +336,10 @@ const AMOUNT_ERROR_KEYS = {
   insufficient: 'wallet.withdraw.insufficient',
 } as const
 
-function amountErrorMessage(t: (key: (typeof AMOUNT_ERROR_KEYS)[WithdrawAmountReason]) => string, reason: WithdrawAmountReason): string {
+function amountErrorMessage(
+  t: (key: (typeof AMOUNT_ERROR_KEYS)[WithdrawAmountReason]) => string,
+  reason: WithdrawAmountReason,
+): string {
   return t(AMOUNT_ERROR_KEYS[reason])
 }
 

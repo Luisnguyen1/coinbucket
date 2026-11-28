@@ -225,7 +225,14 @@ function KycStatusPanel({ profile }: { profile: KycProfile }) {
                 </span>
                 <span className="flex flex-col gap-0.5 pt-1 sm:items-center sm:pt-0">
                   <span
-                    className={'text-sm ' + (current ? 'font-semibold text-foreground' : done ? 'font-medium' : 'text-muted-foreground')}
+                    className={
+                      'text-sm ' +
+                      (current
+                        ? 'font-semibold text-foreground'
+                        : done
+                          ? 'font-medium'
+                          : 'text-muted-foreground')
+                    }
                   >
                     {t(step.key)}
                   </span>
@@ -233,7 +240,12 @@ function KycStatusPanel({ profile }: { profile: KycProfile }) {
                     <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                       <Icon
                         aria-hidden
-                        className={'size-3.5 ' + (step.status === 'pending' ? 'animate-spin text-primary motion-reduce:animate-none' : 'text-primary')}
+                        className={
+                          'size-3.5 ' +
+                          (step.status === 'pending'
+                            ? 'animate-spin text-primary motion-reduce:animate-none'
+                            : 'text-primary')
+                        }
                       />
                       {t(STATUS_KEY[step.status])}
                     </span>

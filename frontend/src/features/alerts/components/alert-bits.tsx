@@ -66,7 +66,13 @@ export function KindGlyph({
   className?: string
 }) {
   const glyph =
-    kind === 'above' ? ArrowUp : kind === 'below' ? ArrowDown : kind === 'percentUp' ? TrendingUp : TrendingDown
+    kind === 'above'
+      ? ArrowUp
+      : kind === 'below'
+        ? ArrowDown
+        : kind === 'percentUp'
+          ? TrendingUp
+          : TrendingDown
   const Glyph = glyph
   return (
     <Glyph

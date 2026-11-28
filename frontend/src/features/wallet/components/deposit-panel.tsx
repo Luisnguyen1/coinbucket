@@ -44,18 +44,21 @@ export function DepositPanel({ network }: { network: WalletNetwork }) {
         onSuccess: () => toast.success(t('wallet.deposit.simulatedToast')),
         onError: (error) => {
           const code = error instanceof ApiError ? error.problem?.code : undefined
-          toast.error(
-            (code && walletErrorKey(code) && t(walletErrorKey(code)!)) ?? error.message,
-          )
+          toast.error((code && walletErrorKey(code) && t(walletErrorKey(code)!)) ?? error.message)
         },
       },
     )
   }
 
   return (
-    <section className="flex flex-col gap-4" aria-label={t('wallet.deposit.title', { network: network.name })}>
+    <section
+      className="flex flex-col gap-4"
+      aria-label={t('wallet.deposit.title', { network: network.name })}
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold">{t('wallet.deposit.title', { network: network.name })}</h2>
+        <h2 className="text-base font-semibold">
+          {t('wallet.deposit.title', { network: network.name })}
+        </h2>
         <Badge variant="secondary" className="gap-1">
           {t('wallet.deposit.confirmations', { count: network.assets[0]?.confirmations ?? 1 })}
         </Badge>
@@ -80,7 +83,9 @@ export function DepositPanel({ network }: { network: WalletNetwork }) {
           )}
           <div className="flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-sm text-muted-foreground [&>svg]:mt-0.5 [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-info">
             <Info aria-hidden />
-            <p className="leading-relaxed">{t('wallet.deposit.howTo', { network: network.name })}</p>
+            <p className="leading-relaxed">
+              {t('wallet.deposit.howTo', { network: network.name })}
+            </p>
           </div>
         </div>
       ) : (

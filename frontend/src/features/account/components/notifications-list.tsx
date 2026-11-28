@@ -1,4 +1,12 @@
-import { BellOff, CandlestickChart, CheckCheck, Megaphone, ShieldCheck, UserRound, type LucideIcon } from 'lucide-react'
+import {
+  BellOff,
+  CandlestickChart,
+  CheckCheck,
+  Megaphone,
+  ShieldCheck,
+  UserRound,
+  type LucideIcon,
+} from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
@@ -126,8 +134,7 @@ export function NotificationsList() {
                         <div className="flex flex-wrap items-center gap-2">
                           <span
                             className={
-                              'text-sm ' +
-                              (isUnread ? 'font-semibold' : 'text-muted-foreground')
+                              'text-sm ' + (isUnread ? 'font-semibold' : 'text-muted-foreground')
                             }
                           >
                             {notification.title}

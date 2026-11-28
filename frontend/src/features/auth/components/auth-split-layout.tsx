@@ -42,9 +42,7 @@ function FloatingCoin({
       className={className}
       animate={reduce ? undefined : { y: [-drift, drift] }}
       transition={
-        reduce
-          ? undefined
-          : { duration, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
+        reduce ? undefined : { duration, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
       }
     />
   )
@@ -98,7 +96,7 @@ function BrandPanel() {
         </div>
 
         {/* One real product fact — no invented claims. */}
-        <p className="max-w-sm text-balance text-lg leading-snug font-medium xl:text-xl">
+        <p className="max-w-sm text-lg leading-snug font-medium text-balance xl:text-xl">
           {t('auth.brand.fact')}
         </p>
 

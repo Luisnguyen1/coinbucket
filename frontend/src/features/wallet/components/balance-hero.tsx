@@ -33,9 +33,7 @@ export function BalanceHero({
   const total = assets ? Number(assets.estimatedUsdTotal) : null
   const animated = useCountUp(total)
 
-  const available = assets
-    ? assets.balances.reduce((sum, b) => sum + Number(b.available), 0)
-    : null
+  const available = assets ? assets.balances.reduce((sum, b) => sum + Number(b.available), 0) : null
   const locked = assets ? assets.balances.reduce((sum, b) => sum + Number(b.locked), 0) : null
 
   return (
@@ -84,7 +82,11 @@ export function BalanceHero({
           aria-pressed={hidden}
           onClick={onToggleHidden}
         >
-          {hidden ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
+          {hidden ? (
+            <Eye aria-hidden className="size-4" />
+          ) : (
+            <EyeOff aria-hidden className="size-4" />
+          )}
         </Button>
       </div>
     </section>

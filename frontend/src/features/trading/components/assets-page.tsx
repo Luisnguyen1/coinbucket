@@ -86,9 +86,7 @@ export function AssetsPage() {
         <>
           {/* Balance hero: the page's one big numeral, quiet count beside it. */}
           <section aria-label={t('trading.assets.totalValue')} className="flex flex-col gap-1">
-            <span className="text-xs text-muted-foreground">
-              {t('trading.assets.totalValue')}
-            </span>
+            <span className="text-xs text-muted-foreground">{t('trading.assets.totalValue')}</span>
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
               <span className="text-3xl font-semibold tracking-tight tabular-nums">
                 {shownTotal !== null ? fmt.price(shownTotal) : '—'}
@@ -99,80 +97,80 @@ export function AssetsPage() {
             </div>
           </section>
 
-            {data.balances.length === 0 ? (
-              <div className="flex flex-col items-center gap-4 rounded-xl border bg-card px-6 py-14 text-center">
-                <span
-                  aria-hidden
-                  className="flex size-12 items-center justify-center rounded-full bg-accent text-muted-foreground"
-                >
-                  <Wallet className="size-5" />
-                </span>
-                <h2 className="text-base font-semibold">{t('trading.assets.emptyTitle')}</h2>
-                <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
-                  {t('trading.assets.emptyBody')}
-                </p>
-                <Link
-                  to="/trade/$pair"
-                  params={{ pair: 'BTCUSDT' }}
-                  className={buttonVariants({ variant: 'outline' })}
-                >
-                  {t('trading.assets.cta')}
-                </Link>
-              </div>
-            ) : rows.length === 0 ? (
-              <p className="py-10 text-center text-sm text-muted-foreground">
-                {t('trading.assets.allHidden')}
+          {data.balances.length === 0 ? (
+            <div className="flex flex-col items-center gap-4 rounded-xl border bg-card px-6 py-14 text-center">
+              <span
+                aria-hidden
+                className="flex size-12 items-center justify-center rounded-full bg-accent text-muted-foreground"
+              >
+                <Wallet className="size-5" />
+              </span>
+              <h2 className="text-base font-semibold">{t('trading.assets.emptyTitle')}</h2>
+              <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                {t('trading.assets.emptyBody')}
               </p>
-            ) : (
-              <div className="rounded-xl border bg-card">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t('trading.assets.colAsset')}</TableHead>
-                      <TableHead className="text-right">{t('trading.assets.colAvailable')}</TableHead>
-                      <TableHead className="text-right">{t('trading.assets.colLocked')}</TableHead>
-                      <TableHead className="text-right">{t('trading.assets.colEstimated')}</TableHead>
-                      <TableHead className="text-right">{t('trading.assets.colTotal')}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {rows.map((row) => (
-                      <TableRow key={row.assetCode}>
-                        <TableCell>
-                          <span className="flex items-center gap-2.5">
-                            <AssetIcon asset={row.assetCode} className="size-5" />
-                            <span className="font-medium">{row.assetCode}</span>
-                          </span>
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {fmtAmount(row.available)}
-                        </TableCell>
-                        <TableCell className="text-right text-muted-foreground tabular-nums">
-                          {fmtAmount(row.locked)}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {fmt.price(Number(row.estimatedUsd))}
-                        </TableCell>
-                        <TableCell className="text-right tabular-nums">
-                          {fmtAmount(totalOf(row.available, row.locked))}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                  <TableFooter>
-                    <TableRow>
-                      <TableCell colSpan={3} className="font-medium">
-                        {t('trading.assets.totalRow')}
+              <Link
+                to="/trade/$pair"
+                params={{ pair: 'BTCUSDT' }}
+                className={buttonVariants({ variant: 'outline' })}
+              >
+                {t('trading.assets.cta')}
+              </Link>
+            </div>
+          ) : rows.length === 0 ? (
+            <p className="py-10 text-center text-sm text-muted-foreground">
+              {t('trading.assets.allHidden')}
+            </p>
+          ) : (
+            <div className="rounded-xl border bg-card">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t('trading.assets.colAsset')}</TableHead>
+                    <TableHead className="text-right">{t('trading.assets.colAvailable')}</TableHead>
+                    <TableHead className="text-right">{t('trading.assets.colLocked')}</TableHead>
+                    <TableHead className="text-right">{t('trading.assets.colEstimated')}</TableHead>
+                    <TableHead className="text-right">{t('trading.assets.colTotal')}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {rows.map((row) => (
+                    <TableRow key={row.assetCode}>
+                      <TableCell>
+                        <span className="flex items-center gap-2.5">
+                          <AssetIcon asset={row.assetCode} className="size-5" />
+                          <span className="font-medium">{row.assetCode}</span>
+                        </span>
                       </TableCell>
-                      <TableCell className="text-right font-semibold tabular-nums">
-                        {fmt.price(Number(data.estimatedUsdTotal))}
+                      <TableCell className="text-right tabular-nums">
+                        {fmtAmount(row.available)}
                       </TableCell>
-                      <TableCell />
+                      <TableCell className="text-right text-muted-foreground tabular-nums">
+                        {fmtAmount(row.locked)}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {fmt.price(Number(row.estimatedUsd))}
+                      </TableCell>
+                      <TableCell className="text-right tabular-nums">
+                        {fmtAmount(totalOf(row.available, row.locked))}
+                      </TableCell>
                     </TableRow>
-                  </TableFooter>
-                </Table>
-              </div>
-            )}
+                  ))}
+                </TableBody>
+                <TableFooter>
+                  <TableRow>
+                    <TableCell colSpan={3} className="font-medium">
+                      {t('trading.assets.totalRow')}
+                    </TableCell>
+                    <TableCell className="text-right font-semibold tabular-nums">
+                      {fmt.price(Number(data.estimatedUsdTotal))}
+                    </TableCell>
+                    <TableCell />
+                  </TableRow>
+                </TableFooter>
+              </Table>
+            </div>
+          )}
         </>
       )}
     </div>

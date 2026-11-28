@@ -176,12 +176,10 @@ function PairRow({
       <button
         type="button"
         aria-pressed={favorite}
-        aria-label={t(
-          favorite ? 'trading.pairs.favoriteRemove' : 'trading.pairs.favoriteAdd',
-        )}
+        aria-label={t(favorite ? 'trading.pairs.favoriteRemove' : 'trading.pairs.favoriteAdd')}
         onClick={() => toggleFavorite(pair.symbol)}
         className={cn(
-          'relative z-20 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-[opacity,color] duration-150 hover:text-link focus-visible:opacity-100 focus-visible:outline-none group-hover:opacity-100',
+          'relative z-20 flex size-6 shrink-0 items-center justify-center rounded text-muted-foreground transition-[opacity,color] duration-150 group-hover:opacity-100 hover:text-link focus-visible:opacity-100 focus-visible:outline-none',
           favorite ? 'text-link opacity-100' : 'opacity-0',
         )}
       >
@@ -192,7 +190,7 @@ function PairRow({
         to="/trade/$pair"
         params={{ pair: pair.symbol }}
         aria-current={active ? 'page' : undefined}
-        className="absolute inset-0 z-10 rounded-sm focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+        className="absolute inset-0 z-10 rounded-sm focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
       >
         <span className="sr-only">
           {pair.baseAsset}/{pair.quoteAsset}
