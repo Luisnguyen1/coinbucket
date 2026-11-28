@@ -63,6 +63,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/CoinBucket.ArchitectureTests/CoinBucket.ArchitectureTests.csproj" />
+    <Project Path="tests/CoinBucket.Api.UnitTests/CoinBucket.Api.UnitTests.csproj" />
     <Project Path="tests/CoinBucket.Engine.Benchmarks/CoinBucket.Engine.Benchmarks.csproj" />
     <Project Path="tests/CoinBucket.IntegrationTests/CoinBucket.IntegrationTests.csproj" />
     <Project Path="tests/CoinBucket.Modules.Audit.UnitTests/CoinBucket.Modules.Audit.UnitTests.csproj" />

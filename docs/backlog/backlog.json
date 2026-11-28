@@ -226,7 +226,7 @@
               ],
               "size": "S",
               "priority": "P0",
-              "status": "todo",
+              "status": "done",
               "dependsOn": [
                 "FND-001"
               ],

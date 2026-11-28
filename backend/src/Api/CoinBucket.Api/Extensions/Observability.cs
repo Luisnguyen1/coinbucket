@@ -47,7 +47,9 @@ public static class Observability
                     .Enrich.FromLogContext()
                     .Enrich.With<TraceContextEnricher>()
                     .Enrich.With<SensitiveDataMaskingEnricher>()
-                    .WriteTo.Console();
+                    .WriteTo.Console(
+                        outputTemplate: "[{Timestamp:HH:mm:ss} {Level:u3}] [{TraceId}] {Message:lj}{NewLine}{Exception}"
+                    );
 
                 if (otlpEndpoint is not null)
                 {
@@ -69,8 +71,12 @@ public static class Observability
                     // Spans for every command sent through the shared multiplexer (registered in ApiDefaults).
                     .AddRedisInstrumentation()
                     .AddAspNetCoreInstrumentation(options =>
-                        options.Filter = http => !http.Request.Path.StartsWithSegments("/health")
-                    )
+                    {
+                        options.Filter = http => !http.Request.Path.StartsWithSegments("/health");
+                        // SignalR hub invocations become spans on .NET 9+; pin it so a package default change cannot
+                        // silently drop realtime coverage from the dashboard.
+                        options.EnableAspNetCoreSignalRSupport = true;
+                    })
                     .AddHttpClientInstrumentation()
                     .AddNpgsql()
                     .AddSource("CoinBucket.Email")

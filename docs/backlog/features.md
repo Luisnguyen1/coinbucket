@@ -149,18 +149,18 @@ Logs, traces, metrics and alerts so we can operate the platform with confidence.
 
 | ID | Feature | Area | Size | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
-| OBS-001 | Structured logging & tracing (Serilog + OpenTelemetry) | Backend | S | P0 | ⬜ | FND-001 |
+| OBS-001 | Structured logging & tracing (Serilog + OpenTelemetry) | Backend | S | P0 | ✅ | FND-001 |
 | OBS-002 | Production metrics, dashboards & frontend error tracking | DevOps | M | P1 | ⬜ | OBS-001, FND-008 |
 | OBS-003 | Alerting & on-call runbooks | DevOps | S | P2 | ⬜ | OBS-002 |
 
-#### OBS-001 — Structured logging & tracing (Serilog + OpenTelemetry)
+#### OBS-001 — Structured logging & tracing (Serilog + OpenTelemetry) ✅
 
 Serilog structured logs and OpenTelemetry traces/metrics exported via OTLP (Aspire Dashboard locally). Verify coverage of HTTP, EF Core, Redis, SignalR and background workers.
 
 Acceptance criteria:
-- [ ] Every request has a trace id propagated to logs
-- [ ] EF Core, HttpClient and Redis spans visible in Aspire Dashboard
-- [ ] No PII or secrets in logs (email masked, tokens never logged)
+- [x] Every request has a trace id propagated to logs
+- [x] EF Core, HttpClient and Redis spans visible in Aspire Dashboard
+- [x] No PII or secrets in logs (email masked, tokens never logged)
 
 #### OBS-002 — Production metrics, dashboards & frontend error tracking
 

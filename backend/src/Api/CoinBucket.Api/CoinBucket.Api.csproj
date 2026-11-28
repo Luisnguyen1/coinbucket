@@ -3,6 +3,9 @@
     <UserSecretsId>coinbucket-api-6f1c2a8e</UserSecretsId>
   </PropertyGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="CoinBucket.Api.UnitTests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="MessagePack" />
     <PackageReference Include="Microsoft.AspNetCore.DataProtection.StackExchangeRedis" />
     <PackageReference Include="Microsoft.AspNetCore.OpenApi" />
