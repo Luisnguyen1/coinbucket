@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/set-state-in-effect -- The count-up clock is an external animation source: each frame drives the displayed value until the target lands. */
 import { useEffect, useRef, useState } from 'react'
 
 /**
