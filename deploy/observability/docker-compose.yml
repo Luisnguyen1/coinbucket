@@ -1,0 +1,35 @@
+# OBS-002: self-hosted observability backend for staging / production-like environments.
+#
+# One Grafana LGTM container provides the OTLP collector (gRPC 4317, HTTP 4318), Prometheus (metrics),
+# Tempo (traces), Loki (logs) and Grafana (dashboards). The API exports to it over OTLP; the web app
+# sends errors to Sentry when VITE_SENTRY_DSN is set at build time.
+#
+# Start:
+#   $env:GRAFANA_ADMIN_PASSWORD = '<strong-password>'   # PowerShell
+#   docker compose -f deploy/observability/docker-compose.yml up -d
+# Then run the API with:
+#   $env:OTEL_EXPORTER_OTLP_ENDPOINT = 'http://localhost:4317'
+# Open http://localhost:3000 (user: admin, password: the value above).
+#
+# Keep this stack on a private network: it stores traces, logs and metrics for the whole service.
+
+name: coinbucket-observability
+
+services:
+  lgtm:
+    image: grafana/otel-lgtm:0.29.0
+    ports:
+      - "${GRAFANA_PORT:-3000}:3000"
+      - "${OTLP_GRPC_PORT:-4317}:4317"
+      - "${OTLP_HTTP_PORT:-4318}:4318"
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /otel-lgtm/grafana/conf/provisioning/dashboards/custom/coinbucket.json
+    volumes:
+      - lgtm-data:/data
+      - ./dashboards-provisioning.yaml:/otel-lgtm/grafana/conf/provisioning/dashboards/coinbucket.yaml:ro
+      - ./dashboards:/otel-lgtm/grafana/conf/provisioning/dashboards/custom:ro
+    restart: unless-stopped
+
+volumes:
+  lgtm-data:

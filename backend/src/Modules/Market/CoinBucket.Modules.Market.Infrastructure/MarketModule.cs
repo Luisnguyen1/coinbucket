@@ -2,6 +2,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Market.Application;
 using CoinBucket.Modules.Market.Application.Abstractions;
+using CoinBucket.Modules.Market.Application.Sync;
 using CoinBucket.Modules.Market.Infrastructure.Database;
 using CoinBucket.Modules.Market.Infrastructure.Locking;
 using CoinBucket.Modules.Market.Infrastructure.Providers;
@@ -42,6 +43,7 @@ public static class MarketModule
         services.AddScoped<ICandleReader, TimescaleCandleReader>();
         services.AddScoped<ISparklineReader, TimescaleSparklineReader>();
         services.AddScoped<TimescaleMaintenance>();
+        services.AddSingleton<MarketIngestionMetrics>();
         services.AddSingleton<ITickerPublisher, SignalRTickerPublisher>();
         services.AddScoped<Application.Alerts.IPriceAlertEvaluator, Application.Alerts.PriceAlertEvaluator>();
 

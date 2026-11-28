@@ -19,7 +19,11 @@ import { createRoot } from 'react-dom/client'
 
 import { bootstrapAuth, useAuthStore } from './features/auth/store'
 import { queryClient } from './lib/query-client'
+import { initSentry } from './lib/sentry'
 import { routeTree } from './routeTree.gen'
+
+// OBS-002: enable error tracking before any render when a DSN is configured at build time.
+initSentry()
 
 const router = createRouter({
   routeTree,

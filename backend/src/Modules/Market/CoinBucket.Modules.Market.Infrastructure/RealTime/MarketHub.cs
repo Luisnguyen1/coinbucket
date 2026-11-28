@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Infrastructure.Observability;
 using CoinBucket.Modules.Market.Application.Abstractions;
 using Microsoft.AspNetCore.SignalR;
 
@@ -18,9 +19,21 @@ public interface IMarketClient
 /// <c>TickerUpdated</c> batch, clients can join per-coin groups to receive <c>CoinTickUpdated</c> pushes
 /// sized for the coin-detail page.
 /// </summary>
-public sealed class MarketHub : Hub<IMarketClient>
+public sealed class MarketHub(HubConnectionMetrics metrics) : Hub<IMarketClient>
 {
     public const string Path = "/hubs/market";
+
+    public override async Task OnConnectedAsync()
+    {
+        metrics.Connected(nameof(MarketHub));
+        await base.OnConnectedAsync();
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        metrics.Disconnected(nameof(MarketHub));
+        await base.OnDisconnectedAsync(exception);
+    }
 
     /// <summary>Subscribes the calling connection to pushes for one coin (e.g. "bitcoin"). Case-insensitive.</summary>
     public Task SubscribeCoin(string slug) => Groups.AddToGroupAsync(Context.ConnectionId, CoinGroupName(slug));

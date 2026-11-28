@@ -19,14 +19,28 @@ public sealed partial class MarketDataSyncService(
     IPriceAlertEvaluator alertEvaluator,
     HybridCache cache,
     TimeProvider timeProvider,
+    MarketIngestionMetrics metrics,
     ILogger<MarketDataSyncService> logger
 )
 {
     public async Task<int> SyncAsync(int topCoins, CancellationToken cancellationToken)
     {
-        var quotes = await provider.GetTopCoinsAsync(topCoins, cancellationToken);
+        var startedAt = timeProvider.GetTimestamp();
+        IReadOnlyList<ProviderCoinQuote> quotes;
+        try
+        {
+            quotes = await provider.GetTopCoinsAsync(topCoins, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            metrics.RecordProviderError();
+            throw;
+        }
+
         if (quotes.Count == 0)
         {
+            // An empty feed is a provider anomaly: count it and leave the lag gauge growing.
+            metrics.RecordProviderError();
             return 0;
         }
 
@@ -66,6 +80,9 @@ public sealed partial class MarketDataSyncService(
         await db.SaveChangesAsync(cancellationToken);
         await cache.RemoveByTagAsync(MarketCacheTags.Market, cancellationToken);
         await tickerPublisher.PublishAsync(tickers, cancellationToken);
+
+        // Data is persisted and visible to readers: this is the point ingestion lag resets.
+        metrics.RecordSyncSuccess(timeProvider.GetElapsedTime(startedAt), quotes.Count);
 
         // GRW-001: alerts are evaluated on each tick batch, right after the prices land and clients are
         // notified. Failures are contained inside the evaluator so a bad alert can never break ingestion.
@@ -134,7 +151,16 @@ public sealed partial class MarketDataSyncService(
         CancellationToken cancellationToken
     )
     {
-        var points = await provider.GetPriceHistoryAsync(externalId, days, cancellationToken);
+        IReadOnlyList<PricePoint> points;
+        try
+        {
+            points = await provider.GetPriceHistoryAsync(externalId, days, cancellationToken);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            metrics.RecordProviderError();
+            throw;
+        }
         var earliest = await db
             .PriceTicks.Where(t => t.CoinId == coinId)
             .MinAsync(t => (DateTimeOffset?)t.Time, cancellationToken);

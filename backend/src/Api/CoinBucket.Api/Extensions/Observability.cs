@@ -1,5 +1,7 @@
 using System.Diagnostics;
 using System.Text.RegularExpressions;
+using CoinBucket.BuildingBlocks.Infrastructure.Observability;
+using CoinBucket.Modules.Market.Application.Sync;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using OpenTelemetry;
@@ -76,7 +78,12 @@ public static class Observability
                     .AddSource("CoinBucket.Email")
             )
             .WithMetrics(metrics =>
-                metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation()
+                metrics
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddRuntimeInstrumentation()
+                    .AddMeter(MarketIngestionMetrics.MeterName)
+                    .AddMeter(HubConnectionMetrics.MeterName)
             );
 
         if (otlpEndpoint is not null)

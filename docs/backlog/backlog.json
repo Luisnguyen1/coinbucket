@@ -251,7 +251,7 @@
               ],
               "size": "M",
               "priority": "P1",
-              "status": "todo",
+              "status": "done",
               "dependsOn": [
                 "OBS-001",
                 "FND-008"

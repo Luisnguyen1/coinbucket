@@ -3,6 +3,7 @@ using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Events;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using CoinBucket.BuildingBlocks.Infrastructure.Observability;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace CoinBucket.BuildingBlocks.Infrastructure;
@@ -16,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<IClientContext, ClientContext>();
         services.AddScoped<IEventBus, InProcessEventBus>();
         services.AddSingleton(TimeProvider.System);
+        services.AddSingleton<HubConnectionMetrics>();
 
         services.AddProblemDetails(options =>
             options.CustomizeProblemDetails = ctx =>

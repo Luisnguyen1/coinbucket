@@ -11,6 +11,9 @@
 #   STAGING_REDIS             Redis connection string for staging
 #   STAGING_JWT_SIGNING_KEY   JWT signing key for staging
 #
+# Optional repository variable (Settings -> Secrets and variables -> Actions -> Variables):
+#   VITE_SENTRY_DSN           public Sentry DSN baked into the web build (OBS-002); empty disables tracking
+#
 # The `migrate` and `deploy` jobs also use the GitHub Environment `staging` so they can be gated
 # with required reviewers / protected environments.
 #
@@ -94,6 +97,10 @@ jobs:
           push: true
           platforms: linux/amd64
           tags: ${{ steps.meta_web.outputs.tags }}
+          build-args: |
+            VITE_SENTRY_DSN=${{ vars.VITE_SENTRY_DSN }}
+            VITE_APP_ENV=staging
+            VITE_APP_RELEASE=${{ github.sha }}
           cache-from: type=gha,scope=web
           cache-to: type=gha,scope=web,mode=max
 

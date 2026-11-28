@@ -1,4 +1,5 @@
 using System.Security.Claims;
+using CoinBucket.BuildingBlocks.Infrastructure.Observability;
 using CoinBucket.Modules.Notifications.Application.Abstractions;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.SignalR;
@@ -22,9 +23,21 @@ public interface INotificationsClient
 /// so clients never subscribe — the server addresses them with <c>Clients.User(userId)</c>.
 /// </summary>
 [Authorize]
-public sealed class NotificationsHub : Hub<INotificationsClient>
+public sealed class NotificationsHub(HubConnectionMetrics metrics) : Hub<INotificationsClient>
 {
     public const string Path = "/hubs/notifications";
+
+    public override async Task OnConnectedAsync()
+    {
+        metrics.Connected(nameof(NotificationsHub));
+        await base.OnConnectedAsync();
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        metrics.Disconnected(nameof(NotificationsHub));
+        await base.OnDisconnectedAsync(exception);
+    }
 }
 
 /// <summary>

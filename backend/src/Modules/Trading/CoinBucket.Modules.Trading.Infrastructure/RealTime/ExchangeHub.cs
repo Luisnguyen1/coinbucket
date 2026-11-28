@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Infrastructure.Observability;
 using CoinBucket.Modules.Trading.Application;
 using CoinBucket.Modules.Trading.Infrastructure.MarketData;
 using Microsoft.AspNetCore.SignalR;
@@ -69,9 +70,21 @@ public sealed record TickerStatsPushDto(
 /// authenticate with the same query-string token as the other hubs). Subscribe/Unsubscribe join per-pair
 /// groups so pushes are scoped to what each client renders.
 /// </summary>
-public sealed class ExchangeHub : Hub<IExchangeClient>
+public sealed class ExchangeHub(HubConnectionMetrics metrics) : Hub<IExchangeClient>
 {
     public const string Path = "/hubs/exchange";
+
+    public override async Task OnConnectedAsync()
+    {
+        metrics.Connected(nameof(ExchangeHub));
+        await base.OnConnectedAsync();
+    }
+
+    public override async Task OnDisconnectedAsync(Exception? exception)
+    {
+        metrics.Disconnected(nameof(ExchangeHub));
+        await base.OnDisconnectedAsync(exception);
+    }
 
     /// <summary>Subscribes the calling connection to depth/trades/ticker pushes for one pair (e.g. "BTCUSDT").</summary>
     public Task Subscribe(string pair) =>

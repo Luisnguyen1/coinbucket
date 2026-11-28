@@ -150,7 +150,7 @@ Logs, traces, metrics and alerts so we can operate the platform with confidence.
 | ID | Feature | Area | Size | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
 | OBS-001 | Structured logging & tracing (Serilog + OpenTelemetry) | Backend | S | P0 | ⬜ | FND-001 |
-| OBS-002 | Production metrics, dashboards & frontend error tracking | DevOps | M | P1 | ⬜ | OBS-001, FND-008 |
+| OBS-002 | Production metrics, dashboards & frontend error tracking | DevOps | M | P1 | ✅ | OBS-001, FND-008 |
 | OBS-003 | Alerting & on-call runbooks | DevOps | S | P2 | ⬜ | OBS-002 |
 
 #### OBS-001 — Structured logging & tracing (Serilog + OpenTelemetry)
@@ -162,14 +162,14 @@ Acceptance criteria:
 - [ ] EF Core, HttpClient and Redis spans visible in Aspire Dashboard
 - [ ] No PII or secrets in logs (email masked, tokens never logged)
 
-#### OBS-002 — Production metrics, dashboards & frontend error tracking
+#### OBS-002 — Production metrics, dashboards & frontend error tracking ✅
 
 Ship OTel data to a production backend (Grafana/Prometheus/Tempo/Loki or a SaaS); dashboards for API latency, ingestion lag and SignalR connections; Sentry (or equivalent) in the frontend.
 
 Acceptance criteria:
-- [ ] Dashboards for RED metrics per endpoint
-- [ ] Ingestion lag and provider error rate visible
-- [ ] Frontend JS errors captured with release tags
+- [x] Dashboards for RED metrics per endpoint
+- [x] Ingestion lag and provider error rate visible
+- [x] Frontend JS errors captured with release tags
 
 #### OBS-003 — Alerting & on-call runbooks
 
