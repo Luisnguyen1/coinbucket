@@ -2,12 +2,14 @@ import { useEffect, useState } from 'react'
 import { Link, Outlet } from '@tanstack/react-router'
 import {
   ArrowLeft,
+  ArrowLeftRight,
   Coins,
   Gauge,
   LayoutDashboard,
   Menu,
   PanelLeftClose,
   PanelLeftOpen,
+  Percent,
   ReceiptText,
   ScrollText,
   ShieldCheck,
@@ -34,6 +36,8 @@ const NAV_ITEMS = [
     key: 'admin.nav.settlements',
     exact: true,
   },
+  { to: '/admin/trading/pairs', icon: ArrowLeftRight, key: 'admin.nav.pairs', exact: true },
+  { to: '/admin/trading/fees', icon: Percent, key: 'admin.nav.fees', exact: true },
   { to: '/admin/users', icon: Users, key: 'admin.nav.users', exact: true },
   { to: '/admin/kyc', icon: ShieldCheck, key: 'admin.nav.kyc', exact: true },
   { to: '/admin/audit', icon: ScrollText, key: 'admin.nav.audit', exact: true },

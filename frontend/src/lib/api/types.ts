@@ -64,6 +64,13 @@ export type ExchangeOpsSettlement = Schemas['ExchangeOpsSettlementDto']
 export type OpsAlert = Schemas['OpsAlertDto']
 export type SettlementJob = Schemas['SettlementJobDto']
 
+/** Exchange admin (ADX-001): pair filters/status and the maker/taker fee ladder. */
+export type AdminPair = Schemas['AdminPairDto']
+export type CreatePairInput = Schemas['CreatePairRequest']
+export type UpdatePairInput = Schemas['UpdatePairRequest']
+export type FeeTier = Schemas['FeeTierDto']
+export type UpdateFeeTierInput = Schemas['UpdateFeeTierItem']
+
 /** Account area (security settings, KYC, notifications, privacy). */
 export type Session = Schemas['SessionDto']
 export type LoginAttempt = Schemas['LoginAttemptDto']

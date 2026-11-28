@@ -905,6 +905,8 @@
       "closeMenu": "Đóng menu quản trị",
       "ops": "Vận hành sàn",
       "settlements": "Quyết toán",
+      "pairs": "Cặp giao dịch",
+      "fees": "Phí giao dịch",
       "backToApp": "Về ứng dụng"
     },
     "common": {
@@ -1020,6 +1022,97 @@
           "failed": "Quyết toán thất bại, hãy xem log để biết chi tiết.",
           "fallback": "Không thực hiện được thao tác: {{message}}"
         }
+      }
+    },
+    "pairs": {
+      "title": "Cặp giao dịch",
+      "subtitle": "Bộ lọc, trạng thái và phí của từng cặp. Mọi thay đổi đều được ghi audit.",
+      "create": "Tạo cặp",
+      "summary": "{{trading}} đang giao dịch · {{halted}} tạm dừng",
+      "empty": "Chưa có cặp giao dịch nào.",
+      "emptyBody": "Tạo cặp đầu tiên để engine bắt đầu nhận lệnh.",
+      "columns": {
+        "pair": "Cặp",
+        "status": "Trạng thái",
+        "tickSize": "Bước giá",
+        "stepSize": "Bước khối lượng",
+        "minNotional": "Giá trị tối thiểu",
+        "bandPercent": "Biên giá",
+        "updatedAt": "Cập nhật"
+      },
+      "actions": {
+        "label": "Thao tác",
+        "open": "Mở thao tác cho {{symbol}}",
+        "edit": "Sửa bộ lọc",
+        "halt": "Tạm dừng",
+        "resume": "Cho giao dịch lại"
+      },
+      "status": {
+        "trading": "Đang giao dịch",
+        "halted": "Tạm dừng",
+        "haltTitle": "Tạm dừng {{symbol}}?",
+        "haltBody": "Toàn bộ lệnh đang mở của cặp sẽ bị hủy và tiền được giải phóng theo luồng cancel. Cặp vẫn hiển thị nhưng không nhận lệnh mới.",
+        "resumeTitle": "Cho {{symbol}} giao dịch lại?",
+        "resumeBody": "Cặp sẽ nhận lệnh mới ngay sau khi cập nhật. Các lệnh đã hủy trước đó không được khôi phục.",
+        "halt": "Tạm dừng",
+        "resume": "Cho giao dịch lại",
+        "working": "Đang cập nhật…",
+        "error": "Không cập nhật được trạng thái: {{message}}"
+      },
+      "created": "Đã tạo cặp giao dịch.",
+      "saved": "Đã cập nhật cặp giao dịch.",
+      "form": {
+        "createTitle": "Tạo cặp giao dịch",
+        "createBody": "Engine sẽ được đăng ký ngay. Nếu không khởi động được, cặp được tạo ở trạng thái tạm dừng.",
+        "editTitle": "Sửa bộ lọc {{symbol}}",
+        "editBody": "Bộ lọc mới áp dụng cho lệnh mới; cấu hình trong engine thay đổi sau khi khởi động lại.",
+        "symbol": "Symbol",
+        "baseAsset": "Tài sản cơ sở",
+        "quoteAsset": "Tài sản định giá",
+        "tickSize": "Bước giá",
+        "stepSize": "Bước khối lượng",
+        "minNotional": "Giá trị tối thiểu",
+        "bandPercent": "Biên giá (%)",
+        "tickSizeHint": "Ví dụ 0.01",
+        "stepSizeHint": "Ví dụ 0.00001",
+        "minNotionalHint": "Tính bằng quote asset",
+        "bandPercentHint": "Từ 0 đến 100; để trống dùng mặc định",
+        "required": "Vui lòng nhập {{field}}.",
+        "positive": "{{field}} phải là số lớn hơn 0.",
+        "nonNegative": "{{field}} phải là số lớn hơn hoặc bằng 0.",
+        "assetPattern": "{{field}} chỉ gồm chữ và số.",
+        "symbolPattern": "Symbol chỉ gồm chữ và số, ví dụ BTCUSDT.",
+        "sameAssets": "Tài sản cơ sở và tài sản định giá phải khác nhau.",
+        "band": "Biên giá phải lớn hơn 0 và không quá 100.",
+        "saving": "Đang lưu…",
+        "save": "Lưu thay đổi",
+        "create": "Tạo cặp",
+        "errors": {
+          "duplicate": "Cặp này đã tồn tại.",
+          "notFound": "Không tìm thấy cặp này.",
+          "fallback": "Không lưu được cặp: {{message}}"
+        }
+      }
+    },
+    "fees": {
+      "title": "Phí giao dịch",
+      "subtitle": "Phí maker/taker theo bậc VIP. Ngưỡng volume cố định; mọi thay đổi đều được ghi audit.",
+      "save": "Lưu bảng phí",
+      "saving": "Đang lưu…",
+      "saved": "Đã cập nhật bảng phí.",
+      "hint": "Nhập phí theo basis point (bps), từ 0 đến {{max}}. 100 bps = 1%.",
+      "invalid": "Phí phải là số nguyên từ 0 đến {{max}} bps.",
+      "empty": "Chưa có bậc phí nào.",
+      "saveError": "Không lưu được bảng phí: {{message}}",
+      "columns": {
+        "tier": "Bậc",
+        "threshold": "Ngưỡng volume 30 ngày",
+        "maker": "Maker (bps)",
+        "makerPercent": "Maker (%)",
+        "taker": "Taker (bps)",
+        "takerPercent": "Taker (%)",
+        "makerAria": "Phí maker bậc {{tier}} (bps)",
+        "takerAria": "Phí taker bậc {{tier}} (bps)"
       }
     },
     "dashboard": {

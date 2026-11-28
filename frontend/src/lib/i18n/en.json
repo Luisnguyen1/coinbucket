@@ -905,6 +905,8 @@
       "closeMenu": "Close admin menu",
       "ops": "Exchange ops",
       "settlements": "Settlements",
+      "pairs": "Trading pairs",
+      "fees": "Trading fees",
       "backToApp": "Back to app"
     },
     "common": {
@@ -1020,6 +1022,97 @@
           "failed": "Settlement failed; check the logs for details.",
           "fallback": "The action failed: {{message}}"
         }
+      }
+    },
+    "pairs": {
+      "title": "Trading pairs",
+      "subtitle": "Filters, status and fees for every pair. Every change is audited.",
+      "create": "Create pair",
+      "summary": "{{trading}} trading · {{halted}} halted",
+      "empty": "No trading pairs yet.",
+      "emptyBody": "Create the first pair so the engine can accept orders.",
+      "columns": {
+        "pair": "Pair",
+        "status": "Status",
+        "tickSize": "Tick size",
+        "stepSize": "Step size",
+        "minNotional": "Min notional",
+        "bandPercent": "Band",
+        "updatedAt": "Updated"
+      },
+      "actions": {
+        "label": "Actions",
+        "open": "Open actions for {{symbol}}",
+        "edit": "Edit filters",
+        "halt": "Halt",
+        "resume": "Resume trading"
+      },
+      "status": {
+        "trading": "Trading",
+        "halted": "Halted",
+        "haltTitle": "Halt {{symbol}}?",
+        "haltBody": "Every open order on the pair is cancelled and funds are released through the normal cancel path. The pair stays visible but accepts no new orders.",
+        "resumeTitle": "Resume {{symbol}}?",
+        "resumeBody": "The pair accepts new orders as soon as it is updated. Orders cancelled earlier are not restored.",
+        "halt": "Halt",
+        "resume": "Resume trading",
+        "working": "Updating…",
+        "error": "Could not update the status: {{message}}"
+      },
+      "created": "Trading pair created.",
+      "saved": "Trading pair updated.",
+      "form": {
+        "createTitle": "Create trading pair",
+        "createBody": "The engine is registered immediately. If it cannot start, the pair is created halted.",
+        "editTitle": "Edit filters for {{symbol}}",
+        "editBody": "New filters apply to new orders; the engine config changes after a restart.",
+        "symbol": "Symbol",
+        "baseAsset": "Base asset",
+        "quoteAsset": "Quote asset",
+        "tickSize": "Tick size",
+        "stepSize": "Step size",
+        "minNotional": "Min notional",
+        "bandPercent": "Band (%)",
+        "tickSizeHint": "For example 0.01",
+        "stepSizeHint": "For example 0.00001",
+        "minNotionalHint": "Denominated in the quote asset",
+        "bandPercentHint": "0 to 100; leave empty for the default",
+        "required": "Enter {{field}}.",
+        "positive": "{{field}} must be a number greater than 0.",
+        "nonNegative": "{{field}} must be a number greater than or equal to 0.",
+        "assetPattern": "{{field}} may only contain letters and digits.",
+        "symbolPattern": "The symbol may only contain letters and digits, for example BTCUSDT.",
+        "sameAssets": "Base and quote assets must differ.",
+        "band": "The band must be greater than 0 and at most 100.",
+        "saving": "Saving…",
+        "save": "Save changes",
+        "create": "Create pair",
+        "errors": {
+          "duplicate": "This pair already exists.",
+          "notFound": "This pair no longer exists.",
+          "fallback": "Could not save the pair: {{message}}"
+        }
+      }
+    },
+    "fees": {
+      "title": "Trading fees",
+      "subtitle": "Maker/taker fees by VIP tier. Volume thresholds are fixed; every change is audited.",
+      "save": "Save fee schedule",
+      "saving": "Saving…",
+      "saved": "Fee schedule updated.",
+      "hint": "Enter fees in basis points (bps), from 0 to {{max}}. 100 bps = 1%.",
+      "invalid": "Fees must be whole numbers from 0 to {{max}} bps.",
+      "empty": "No fee tiers yet.",
+      "saveError": "Could not save the fee schedule: {{message}}",
+      "columns": {
+        "tier": "Tier",
+        "threshold": "30-day volume threshold",
+        "maker": "Maker (bps)",
+        "makerPercent": "Maker (%)",
+        "taker": "Taker (bps)",
+        "takerPercent": "Taker (%)",
+        "makerAria": "Maker fee for tier {{tier}} (bps)",
+        "takerAria": "Taker fee for tier {{tier}} (bps)"
       }
     },
     "dashboard": {

@@ -1,6 +1,13 @@
 import { queryOptions } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/lib/api/client'
+import type {
+  AdminPair,
+  CreatePairInput,
+  FeeTier,
+  UpdateFeeTierInput,
+  UpdatePairInput,
+} from '@/lib/api/types'
 
 /** Trạng thái lọc của trang quyết toán; khớp với query `status` của API. */
 export type SettlementStatus = 'failed' | 'pending' | 'settled' | 'all'
@@ -18,6 +25,8 @@ export const adminTradingKeys = {
   settlements: () => [...adminTradingKeys.all, 'settlements'] as const,
   settlementList: (params: SettlementJobsParams) =>
     [...adminTradingKeys.settlements(), params] as const,
+  pairs: () => [...adminTradingKeys.all, 'pairs'] as const,
+  fees: () => [...adminTradingKeys.all, 'fees'] as const,
 }
 
 export const adminTradingQueries = {
@@ -40,6 +49,18 @@ export const adminTradingQueries = {
           }),
         ),
     }),
+  /** ADX-001: danh sách cặp kèm bộ lọc và trạng thái để admin sửa. */
+  pairs: () =>
+    queryOptions({
+      queryKey: adminTradingKeys.pairs(),
+      queryFn: () => unwrap(api.GET('/api/trading/admin/pairs')),
+    }),
+  /** ADX-001: bảng phí maker/taker theo bậc VIP. */
+  fees: () =>
+    queryOptions({
+      queryKey: adminTradingKeys.fees(),
+      queryFn: () => unwrap(api.GET('/api/trading/admin/fees')),
+    }),
 }
 
 export const adminTradingApi = {
@@ -52,4 +73,21 @@ export const adminTradingApi = {
       }),
     )
   },
+
+  /** ADX-001: tạo cặp mới. Engine được đăng ký trước; nếu lỗi thì cặp vào trạng thái halted. */
+  createPair: (input: CreatePairInput): Promise<AdminPair> =>
+    unwrap(api.POST('/api/trading/admin/pairs', { body: input })),
+
+  /** ADX-001: sửa bộ lọc hoặc tạm dừng/cho giao dịch lại; API tự ghi audit. */
+  updatePair: (symbol: string, input: UpdatePairInput): Promise<AdminPair> =>
+    unwrap(
+      api.PUT('/api/trading/admin/pairs/{symbol}', {
+        params: { path: { symbol } },
+        body: input,
+      }),
+    ),
+
+  /** ADX-001: cập nhật phí maker/taker của các bậc đã có; ngưỡng volume là cố định. */
+  updateFeeSchedule: (tiers: UpdateFeeTierInput[]): Promise<FeeTier[]> =>
+    unwrap(api.PUT('/api/trading/admin/fees', { body: { tiers } })),
 }

@@ -39,7 +39,9 @@ import { Route as TradeIndexRouteImport } from './routes/trade/index'
 import { Route as TradePairRouteImport } from './routes/trade/$pair'
 import { Route as AdminKycIndexRouteImport } from './routes/admin/kyc/index'
 import { Route as AdminKycLimitsRouteImport } from './routes/admin/kyc/limits'
+import { Route as AdminTradingFeesRouteImport } from './routes/admin/trading/fees'
 import { Route as AdminTradingOpsRouteImport } from './routes/admin/trading/ops'
+import { Route as AdminTradingPairsRouteImport } from './routes/admin/trading/pairs'
 import { Route as AdminTradingSettlementsRouteImport } from './routes/admin/trading/settlements'
 
 const IndexRoute = IndexRouteImport.update({
@@ -192,9 +194,19 @@ const AdminKycLimitsRoute = AdminKycLimitsRouteImport.update({
   path: '/kyc/limits',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminTradingFeesRoute = AdminTradingFeesRouteImport.update({
+  id: '/trading/fees',
+  path: '/trading/fees',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminTradingOpsRoute = AdminTradingOpsRouteImport.update({
   id: '/trading/ops',
   path: '/trading/ops',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminTradingPairsRoute = AdminTradingPairsRouteImport.update({
+  id: '/trading/pairs',
+  path: '/trading/pairs',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminTradingSettlementsRoute = AdminTradingSettlementsRouteImport.update({
@@ -233,7 +245,9 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/trade/': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/trading/fees': typeof AdminTradingFeesRoute
   '/admin/trading/ops': typeof AdminTradingOpsRoute
+  '/admin/trading/pairs': typeof AdminTradingPairsRoute
   '/admin/trading/settlements': typeof AdminTradingSettlementsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
@@ -265,7 +279,9 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/trade': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/trading/fees': typeof AdminTradingFeesRoute
   '/admin/trading/ops': typeof AdminTradingOpsRoute
+  '/admin/trading/pairs': typeof AdminTradingPairsRoute
   '/admin/trading/settlements': typeof AdminTradingSettlementsRoute
   '/admin/kyc': typeof AdminKycIndexRoute
 }
@@ -300,7 +316,9 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/trade/': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
+  '/admin/trading/fees': typeof AdminTradingFeesRoute
   '/admin/trading/ops': typeof AdminTradingOpsRoute
+  '/admin/trading/pairs': typeof AdminTradingPairsRoute
   '/admin/trading/settlements': typeof AdminTradingSettlementsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
@@ -336,7 +354,9 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/trade/'
     | '/admin/kyc/limits'
+    | '/admin/trading/fees'
     | '/admin/trading/ops'
+    | '/admin/trading/pairs'
     | '/admin/trading/settlements'
     | '/admin/kyc/'
   fileRoutesByTo: FileRoutesByTo
@@ -368,7 +388,9 @@ export interface FileRouteTypes {
     | '/admin'
     | '/trade'
     | '/admin/kyc/limits'
+    | '/admin/trading/fees'
     | '/admin/trading/ops'
+    | '/admin/trading/pairs'
     | '/admin/trading/settlements'
     | '/admin/kyc'
   id:
@@ -402,7 +424,9 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/trade/'
     | '/admin/kyc/limits'
+    | '/admin/trading/fees'
     | '/admin/trading/ops'
+    | '/admin/trading/pairs'
     | '/admin/trading/settlements'
     | '/admin/kyc/'
   fileRoutesById: FileRoutesById
@@ -639,11 +663,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminKycLimitsRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/trading/fees': {
+      id: '/admin/trading/fees'
+      path: '/trading/fees'
+      fullPath: '/admin/trading/fees'
+      preLoaderRoute: typeof AdminTradingFeesRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/trading/ops': {
       id: '/admin/trading/ops'
       path: '/trading/ops'
       fullPath: '/admin/trading/ops'
       preLoaderRoute: typeof AdminTradingOpsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/trading/pairs': {
+      id: '/admin/trading/pairs'
+      path: '/trading/pairs'
+      fullPath: '/admin/trading/pairs'
+      preLoaderRoute: typeof AdminTradingPairsRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/trading/settlements': {
@@ -687,7 +725,9 @@ interface AdminRouteChildren {
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
   AdminKycLimitsRoute: typeof AdminKycLimitsRoute
+  AdminTradingFeesRoute: typeof AdminTradingFeesRoute
   AdminTradingOpsRoute: typeof AdminTradingOpsRoute
+  AdminTradingPairsRoute: typeof AdminTradingPairsRoute
   AdminTradingSettlementsRoute: typeof AdminTradingSettlementsRoute
   AdminKycIndexRoute: typeof AdminKycIndexRoute
 }
@@ -697,7 +737,9 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
   AdminKycLimitsRoute: AdminKycLimitsRoute,
+  AdminTradingFeesRoute: AdminTradingFeesRoute,
   AdminTradingOpsRoute: AdminTradingOpsRoute,
+  AdminTradingPairsRoute: AdminTradingPairsRoute,
   AdminTradingSettlementsRoute: AdminTradingSettlementsRoute,
   AdminKycIndexRoute: AdminKycIndexRoute,
 }
