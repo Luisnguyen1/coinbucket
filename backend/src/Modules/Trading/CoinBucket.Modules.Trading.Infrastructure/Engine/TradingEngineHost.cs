@@ -42,6 +42,7 @@ public sealed class TradingEngineHost
     private Task? _eventPump;
     private Task? _snapshotWriter;
     private volatile int _phase; // 0 = created, 1 = running, 2 = stopped
+    private volatile bool _recovering; // true between StartAsync's first recovery and the last pair joining
 
     public TradingEngineHost(
         ICommandLogStore commandLog,
@@ -73,35 +74,47 @@ public sealed class TradingEngineHost
         }
     }
 
-    /// <summary>ADX-002: true khi host đã chạy và đang nhận lệnh (không tính lúc đang khôi phục).</summary>
+    /// <summary>ADX-002: true khi host đã khởi động; trạng thái khôi phục của từng cặp nằm trong <see cref="GetStats"/>.</summary>
     public bool EngineEnabled => _phase == 1;
 
     /// <summary>
     /// ADX-002: ảnh chụp số liệu vận hành của từng cặp. Chỉ đọc bộ đếm in-memory, không chạm database.
-    /// Trong lúc khởi động (phase 0) trả về các cặp đã đăng ký với cờ <c>Recovering</c>.
+    /// Trước khi host chạy và trong lúc khôi phục, trả về mọi cặp sẽ chạy (options + đã đăng ký) với cờ
+    /// <c>Recovering</c>.
     /// </summary>
     public IReadOnlyList<EnginePairStats> GetStats()
     {
         PairState[] states;
-        PairConfig[] recovering;
+        PairConfig[] configs;
+        bool recovering;
         lock (_gate)
         {
             states = [.. _pairs];
-            recovering = _phase == 0 ? [.. _registeredPairs.Values] : [];
+            recovering = _recovering || _phase == 0;
+            configs = recovering ? [.. BuildConfigs()] : [];
         }
 
-        if (states.Length > 0)
+        // Đang khôi phục (hoặc chưa start): engine chưa sẵn sàng cho mọi cặp sẽ chạy.
+        if (recovering)
         {
             var now = _time.GetUtcNow();
-            return [.. states.Select(s => s.ToStats(_phase == 1, now))];
+            var bySymbol = states.ToDictionary(s => s.Config.Symbol, StringComparer.Ordinal);
+            return
+            [
+                .. configs
+                    .OrderBy(c => c.Symbol, StringComparer.Ordinal)
+                    .Select(c =>
+                        bySymbol.TryGetValue(c.Symbol, out var state)
+                            ? state.ToStats(false, now) with
+                            {
+                                Recovering = true,
+                            }
+                            : new EnginePairStats(c.Symbol, false, true, 0, 0, 0, 0, 0, null)
+                    ),
+            ];
         }
 
-        return
-        [
-            .. recovering
-                .OrderBy(c => c.Symbol, StringComparer.Ordinal)
-                .Select(c => new EnginePairStats(c.Symbol, false, true, 0, 0, 0, 0, 0, null)),
-        ];
+        return [.. states.Select(s => s.ToStats(_phase == 1, _time.GetUtcNow()))];
     }
 
     /// <summary>Registers or replaces a pair's config. Must be called before <see cref="StartAsync"/>.</summary>
@@ -169,7 +182,7 @@ public sealed class TradingEngineHost
                 return true;
             }
 
-            if (_phase != 1)
+            if (_phase != 1 || _recovering)
             {
                 return false;
             }
@@ -220,6 +233,7 @@ public sealed class TradingEngineHost
 
             configs = BuildConfigs();
             _phase = 1; // set before spawning loops so SubmitAsync works as soon as they run
+            _recovering = true;
         }
 
         var startedAt = _time.GetTimestamp();
@@ -243,6 +257,7 @@ public sealed class TradingEngineHost
             _pairs = states;
             _eventPump = Task.Run(RunEventPumpAsync);
             _snapshotWriter = Task.Run(RunSnapshotWriterAsync);
+            _recovering = false;
         }
 
         _log.HostStarted(states.Count, _time.GetElapsedTime(startedAt).Milliseconds);

@@ -14,6 +14,7 @@
     <ProjectReference Include="..\..\src\Modules\Trading\CoinBucket.Modules.Trading.Contracts\CoinBucket.Modules.Trading.Contracts.csproj" />
     <ProjectReference Include="..\..\src\Modules\Trading\CoinBucket.Modules.Trading.Domain\CoinBucket.Modules.Trading.Domain.csproj" />
     <ProjectReference Include="..\..\src\Modules\Trading\CoinBucket.Modules.Trading.Application\CoinBucket.Modules.Trading.Application.csproj" />
+    <ProjectReference Include="..\..\src\Modules\Trading\CoinBucket.Modules.Trading.Infrastructure\CoinBucket.Modules.Trading.Infrastructure.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="FluentValidation" />
