@@ -1,6 +1,5 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-
-const LAYOUT_EFFECT = typeof window !== 'undefined' ? useLayoutEffect : useEffect
+/* eslint-disable react-hooks/set-state-in-effect -- The count-up clock is an external animation source: the first frame is committed in a layout effect so the final value never flashes before the animation starts. */
+import { useLayoutEffect, useRef, useState } from 'react'
 
 /**
  * Count-up for hero numerals: animates 0 → `target` once, on first paint of the
@@ -13,7 +12,7 @@ export function useCountUp(target: number | null, durationMs = 700): number | nu
   const [value, setValue] = useState<number | null>(target)
   const animatedRef = useRef(false)
 
-  LAYOUT_EFFECT(() => {
+  useLayoutEffect(() => {
     if (target == null) {
       setValue(null)
       return

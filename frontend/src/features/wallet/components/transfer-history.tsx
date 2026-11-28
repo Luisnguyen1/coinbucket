@@ -119,12 +119,9 @@ function HistoryTableState({
   const { t } = useTranslation()
   const [page, setPage] = useState(1)
   const totalPages = Math.max(1, Math.ceil(count / PAGE_SIZE))
+  // Clamp during render instead of syncing state in an effect: a live poll can shrink the list,
+  // and the view must stay inside the new range without a second render pass.
   const safePage = Math.min(page, totalPages)
-
-  // A live poll can grow the list; keep the view pinned inside the new range.
-  useEffect(() => {
-    if (page > totalPages) setPage(totalPages)
-  }, [page, totalPages])
 
   if (isError) {
     return <p className="py-8 text-center text-sm text-destructive">{error}</p>
@@ -258,7 +255,10 @@ function WithdrawalRow({ withdrawal }: { withdrawal: WalletWithdrawal }) {
         <div className="flex flex-col gap-0.5">
           <WithdrawalStatusChip status={withdrawal.status} />
           {withdrawal.rejectionReason && (
-            <span className="max-w-48 truncate text-xs text-down" title={withdrawal.rejectionReason}>
+            <span
+              className="max-w-48 truncate text-xs text-down"
+              title={withdrawal.rejectionReason}
+            >
               {withdrawal.rejectionReason}
             </span>
           )}
