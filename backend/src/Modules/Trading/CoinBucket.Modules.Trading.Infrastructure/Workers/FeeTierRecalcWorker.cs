@@ -79,17 +79,19 @@ internal sealed partial class FeeTierRecalcWorker(
         var from = now.AddDays(-30);
 
         // Volume per user as the union of their maker and taker fills (quote notional).
+        // Làm tròn 18 chữ số thập phân: numeric(38,18) × numeric(38,18) cho ra scale 36,
+        // vượt quá giới hạn decimal của .NET khi đọc kết quả.
         var makerRows = await db
             .TradeExecutions.AsNoTracking()
             .Where(t => t.ExecutedAt >= from)
             .GroupBy(t => t.MakerUserId)
-            .Select(g => new { UserId = g.Key, Volume = g.Sum(t => t.Price * t.Quantity) })
+            .Select(g => new { UserId = g.Key, Volume = g.Sum(t => Math.Round(t.Price * t.Quantity, 18)) })
             .ToListAsync(ct);
         var takerRows = await db
             .TradeExecutions.AsNoTracking()
             .Where(t => t.ExecutedAt >= from)
             .GroupBy(t => t.TakerUserId)
-            .Select(g => new { UserId = g.Key, Volume = g.Sum(t => t.Price * t.Quantity) })
+            .Select(g => new { UserId = g.Key, Volume = g.Sum(t => Math.Round(t.Price * t.Quantity, 18)) })
             .ToListAsync(ct);
 
         var volumes = makerRows
