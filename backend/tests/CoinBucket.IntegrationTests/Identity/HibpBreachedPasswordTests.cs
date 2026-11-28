@@ -36,7 +36,7 @@ public class HibpBreachedPasswordTests(ApiFactory factory)
         );
 
         // The default configuration never calls HIBP, so even a breached password is accepted.
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
     }
 
     [Fact]
@@ -55,7 +55,7 @@ public class HibpBreachedPasswordTests(ApiFactory factory)
             },
             Ct
         );
-        random.StatusCode.ShouldBe(HttpStatusCode.Created);
+        random.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var breached = await client.PostAsJsonAsync(
             "/api/auth/register",
@@ -76,7 +76,7 @@ public class HibpBreachedPasswordTests(ApiFactory factory)
         else
         {
             // Fail-open: an unreachable HIBP must never block registration.
-            breached.StatusCode.ShouldBe(HttpStatusCode.Created);
+            breached.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         }
     }
 

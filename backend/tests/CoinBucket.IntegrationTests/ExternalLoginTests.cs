@@ -45,7 +45,7 @@ public class ExternalLoginTests(ApiFactory factory)
 
         var session = await RefreshAsync(client);
         session.User.Email.ShouldBe(email);
-        session.User.EmailVerified.ShouldBeTrue();
+        session.User.EmailConfirmed.ShouldBeTrue();
         session.User.DisplayName.ShouldBe("Alice Google");
     }
 
@@ -342,7 +342,7 @@ public class ExternalLoginTests(ApiFactory factory)
 
     private sealed record ExternalLogin(string Provider, string DisplayName);
 
-    private sealed record User(Guid Id, string Email, string DisplayName, bool EmailVerified);
+    private sealed record User(Guid Id, string Email, string DisplayName, bool EmailConfirmed);
 
     private sealed record AuthResponse(string AccessToken, DateTimeOffset ExpiresAt, User User);
 }

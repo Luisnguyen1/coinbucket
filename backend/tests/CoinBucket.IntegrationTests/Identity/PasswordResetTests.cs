@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CoinBucket.IntegrationTests.Infrastructure;
 using CoinBucket.Modules.Identity.Domain.Users;
@@ -134,8 +135,16 @@ public class PasswordResetTests(ApiFactory factory)
             },
             Ct
         );
-        response.StatusCode.ShouldBe(HttpStatusCode.Created);
-        return (await response.Content.ReadFromJsonAsync<RegisteredUser>(Ct))!;
+        response.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        // Register no longer returns the user id (anti-enumeration); log in and read the profile instead.
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
+        login.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var auth = (await login.Content.ReadFromJsonAsync<LoginResponse>(Ct))!;
+        using var meRequest = new HttpRequestMessage(HttpMethod.Get, "/api/auth/me");
+        meRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
+        var me = await client.SendAsync(meRequest, Ct);
+        return (await me.Content.ReadFromJsonAsync<RegisteredUser>(Ct))!;
     }
 
     private async Task<string> GenerateResetTokenAsync(Guid userId)
@@ -147,4 +156,6 @@ public class PasswordResetTests(ApiFactory factory)
     }
 
     private sealed record RegisteredUser(Guid Id, string Email, string DisplayName, bool EmailConfirmed);
+
+    private sealed record LoginResponse(string AccessToken);
 }

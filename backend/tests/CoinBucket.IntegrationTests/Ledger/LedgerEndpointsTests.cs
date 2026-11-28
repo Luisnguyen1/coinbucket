@@ -355,19 +355,8 @@ public class LedgerEndpointsTests(LedgerApiFactory factory)
     {
         var client = factory.CreateHttpsClient();
         var email = $"ledger-{Guid.NewGuid():N}@example.com";
-        var register = await client.PostAsJsonAsync(
-            "/api/auth/register",
-            new
-            {
-                email,
-                password = Password,
-                displayName = "Led",
-            },
-            Ct
-        );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var created = (await register.Content.ReadFromJsonAsync<RegisteredResponse>(Ct))!;
-        return (client, created.Id);
+        var userId = await RegisterAndLoginAsync(client, email);
+        return (client, userId);
     }
 
     private async Task<HttpClient> AuthenticatedClientAsync()
@@ -406,14 +395,16 @@ public class LedgerEndpointsTests(LedgerApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var created = (await register.Content.ReadFromJsonAsync<RegisteredResponse>(Ct))!;
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
         var auth = (await login.Content.ReadFromJsonAsync<AuthResponse>(Ct))!;
         client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", auth.AccessToken);
-        return created.Id;
+
+        // Register no longer returns the user id (anti-enumeration); read it from the authenticated profile.
+        var me = (await client.GetFromJsonAsync<RegisteredResponse>("/api/auth/me", Ct))!;
+        return me.Id;
     }
 
     private sealed record RegisteredResponse(Guid Id, string Email, string DisplayName, bool EmailConfirmed);
