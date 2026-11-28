@@ -2320,7 +2320,7 @@
               ],
               "size": "M",
               "priority": "P1",
-              "status": "todo",
+              "status": "done",
               "dependsOn": [
                 "TRD-001",
                 "TRD-008",
@@ -2346,7 +2346,7 @@
               ],
               "size": "M",
               "priority": "P2",
-              "status": "todo",
+              "status": "done",
               "dependsOn": [
                 "TRD-004",
                 "OBS-002"

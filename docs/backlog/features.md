@@ -1024,24 +1024,24 @@ Admin tooling to run the exchange.
 
 | ID | Feature | Area | Size | Priority | Status | Depends on |
 |---|---|---|---|---|---|---|
-| ADX-001 | Pair & fee management UI | Full-stack | M | P1 | ⬜ | TRD-001, TRD-008, ADM-001 |
-| ADX-002 | Exchange ops dashboard | Full-stack | M | P2 | ⬜ | TRD-004, OBS-002 |
+| ADX-001 | Pair & fee management UI | Full-stack | M | P1 | ✅ | TRD-001, TRD-008, ADM-001 |
+| ADX-002 | Exchange ops dashboard | Full-stack | M | P2 | ✅ | TRD-004, OBS-002 |
 
-#### ADX-001 — Pair & fee management UI
+#### ADX-001 — Pair & fee management UI ✅
 
 List/halt/resume pairs and edit fee tiers with approval and audit.
 
 Acceptance criteria:
-- [ ] Halting a pair cancels or freezes orders per policy
-- [ ] Changes audited
+- [x] Halting a pair cancels or freezes orders per policy
+- [x] Changes audited
 
-#### ADX-002 — Exchange ops dashboard
+#### ADX-002 — Exchange ops dashboard ✅
 
 Engine health, queue lag, volume, open interest and settlement status in one view.
 
 Acceptance criteria:
-- [ ] Engine lag and last sequence visible
-- [ ] Settlement backlog alerts
+- [x] Engine lag and last sequence visible
+- [x] Settlement backlog alerts
 
 ---
 
