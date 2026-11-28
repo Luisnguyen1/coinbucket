@@ -36,8 +36,7 @@ public sealed class PortfolioTests(ApiFactory api)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var created = await register.Content.ReadFromJsonAsync<JsonElement>(Ct);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
         var auth = await login.Content.ReadFromJsonAsync<JsonElement>(Ct);
@@ -45,7 +44,9 @@ public sealed class PortfolioTests(ApiFactory api)
             "Bearer",
             auth.GetProperty("accessToken").GetString()
         );
-        return (client, Guid.Parse(created.GetProperty("id").GetString()!));
+        // Register no longer returns the user id (anti-enumeration); read it from the authenticated profile.
+        var me = await client.GetFromJsonAsync<JsonElement>("/api/auth/me", Ct);
+        return (client, me.GetProperty("id").GetGuid());
     }
 
     private async Task<decimal> ReferencePriceAsync()

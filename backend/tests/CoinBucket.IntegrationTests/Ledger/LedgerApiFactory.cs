@@ -5,6 +5,7 @@ using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
@@ -58,6 +59,9 @@ public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLif
         builder.UseSetting("MarketData:EnableSync", "false");
         builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "1000");
         builder.UseSetting("RateLimiting:AuthMailPermitsPerMinute", "1000");
+        builder.UseSetting("RateLimiting:Auth:Login:PermitLimit", "1000");
+        builder.UseSetting("RateLimiting:Auth:Register:PermitLimit", "1000");
+        builder.UseSetting("RateLimiting:Auth:Reset:PermitLimit", "1000");
         builder.UseSetting("Email:Smtp:Host", _mailpit.Hostname);
         builder.UseSetting("Email:Smtp:Port", _mailpit.GetMappedPublicPort(1025).ToString());
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
@@ -100,6 +104,9 @@ public sealed class LedgerApiFactory : WebApplicationFactory<Program>, IAsyncLif
         grant.Parameters.AddWithValue("userId", userId);
         grant.Parameters.AddWithValue("upper", AdminRole.ToUpperInvariant());
         await grant.ExecuteNonQueryAsync();
+
+        // RolesClaimsTransformation caches role lists for 60s; drop the entry so the grant applies now.
+        await Services.GetRequiredService<HybridCache>().RemoveAsync($"identity:roles:{userId}");
     }
 }
 

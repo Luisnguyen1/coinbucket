@@ -156,7 +156,7 @@ public class NotificationCenterTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
