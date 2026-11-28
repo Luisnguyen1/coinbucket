@@ -349,7 +349,7 @@ Rich coin pages with stats and interactive charts.
 | DTL-001 | Coin detail API & page | Full-stack | M | P0 | ✅ | MKT-002 |
 | DTL-002 | Interactive price chart (lightweight-charts) | Frontend | M | P0 | ✅ | MKT-003, DTL-001 |
 | DTL-003 | Chart enhancements (volume, line/candle toggle, range presets) | Frontend | S | P1 | ⬜ | DTL-002 |
-| DTL-004 | Live price on detail page | Frontend | XS | P1 | ⬜ | RT-001, DTL-001 |
+| DTL-004 | Live price on detail page | Frontend | XS | P1 | ✅ | RT-001, DTL-001 |
 
 #### DTL-001 — Coin detail API & page ✅
 
@@ -376,13 +376,13 @@ Acceptance criteria:
 - [ ] Range presets map to suitable intervals
 - [ ] Crosshair shows OHLCV values
 
-#### DTL-004 — Live price on detail page
+#### DTL-004 — Live price on detail page ✅
 
 Detail page price and last candle update live from SignalR ticks.
 
 Acceptance criteria:
-- [ ] Price flashes green/red on change
-- [ ] Last candle updates without refetch
+- [x] Price flashes green/red on change
+- [x] Last candle updates without refetch
 
 ### EPIC-RT · Real-time Updates
 

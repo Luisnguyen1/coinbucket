@@ -210,7 +210,7 @@ function CoinPage() {
                 {t('market.coin.noHistory')}
               </p>
             ) : candles.data ? (
-              <CandleChart candles={candles.data} />
+              <CandleChart candles={candles.data} livePrice={data.price} />
             ) : (
               <Skeleton className="h-[380px]" />
             )}

@@ -770,7 +770,7 @@
               ],
               "size": "XS",
               "priority": "P1",
-              "status": "todo",
+              "status": "done",
               "dependsOn": [
                 "RT-001",
                 "DTL-001"

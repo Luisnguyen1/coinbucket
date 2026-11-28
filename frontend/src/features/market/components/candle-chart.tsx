@@ -12,6 +12,8 @@ import { useEffect, useRef } from 'react'
 import type { Candle } from '@/lib/api/types'
 import { useThemeStore, type Theme } from '@/lib/theme'
 
+import { withLivePrice } from './live-candle'
+
 // lightweight-charts needs concrete colors (it cannot read CSS variables / oklch).
 // Hex mirrors of the --up/--down/muted-foreground tokens (Binance-anchored palette, DESIGN.md).
 const UP = '#0ECB81'
@@ -36,7 +38,15 @@ const PALETTE: Record<
   },
 }
 
-export function CandleChart({ candles, height = 380 }: { candles: Candle[]; height?: number }) {
+export function CandleChart({
+  candles,
+  livePrice,
+  height = 380,
+}: {
+  candles: Candle[]
+  livePrice?: number
+  height?: number
+}) {
   const containerRef = useRef<HTMLDivElement>(null)
   const chartRef = useRef<IChartApi | null>(null)
   const seriesRef = useRef<ISeriesApi<'Candlestick'> | null>(null)
@@ -110,6 +120,17 @@ export function CandleChart({ candles, height = 380 }: { candles: Candle[]; heig
     )
     chartRef.current?.timeScale().fitContent()
   }, [candles])
+
+  // DTL-004: move the candle that is still forming with the live ticker. `update` replaces the last
+  // bar in place, so the viewport and zoom stay where the user left them.
+  useEffect(() => {
+    const lastCandle = candles.at(-1)
+    if (livePrice == null || !lastCandle) return
+    seriesRef.current?.update({
+      ...withLivePrice(lastCandle, livePrice),
+      time: lastCandle.time as UTCTimestamp,
+    })
+  }, [candles, livePrice])
 
   return <div ref={containerRef} style={{ height }} className="w-full" />
 }
