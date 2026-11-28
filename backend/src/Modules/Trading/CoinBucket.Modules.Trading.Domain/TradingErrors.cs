@@ -101,6 +101,24 @@ public static class TradingErrors
     public static Error AssetNotTraded(string assetCode) =>
         Error.NotFound("Trading.AssetNotTraded", $"Asset '{assetCode}' is not traded on any pair.");
 
+    // --- ADX-002: vận hành sàn ---
+
+    public static Error TradeNotFound(Guid tradeId) =>
+        Error.NotFound("Trading.TradeNotFound", $"Trade '{tradeId}' does not exist.");
+
+    public static Error SettlementFailed(Guid tradeId) =>
+        Error.Failure(
+            "Trading.SettlementFailed",
+            $"Settlement of trade '{tradeId}' still failed; the background retry worker keeps sweeping it."
+        );
+
+    public static Error RetryReasonRequired() =>
+        new(
+            "Trading.RetryReasonRequired",
+            "A reason of at least 10 characters is required when retrying a settlement.",
+            ErrorType.Validation
+        );
+
     // --- PRD-001: convert (instant swap) ---
 
     public static Error ConvertSameAsset(string assetCode) =>

@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Threading.Channels;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Trading.Application.Abstractions;
@@ -70,6 +71,37 @@ public sealed class TradingEngineHost
                 return RunningPairs().Select(p => p.Config.Symbol).ToArray();
             }
         }
+    }
+
+    /// <summary>ADX-002: true khi host đã chạy và đang nhận lệnh (không tính lúc đang khôi phục).</summary>
+    public bool EngineEnabled => _phase == 1;
+
+    /// <summary>
+    /// ADX-002: ảnh chụp số liệu vận hành của từng cặp. Chỉ đọc bộ đếm in-memory, không chạm database.
+    /// Trong lúc khởi động (phase 0) trả về các cặp đã đăng ký với cờ <c>Recovering</c>.
+    /// </summary>
+    public IReadOnlyList<EnginePairStats> GetStats()
+    {
+        PairState[] states;
+        PairConfig[] recovering;
+        lock (_gate)
+        {
+            states = [.. _pairs];
+            recovering = _phase == 0 ? [.. _registeredPairs.Values] : [];
+        }
+
+        if (states.Length > 0)
+        {
+            var now = _time.GetUtcNow();
+            return [.. states.Select(s => s.ToStats(_phase == 1, now))];
+        }
+
+        return
+        [
+            .. recovering
+                .OrderBy(c => c.Symbol, StringComparer.Ordinal)
+                .Select(c => new EnginePairStats(c.Symbol, false, true, 0, 0, 0, 0, 0, null)),
+        ];
     }
 
     /// <summary>Registers or replaces a pair's config. Must be called before <see cref="StartAsync"/>.</summary>
@@ -306,10 +338,14 @@ public sealed class TradingEngineHost
 
         var envelope = new CommandEnvelope(
             command,
-            new TaskCompletionSource<Result<EngineCommandAck>>(TaskCreationOptions.RunContinuationsAsynchronously)
+            new TaskCompletionSource<Result<EngineCommandAck>>(TaskCreationOptions.RunContinuationsAsynchronously),
+            _time.GetTimestamp()
         );
+        // ADX-002: đếm trước khi ghi để số đọc được không bao giờ âm khi loop lấy lệnh quá nhanh.
+        state.IncrementQueued();
         if (!state.Channel.Writer.TryWrite(envelope))
         {
+            state.DecrementQueued();
             return Task.FromResult(Result.Failure<EngineCommandAck>(TradingErrors.EngineShuttingDown(pair)));
         }
 
@@ -352,9 +388,11 @@ public sealed class TradingEngineHost
             // Drain a batch for group commit: one durable append amortizes the round trip over many commands.
             var batch = new List<CommandEnvelope>(_options.CommandBatchSize);
             batch.Add(await reader.ReadAsync().ConfigureAwait(false));
+            state.DecrementQueued();
             while (batch.Count < _options.CommandBatchSize && reader.TryRead(out var more))
             {
                 batch.Add(more);
+                state.DecrementQueued();
             }
 
             var firstSequence = state.Engine.Sequence + 1;
@@ -401,6 +439,8 @@ public sealed class TradingEngineHost
                 );
                 envelope.Ack.TrySetResult(Result.Success(new EngineCommandAck(state.Config.Symbol, result.Sequence)));
                 state.CommandsSinceSnapshot++;
+                // ADX-002: đo độ trễ từ lúc xếp hàng tới lúc áp dụng xong (cửa sổ 1 phút).
+                state.RecordCommand(_time.GetElapsedTime(envelope.EnqueuedAt).TotalMilliseconds, _time.GetUtcNow());
             }
 
             MaybeSnapshot(state);
@@ -414,6 +454,7 @@ public sealed class TradingEngineHost
     {
         while (state.Channel.Reader.TryRead(out var pending))
         {
+            state.DecrementQueued();
             pending.Ack.TrySetResult(Result.Failure<EngineCommandAck>(TradingErrors.PairHalted(state.Config.Symbol)));
         }
     }
@@ -439,7 +480,7 @@ public sealed class TradingEngineHost
         var json = EngineJson.SerializeSnapshot(state.Engine.CaptureState());
         state.CommandsSinceSnapshot = 0;
         state.LastSnapshotAt = _time.GetUtcNow();
-        _snapshotWrites.Writer.TryWrite(new SnapshotWrite(state.Config.Symbol, state.Engine.Sequence, json));
+        _snapshotWrites.Writer.TryWrite(new SnapshotWrite(state, state.Engine.Sequence, json));
     }
 
     private async Task RunEventPumpAsync()
@@ -470,20 +511,25 @@ public sealed class TradingEngineHost
             try
             {
                 await _snapshotStore
-                    .SaveAsync(write.Pair, write.Sequence, write.Json, CancellationToken.None)
+                    .SaveAsync(write.State.Config.Symbol, write.Sequence, write.Json, CancellationToken.None)
                     .ConfigureAwait(false);
-                _log.SnapshotSaved(write.Pair, write.Sequence);
+                write.State.MarkSnapshotSaved(write.Sequence);
+                _log.SnapshotSaved(write.State.Config.Symbol, write.Sequence);
             }
             catch (Exception ex)
             {
-                _log.SnapshotFailed(write.Pair, write.Sequence, ex);
+                _log.SnapshotFailed(write.State.Config.Symbol, write.Sequence, ex);
             }
         }
     }
 
     private IEnumerable<PairState> RunningPairs() => _pairs;
 
-    private sealed record CommandEnvelope(EngineCommand Command, TaskCompletionSource<Result<EngineCommandAck>> Ack);
+    private sealed record CommandEnvelope(
+        EngineCommand Command,
+        TaskCompletionSource<Result<EngineCommandAck>> Ack,
+        long EnqueuedAt
+    );
 
     private sealed record EngineEventEnvelope(
         PairConfig Config,
@@ -492,10 +538,21 @@ public sealed class TradingEngineHost
         IReadOnlyList<EngineEvent> Events
     );
 
-    private sealed record SnapshotWrite(string Pair, long Sequence, string Json);
+    private sealed record SnapshotWrite(PairState State, long Sequence, string Json);
+
+    /// <summary>Mẫu độ trễ (ms) của một lệnh, dùng để tính p50/p99 trong cửa sổ 1 phút.</summary>
+    private readonly record struct LatencySample(long AtTicks, double Milliseconds);
 
     private sealed class PairState
     {
+        private const long LatencyWindowTicks = TimeSpan.TicksPerMinute;
+
+        private readonly ConcurrentQueue<LatencySample> _latencies = new();
+
+        private long _lastSnapshotSequence;
+        private long _lastCommandAtTicks;
+        private int _queuedCommands;
+
         public required PairConfig Config { get; init; }
 
         public required MatchingEngine Engine { get; init; }
@@ -513,5 +570,62 @@ public sealed class TradingEngineHost
         public bool IsHalted => _halted;
 
         public void Halt() => _halted = true;
+
+        /// <summary>Số lệnh đang chờ trong hàng đợi (ADX-002). Không dùng Channel.Reader.Count vì kênh unbounded không hỗ trợ.</summary>
+        public int QueuedCommands => Math.Max(0, Volatile.Read(ref _queuedCommands));
+
+        public void IncrementQueued() => Interlocked.Increment(ref _queuedCommands);
+
+        public void DecrementQueued() => Interlocked.Decrement(ref _queuedCommands);
+
+        /// <summary>Ghi nhận một lệnh vừa áp dụng xong và dọn mẫu cũ hơn 1 phút.</summary>
+        public void RecordCommand(double latencyMs, DateTimeOffset at)
+        {
+            var ticks = at.UtcTicks;
+            Volatile.Write(ref _lastCommandAtTicks, ticks);
+            _latencies.Enqueue(new LatencySample(ticks, latencyMs));
+            while (_latencies.TryPeek(out var oldest) && oldest.AtTicks < ticks - LatencyWindowTicks)
+            {
+                _latencies.TryDequeue(out _);
+            }
+        }
+
+        /// <summary>Đánh dấu sequence đã được ghi xuống snapshot store thành công.</summary>
+        public void MarkSnapshotSaved(long sequence) => Volatile.Write(ref _lastSnapshotSequence, sequence);
+
+        public EnginePairStats ToStats(bool engineEnabled, DateTimeOffset now)
+        {
+            var nowTicks = now.UtcTicks;
+            var samples = _latencies
+                .Where(s => s.AtTicks >= nowTicks - LatencyWindowTicks)
+                .Select(s => s.Milliseconds)
+                .Order()
+                .ToArray();
+            var lastCommandTicks = Volatile.Read(ref _lastCommandAtTicks);
+
+            return new EnginePairStats(
+                Config.Symbol,
+                Available: engineEnabled && !_halted,
+                Recovering: false,
+                LastSequence: Engine.Sequence,
+                LastSnapshotSequence: Volatile.Read(ref _lastSnapshotSequence),
+                QueueDepth: QueuedCommands,
+                CommandLatencyP50Ms: Percentile(samples, 0.50),
+                CommandLatencyP99Ms: Percentile(samples, 0.99),
+                LastCommandAt: lastCommandTicks == 0 ? null : new DateTimeOffset(lastCommandTicks, TimeSpan.Zero)
+            );
+        }
+
+        /// <summary>Percentile theo nearest-rank; trả 0 khi chưa có mẫu.</summary>
+        private static double Percentile(double[] sorted, double fraction)
+        {
+            if (sorted.Length == 0)
+            {
+                return 0;
+            }
+
+            var rank = (int)Math.Ceiling(fraction * sorted.Length) - 1;
+            return sorted[Math.Clamp(rank, 0, sorted.Length - 1)];
+        }
     }
 }

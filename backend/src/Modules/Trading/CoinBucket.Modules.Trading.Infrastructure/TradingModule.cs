@@ -77,8 +77,15 @@ public static class TradingModule
         services.TryAddSingleton<IEngineEventSink, NoOpEngineEventSink>();
         services.AddSingleton<TradingProjectionService>();
         services.AddSingleton<TradeSettlementService>();
+        services.AddScoped<SettlementRetryService>();
         services.AddSingleton<EngineOutcomeAwaiter>();
         services.AddSingleton<IEngineOutcomeAwaiter>(sp => sp.GetRequiredService<EngineOutcomeAwaiter>());
+
+        // ADX-002: số liệu vận hành engine + ngưỡng cảnh báo cho dashboard sàn.
+        services.AddSingleton<IEngineStatsProvider, EngineStatsProvider>();
+        services
+            .AddOptions<Application.Ops.OpsAlertOptions>()
+            .Bind(configuration.GetSection(Application.Ops.OpsAlertOptions.SectionName));
 
         // Market data + real-time (MDX).
         services.AddSingleton<ExchangeMarketState>();
@@ -97,6 +104,7 @@ public static class TradingModule
         );
 
         services.AddHostedService<TradingEngineHostedService>();
+        services.AddHostedService<TradingOpsAlertWorker>();
         services.AddHostedService<MarketDataPublisherWorker>();
         services.AddHostedService<SettlementRetryWorker>();
         services.AddHostedService<FeeTierRecalcWorker>();
