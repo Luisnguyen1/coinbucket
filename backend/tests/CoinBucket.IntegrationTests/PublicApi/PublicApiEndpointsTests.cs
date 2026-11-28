@@ -133,6 +133,16 @@ public sealed class PublicApiEndpointsTests(ApiFactory api)
     {
         var client = api.CreateClient();
 
+        // The demo bot needs a moment to print its first trade; wait for the price instead of racing it.
+        await PollAsync(
+            async () =>
+            {
+                using var ticker = await GetJsonAsync(client, "/api/v1/ticker/24hr?symbol=BTCUSDT");
+                return ticker.RootElement.GetProperty("lastPrice").ValueKind == JsonValueKind.String;
+            },
+            "the demo bot trading BTCUSDT"
+        );
+
         using var single = await GetJsonAsync(client, "/api/v1/ticker/24hr?symbol=BTCUSDT");
         single.RootElement.GetProperty("symbol").GetString().ShouldBe("BTCUSDT");
         single

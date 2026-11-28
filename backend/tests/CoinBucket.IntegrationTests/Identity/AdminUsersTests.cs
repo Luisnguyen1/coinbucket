@@ -258,7 +258,7 @@ public class AdminUsersTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         Guid userId;
         await using (var scope = factory.Services.CreateAsyncScope())
@@ -300,7 +300,7 @@ public class AdminUsersTests(ApiFactory factory)
                 },
                 Ct
             );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         await using var scope = factory.Services.CreateAsyncScope();
         var user = await scope.ServiceProvider.GetRequiredService<UserManager<User>>().FindByEmailAsync(email);
