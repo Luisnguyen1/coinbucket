@@ -6,6 +6,7 @@ using CoinBucket.Modules.Notifications.Infrastructure.Database;
 using CoinBucket.Modules.Notifications.Infrastructure.Emails;
 using CoinBucket.Modules.Notifications.Infrastructure.Locking;
 using CoinBucket.Modules.Notifications.Infrastructure.RealTime;
+using CoinBucket.Modules.Notifications.Infrastructure.Rendering;
 using CoinBucket.Modules.Notifications.Infrastructure.Workers;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Configuration;
@@ -41,6 +42,11 @@ public static class NotificationsModule
                 "Outbox leadership renewal must be more frequent than the lease."
             )
             .Validate(o => o.Outbox.MaxAttempts >= 1, "Outbox MaxAttempts must be at least 1.")
+            .Validate(o => !string.IsNullOrWhiteSpace(o.DefaultLocale), "DefaultLocale is required.")
+            .Validate(o => o.Email.PollIntervalSeconds > 0, "Email PollIntervalSeconds must be positive.")
+            .Validate(o => o.Email.BatchSize > 0, "Email BatchSize must be positive.")
+            .Validate(o => o.Email.MaxAttempts >= 1, "Email MaxAttempts must be at least 1.")
+            .Validate(o => o.Email.RetentionDays > 0, "Email RetentionDays must be positive.")
             .ValidateOnStart();
         var options =
             configuration.GetSection(NotificationsOptions.SectionName).Get<NotificationsOptions>()
@@ -79,6 +85,9 @@ public static class NotificationsModule
         }
 
         services.AddNotificationsApplication();
+        services.AddScoped<IEmailQueue, EmailQueue>();
+        services.AddScoped<IEmailTemplateRenderer, FluidEmailTemplateRenderer>();
+        services.AddHostedService<EmailDispatchWorker>();
         services.AddEndpoints(typeof(NotificationsModule).Assembly);
 
         return services;

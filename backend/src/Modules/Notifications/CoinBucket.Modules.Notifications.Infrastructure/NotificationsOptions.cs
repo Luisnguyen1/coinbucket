@@ -9,7 +9,22 @@ public sealed class NotificationsOptions
 {
     public const string SectionName = "Notifications";
 
+    public string DefaultLocale { get; init; } = "vi";
+
     public EmailOutboxOptions Outbox { get; init; } = new();
+
+    public EmailDispatchOptions Email { get; init; } = new();
+}
+
+public sealed class EmailDispatchOptions
+{
+    public int PollIntervalSeconds { get; init; } = 5;
+
+    public int BatchSize { get; init; } = 20;
+
+    public int MaxAttempts { get; init; } = 8;
+
+    public int RetentionDays { get; init; } = 30;
 }
 
 public sealed class EmailOutboxOptions
