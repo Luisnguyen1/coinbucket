@@ -7,6 +7,7 @@ using CoinBucket.Modules.Identity.Application.Auth;
 using CoinBucket.Modules.Identity.Application.Auth.ForgotPassword;
 using CoinBucket.Modules.Identity.Application.Auth.Login;
 using CoinBucket.Modules.Identity.Application.Auth.Logout;
+using CoinBucket.Modules.Identity.Application.Auth.NotMe;
 using CoinBucket.Modules.Identity.Application.Auth.Refresh;
 using CoinBucket.Modules.Identity.Application.Auth.Register;
 using CoinBucket.Modules.Identity.Application.Auth.ResendVerification;
@@ -353,6 +354,30 @@ internal sealed class ForgotPasswordEndpoint : IEndpoint
             .RequireRateLimiting(RateLimitPolicies.AuthMail)
             .Produces<AuthMessageResponse>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem();
+}
+
+internal sealed class ReportUnrecognizedLoginEndpoint : IEndpoint
+{
+    public sealed record NotMeRequest(string Token);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/auth/not-me",
+                async (
+                    NotMeRequest request,
+                    ICommandHandler<ReportUnrecognizedLoginCommand> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    await handler.Handle(new ReportUnrecognizedLoginCommand(request.Token), cancellationToken);
+                    return Results.NoContent();
+                }
+            )
+            .WithName("ReportUnrecognizedLogin")
+            .WithTags(Tags.Auth)
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
 internal sealed class ResetPasswordEndpoint : IEndpoint

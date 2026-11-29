@@ -14,6 +14,7 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
     public DbSet<UserSession> UserSessions => Set<UserSession>();
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
+    public DbSet<KnownDevice> KnownDevices => Set<KnownDevice>();
     public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
     public DbSet<PasskeyCredential> PasskeyCredentials => Set<PasskeyCredential>();
 
@@ -80,16 +81,25 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
         {
             attempt.ToTable("login_attempts");
             attempt.HasKey(a => a.Id);
-            attempt.Property(a => a.Email).HasMaxLength(LoginAttempt.EmailMaxLength).IsRequired();
-            attempt.Property(a => a.Ip).HasMaxLength(45);
-            attempt.Property(a => a.DeviceName).HasMaxLength(64);
-            attempt.Property(a => a.Browser).HasMaxLength(32);
-            attempt.Property(a => a.Os).HasMaxLength(32);
-            attempt.Property(a => a.UserAgentFingerprint).HasMaxLength(128);
+            attempt.Property(a => a.EmailHash).HasMaxLength(LoginAttempt.EmailHashMaxLength).IsRequired();
+            attempt.Property(a => a.FailureReason).HasMaxLength(LoginAttempt.FailureReasonMaxLength);
+            attempt.Property(a => a.Method).HasMaxLength(LoginAttempt.MethodMaxLength).IsRequired();
+            attempt.Property(a => a.IpAddress).HasMaxLength(LoginAttempt.IpAddressMaxLength);
             attempt.Property(a => a.UserAgent).HasMaxLength(LoginAttempt.UserAgentMaxLength);
-            attempt.Property(a => a.FailureReason).HasMaxLength(64);
-            attempt.HasIndex(a => new { a.UserId, a.At }); // history page (newest first)
-            attempt.HasIndex(a => new { a.UserId, a.UserAgentFingerprint }); // new-device detection
+            attempt.Property(a => a.DeviceName).HasMaxLength(LoginAttempt.DeviceNameMaxLength);
+            attempt.Property(a => a.Country).HasMaxLength(LoginAttempt.CountryMaxLength);
+            attempt.Property(a => a.City).HasMaxLength(LoginAttempt.CityMaxLength);
+            attempt.Property(a => a.OccurredAt).IsRequired();
+            attempt.HasIndex(a => new { a.UserId, a.OccurredAt });
+        });
+
+        builder.Entity<KnownDevice>(device =>
+        {
+            device.ToTable("known_devices");
+            device.HasKey(d => d.Id);
+            device.Property(d => d.DeviceHash).HasMaxLength(KnownDevice.DeviceHashLength).IsRequired();
+            device.HasIndex(d => new { d.UserId, d.DeviceHash }).IsUnique();
+            device.HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
         builder.Entity<ApiKey>(key =>

@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Identity.Application.Abstractions;
@@ -45,13 +46,12 @@ internal sealed class CompleteTwoFactorLoginHandler(
     UserManager<User> userManager,
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
-    ILoginAttemptRepository loginAttempts,
     ITwoFactorChallengeStore challenges,
     ITotpReplayGuard replayGuard,
-    NewDeviceLoginAlerter newDeviceAlerter,
     AccountEmailSender emails,
     SecurityEventPublisher security,
-    TimeProvider timeProvider
+    ILoginAuditor loginAuditor,
+    IGeoIpLocator geoIpLocator
 ) : ICommandHandler<CompleteTwoFactorLoginCommand, TwoFactorLoginResult>
 {
     public async Task<Result<TwoFactorLoginResult>> Handle(
@@ -110,16 +110,14 @@ internal sealed class CompleteTwoFactorLoginHandler(
 
         if (!verified)
         {
-            // Count failures so brute-forcing codes trips the same lockout as password guessing. The
-            // fifth rejection also destroys the challenge; the client must sign in again.
             var updated = await challenges.IncrementAttemptsAsync(command.ChallengeToken, cancellationToken);
             await userManager.AccessFailedAsync(user);
-            await RecordAsync(
-                user,
-                device,
-                command,
-                success: false,
-                LoginFailureReasons.InvalidTwoFactorCode,
+            await loginAuditor.RecordFailureAsync(
+                user.Id,
+                user.Email!,
+                AuditContext(command, null),
+                LoginMethods.Password,
+                LoginFailureReasons.TwoFactorFailed,
                 cancellationToken
             );
 
@@ -136,21 +134,13 @@ internal sealed class CompleteTwoFactorLoginHandler(
         await challenges.ConsumeAsync(command.ChallengeToken, cancellationToken);
         await userManager.ResetAccessFailedCountAsync(user);
 
-        var (result, _) = await sessions.Create(user, device, cancellationToken);
-
-        var seen =
-            device.UserAgentFingerprint is not null
-            && await loginAttempts.HasSuccessfulLoginFromDeviceAsync(
-                user.Id,
-                device.UserAgentFingerprint,
-                cancellationToken
-            );
-        if (device.UserAgentFingerprint is not null && !seen)
-        {
-            await newDeviceAlerter.AlertAsync(user, device, cancellationToken);
-        }
-
-        await RecordAsync(user, device, command, success: true, null, cancellationToken);
+        var (result, refreshToken) = await sessions.Create(user, device, cancellationToken);
+        await loginAuditor.RecordSuccessAsync(
+            user,
+            AuditContext(command, refreshToken.SessionId),
+            LoginMethods.Password,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         await security.PublishAsync(
@@ -176,30 +166,19 @@ internal sealed class CompleteTwoFactorLoginHandler(
         return new TwoFactorLoginResult(result, recoveryCodesLeft);
     }
 
+    private LoginAuditContext AuditContext(CompleteTwoFactorLoginCommand command, Guid? sessionId)
+    {
+        var location = geoIpLocator.Locate(command.RemoteIp);
+        return new LoginAuditContext(
+            string.Empty,
+            command.RemoteIp,
+            command.UserAgent,
+            location?.Country,
+            location?.City,
+            sessionId
+        );
+    }
+
     private static string NormalizeTotp(string code) =>
         code.Trim().Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
-
-    private async Task RecordAsync(
-        User user,
-        DeviceMetadata device,
-        CompleteTwoFactorLoginCommand command,
-        bool success,
-        string? failureReason,
-        CancellationToken cancellationToken
-    )
-    {
-        loginAttempts.Add(
-            LoginAttempt.Record(
-                user.Id,
-                user.Email!,
-                command.RemoteIp,
-                device,
-                command.UserAgent,
-                success,
-                failureReason,
-                timeProvider.GetUtcNow()
-            )
-        );
-        await loginAttempts.SaveChangesAsync(cancellationToken);
-    }
 }

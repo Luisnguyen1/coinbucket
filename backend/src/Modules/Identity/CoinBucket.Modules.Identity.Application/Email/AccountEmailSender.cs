@@ -10,11 +10,10 @@ namespace CoinBucket.Modules.Identity.Application.Email;
 /// always request a new email via the resend/reset endpoints — registration and sign-in must not fail
 /// because of SMTP.
 /// </summary>
-internal sealed class AccountEmailSender(
+public sealed class AccountEmailSender(
     UserManager<User> userManager,
     IEmailSender emailSender,
     EmailOptions options,
-    TimeProvider timeProvider,
     ILogger<AccountEmailSender> logger
 )
 {
@@ -73,33 +72,6 @@ internal sealed class AccountEmailSender(
             cancellationToken
         );
 
-    public Task SendNewDeviceLoginEmailAsync(User user, DeviceMetadata device, CancellationToken cancellationToken)
-    {
-        try
-        {
-            var email = EmailTemplates.NewDeviceLoginEmail(
-                user.DisplayName,
-                device.DeviceName ?? "Unknown device",
-                device.Browser ?? "Unknown",
-                device.Os ?? "Unknown",
-                device.Ip,
-                timeProvider.GetUtcNow(),
-                $"{Frontend}/forgot-password",
-                $"{Frontend}/account/security",
-                user.AntiPhishingCode
-            );
-            return emailSender.SendAsync(user.Email!, "new-device-login", email, cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception exception)
-        {
-            logger.NewDeviceEmailFailed(user.Id, exception);
-            return Task.CompletedTask;
-        }
-    }
 
     private string Frontend => options.FrontendBaseUrl.TrimEnd('/');
 

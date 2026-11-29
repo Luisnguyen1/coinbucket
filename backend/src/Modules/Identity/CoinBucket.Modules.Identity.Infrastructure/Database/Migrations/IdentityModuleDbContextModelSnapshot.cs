@@ -98,6 +98,48 @@ namespace CoinBucket.Modules.Identity.Infrastructure.Database.Migrations
                     b.ToTable("api_keys", "identity");
                 });
 
+            modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.Users.KnownDevice", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<string>("DeviceHash")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("device_hash");
+
+                    b.Property<DateTimeOffset>("FirstSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("first_seen_at");
+
+                    b.Property<DateTimeOffset>("LastSeenAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("last_seen_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_known_devices");
+
+                    b.HasIndex("UserId", "DeviceHash")
+                        .IsUnique()
+                        .HasDatabaseName("ix_known_devices_user_id_device_hash");
+
+                    b.HasOne("CoinBucket.Modules.Identity.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_known_devices_users_user_id");
+
+                    b.ToTable("known_devices", "identity");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.Users.LoginAttempt", b =>
                 {
                     b.Property<Guid>("Id")
@@ -105,67 +147,69 @@ namespace CoinBucket.Modules.Identity.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<DateTimeOffset>("At")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("at");
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("city");
 
-                    b.Property<string>("Browser")
-                        .HasMaxLength(32)
-                        .HasColumnType("character varying(32)")
-                        .HasColumnName("browser");
+                    b.Property<string>("Country")
+                        .HasMaxLength(2)
+                        .HasColumnType("character varying(2)")
+                        .HasColumnName("country");
 
                     b.Property<string>("DeviceName")
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(256)
+                        .HasColumnType("character varying(256)")
                         .HasColumnName("device_name");
 
-                    b.Property<string>("Email")
+                    b.Property<string>("EmailHash")
                         .IsRequired()
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
-                        .HasColumnName("email");
-
-                    b.Property<string>("FailureReason")
                         .HasMaxLength(64)
                         .HasColumnType("character varying(64)")
-                        .HasColumnName("failure_reason");
+                        .HasColumnName("email_hash");
 
-                    b.Property<string>("Ip")
-                        .HasMaxLength(45)
-                        .HasColumnType("character varying(45)")
-                        .HasColumnName("ip");
-
-                    b.Property<string>("Os")
+                    b.Property<string>("FailureReason")
                         .HasMaxLength(32)
                         .HasColumnType("character varying(32)")
-                        .HasColumnName("os");
+                        .HasColumnName("failure_reason");
 
-                    b.Property<bool>("Success")
+                    b.Property<string>("IpAddress")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("ip_address");
+
+                    b.Property<string>("Method")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("method");
+
+                    b.Property<DateTimeOffset>("OccurredAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("occurred_at");
+
+                    b.Property<Guid?>("SessionId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("session_id");
+
+                    b.Property<bool>("Succeeded")
                         .HasColumnType("boolean")
-                        .HasColumnName("success");
+                        .HasColumnName("succeeded");
 
                     b.Property<string>("UserAgent")
-                        .HasMaxLength(256)
-                        .HasColumnType("character varying(256)")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)")
                         .HasColumnName("user_agent");
 
-                    b.Property<string>("UserAgentFingerprint")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("user_agent_fingerprint");
-
-                    b.Property<Guid>("UserId")
+                    b.Property<Guid?>("UserId")
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
                     b.HasKey("Id")
                         .HasName("pk_login_attempts");
 
-                    b.HasIndex("UserId", "At")
-                        .HasDatabaseName("ix_login_attempts_user_id_at");
-
-                    b.HasIndex("UserId", "UserAgentFingerprint")
-                        .HasDatabaseName("ix_login_attempts_user_id_user_agent_fingerprint");
+                    b.HasIndex("UserId", "OccurredAt")
+                        .HasDatabaseName("ix_login_attempts_user_id_occurred_at");
 
                     b.ToTable("login_attempts", "identity");
                 });

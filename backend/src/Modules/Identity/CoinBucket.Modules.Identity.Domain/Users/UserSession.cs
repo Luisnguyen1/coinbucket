@@ -19,6 +19,7 @@ public enum RevokedReason
     RevokeAll,
     PasswordReset,
     TokenReuse,
+    NotMe,
 }
 
 /// <summary>

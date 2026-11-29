@@ -130,21 +130,6 @@ internal sealed class LoginAttemptRepository(IdentityModuleDbContext db) : ILogi
 {
     public void Add(LoginAttempt attempt) => db.LoginAttempts.Add(attempt);
 
-    public Task<bool> HasSuccessfulLoginFromDeviceAsync(
-        Guid userId,
-        string fingerprint,
-        CancellationToken cancellationToken
-    ) =>
-        db
-            .LoginAttempts.AsNoTracking()
-            .AnyAsync(a => a.UserId == userId && a.Success && a.UserAgentFingerprint == fingerprint, cancellationToken);
-
-    public Task<DateTimeOffset?> GetLastSuccessfulLoginAsync(Guid userId, CancellationToken cancellationToken) =>
-        db
-            .LoginAttempts.AsNoTracking()
-            .Where(a => a.UserId == userId && a.Success)
-            .MaxAsync(a => (DateTimeOffset?)a.At, cancellationToken);
-
     public async Task<(IReadOnlyList<LoginAttempt> Items, int TotalCount)> GetHistoryAsync(
         Guid userId,
         DateTimeOffset since,
@@ -155,14 +140,27 @@ internal sealed class LoginAttemptRepository(IdentityModuleDbContext db) : ILogi
     {
         var query = db
             .LoginAttempts.AsNoTracking()
-            .Where(a => a.UserId == userId && a.At >= since)
-            .OrderByDescending(a => a.At);
+            .Where(a => a.UserId == userId && a.OccurredAt >= since)
+            .OrderByDescending(a => a.OccurredAt);
 
         var totalCount = await query.CountAsync(cancellationToken);
         var items = await query.Skip((page - 1) * pageSize).Take(pageSize).ToListAsync(cancellationToken);
 
         return (items, totalCount);
     }
+
+    public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
+}
+
+internal sealed class KnownDeviceRepository(IdentityModuleDbContext db) : IKnownDeviceRepository
+{
+    public Task<bool> HasAnyForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+        db.KnownDevices.AsNoTracking().AnyAsync(d => d.UserId == userId, cancellationToken);
+
+    public Task<KnownDevice?> GetAsync(Guid userId, string deviceHash, CancellationToken cancellationToken) =>
+        db.KnownDevices.SingleOrDefaultAsync(d => d.UserId == userId && d.DeviceHash == deviceHash, cancellationToken);
+
+    public void Add(KnownDevice device) => db.KnownDevices.Add(device);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

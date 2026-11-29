@@ -126,23 +126,28 @@ public class SecurityEntitiesTests
     }
 
     [Fact]
-    public void LoginAttempt_truncates_long_user_agents()
+    public void LoginAttempt_truncates_long_user_agents_and_hashes_email()
     {
-        var longUa = new string('a', 500);
+        var longUa = new string('a', 600);
 
-        var attempt = LoginAttempt.Record(
+        var attempt = LoginAttempt.Create(
             Guid.NewGuid(),
-            "alice@example.com",
+            " Alice@Example.com ",
+            succeeded: false,
+            LoginFailureReasons.InvalidPassword,
+            LoginMethods.Password,
             "203.0.113.5",
-            new DeviceMetadata("Windows PC", "Chrome", "Windows", "203.0.113.5", "FP"),
             longUa,
-            success: false,
-            LoginFailureReasons.InvalidCredentials,
+            "Windows PC",
+            "US",
+            "NY",
+            null,
             Now
         );
 
         attempt.UserAgent!.Length.ShouldBe(LoginAttempt.UserAgentMaxLength);
-        attempt.Success.ShouldBeFalse();
-        attempt.FailureReason.ShouldBe(LoginFailureReasons.InvalidCredentials);
+        attempt.Succeeded.ShouldBeFalse();
+        attempt.FailureReason.ShouldBe(LoginFailureReasons.InvalidPassword);
+        attempt.EmailHash.ShouldBe(LoginAttempt.HashEmail("alice@example.com"));
     }
 }

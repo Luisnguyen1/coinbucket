@@ -163,12 +163,6 @@ public interface ILoginAttemptRepository
 {
     void Add(LoginAttempt attempt);
 
-    /// <summary>True when the user has ever signed in successfully from this device fingerprint.</summary>
-    Task<bool> HasSuccessfulLoginFromDeviceAsync(Guid userId, string fingerprint, CancellationToken cancellationToken);
-
-    /// <summary>Timestamp of the user's most recent successful sign-in, when any.</summary>
-    Task<DateTimeOffset?> GetLastSuccessfulLoginAsync(Guid userId, CancellationToken cancellationToken);
-
     Task<(IReadOnlyList<LoginAttempt> Items, int TotalCount)> GetHistoryAsync(
         Guid userId,
         DateTimeOffset since,
@@ -176,6 +170,17 @@ public interface ILoginAttemptRepository
         int pageSize,
         CancellationToken cancellationToken
     );
+
+    Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+public interface IKnownDeviceRepository
+{
+    Task<bool> HasAnyForUserAsync(Guid userId, CancellationToken cancellationToken);
+
+    Task<KnownDevice?> GetAsync(Guid userId, string deviceHash, CancellationToken cancellationToken);
+
+    void Add(KnownDevice device);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

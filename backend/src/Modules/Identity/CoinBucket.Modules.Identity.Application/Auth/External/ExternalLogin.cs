@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
@@ -61,6 +62,9 @@ internal sealed class ExternalLoginHandler(
     IPasskeyCredentialRepository passkeyCredentials,
     IEventBus eventBus,
     SecurityEventPublisher security,
+    ILoginAuditor loginAuditor,
+    IClientContext clientContext,
+    IGeoIpLocator geoIpLocator,
     TimeProvider timeProvider
 ) : ICommandHandler<ExternalLoginCommand, ExternalLoginResult>
 {
@@ -77,8 +81,10 @@ internal sealed class ExternalLoginHandler(
         var user = await userManager.FindByLoginAsync(command.Provider, command.ProviderKey);
         if (user is not null)
         {
+            var audit = Audit(user.Email ?? command.Email ?? string.Empty, null);
             if (await userManager.IsLockedOutAsync(user))
             {
+                await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Google, LoginFailureReasons.LockedOut, cancellationToken);
                 return IdentityErrors.LockedOut;
             }
 
@@ -93,6 +99,7 @@ internal sealed class ExternalLoginHandler(
                     cancellationToken
                 );
 
+                await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Google, LoginFailureReasons.TwoFactorFailed, cancellationToken);
                 await security.PublishAsync(
                     user.Id,
                     SecurityActions.LoginTwoFactorRequired,
@@ -106,7 +113,8 @@ internal sealed class ExternalLoginHandler(
 
             await userManager.ResetAccessFailedCountAsync(user);
 
-            var (session, _) = await sessions.Create(user, cancellationToken: cancellationToken);
+            var (session, refreshToken) = await sessions.Create(user, cancellationToken: cancellationToken);
+            await loginAuditor.RecordSuccessAsync(user, audit with { SessionId = refreshToken.SessionId }, LoginMethods.Google, cancellationToken);
             await refreshTokens.SaveChangesAsync(cancellationToken);
             await security.PublishAsync(
                 user.Id,
@@ -156,7 +164,8 @@ internal sealed class ExternalLoginHandler(
             cancellationToken
         );
 
-        var (newSession, _) = await sessions.Create(created, cancellationToken: cancellationToken);
+        var (newSession, newRefresh) = await sessions.Create(created, cancellationToken: cancellationToken);
+        await loginAuditor.RecordSuccessAsync(created, Audit(email, newRefresh.SessionId), LoginMethods.Google, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
         await security.PublishAsync(
             created.Id,
@@ -216,6 +225,13 @@ internal sealed class ExternalLoginHandler(
         );
 
         return new ExternalLoginResult(null, user.Id, true);
+    }
+
+    private LoginAuditContext Audit(string email, Guid? sessionId)
+    {
+        var ip = clientContext.IpAddress;
+        var location = geoIpLocator.Locate(ip);
+        return new LoginAuditContext(email, ip, clientContext.UserAgent, location?.Country, location?.City, sessionId);
     }
 
     /// <summary>Provider names are free text; keep them printable and inside the profile limit.</summary>

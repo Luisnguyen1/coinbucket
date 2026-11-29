@@ -6,6 +6,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Identity.Application.Auth.AntiPhishing;
 using CoinBucket.Modules.Identity.Application.Auth.LoginHistory;
+using CoinBucket.Modules.Identity.Application.Auth.NotMe;
 using CoinBucket.Modules.Identity.Application.Auth.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -139,7 +140,7 @@ internal sealed class LoginHistoryEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
-                "api/auth/login-history",
+                "api/account/login-history",
                 async (
                     HttpContext http,
                     IQueryHandler<GetLoginHistoryQuery, PagedResult<LoginAttemptDto>> handler,

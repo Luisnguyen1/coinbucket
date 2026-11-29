@@ -16,7 +16,6 @@ public static class DependencyInjection
     {
         services.AddModuleApplication(typeof(DependencyInjection).Assembly);
         services.AddScoped<AccountEmailSender>();
-        services.AddScoped<NewDeviceLoginAlerter>();
         services.AddScoped<TotpVerifier>();
         services.AddScoped<PasskeySecurityAlerter>();
         services.AddScoped<IIdentityApi, IdentityApi>();

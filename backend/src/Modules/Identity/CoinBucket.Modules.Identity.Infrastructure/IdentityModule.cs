@@ -291,6 +291,7 @@ public static class IdentityModule
         services.AddSingleton<IUserAgentParser, UaParserUserAgentParser>();
         services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
         services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
+        services.AddScoped<IKnownDeviceRepository, KnownDeviceRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
@@ -298,6 +299,8 @@ public static class IdentityModule
         services.AddSingleton<IAuthThrottle, RedisAuthThrottle>();
         services.AddScoped<IExternalLinkTicketStore, RedisExternalLinkTicketStore>();
         services.AddScoped<SecurityEventPublisher>();
+        services.AddScoped<ILoginAuditor, LoginAuditor>();
+        services.AddScoped<INotMeService, NotMeService>();
         services.AddScoped<ITotpReplayGuard, RedisTotpReplayGuard>();
         services.AddScoped<ITwoFactorChallengeStore, RedisTwoFactorChallengeStore>();
 

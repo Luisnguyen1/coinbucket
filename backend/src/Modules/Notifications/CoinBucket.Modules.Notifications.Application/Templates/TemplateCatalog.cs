@@ -11,12 +11,20 @@ public static class TemplateCatalog
         typeof(Models.WelcomeEmailModel)
     );
 
+    public static readonly EmailTemplateDefinition NewDeviceLogin = new(
+        "new-device-login",
+        1,
+        NotificationCategory.Security,
+        typeof(Models.NewDeviceLoginEmailModel)
+    );
+
     public static readonly IReadOnlyDictionary<(string Key, int Version), EmailTemplateDefinition> All = new Dictionary<
         (string, int),
         EmailTemplateDefinition
     >
     {
         [(Welcome.Key, Welcome.Version)] = Welcome,
+        [(NewDeviceLogin.Key, NewDeviceLogin.Version)] = NewDeviceLogin,
     };
 
     public static EmailTemplateDefinition Get(string key, int version)

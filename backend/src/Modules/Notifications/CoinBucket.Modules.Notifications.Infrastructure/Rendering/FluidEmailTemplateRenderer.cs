@@ -162,6 +162,7 @@ internal sealed class FluidEmailTemplateRenderer : IEmailTemplateRenderer
     {
         var options = new TemplateOptions();
         options.MemberAccessStrategy.Register<Application.Templates.Models.WelcomeEmailModel>();
+        options.MemberAccessStrategy.Register<Application.Templates.Models.NewDeviceLoginEmailModel>();
         return options;
     }
 }
