@@ -21,7 +21,7 @@ internal sealed class SessionsEndpoint : IEndpoint
                 "api/account/sessions",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetSessionsQuery, IReadOnlyList<SessionDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetSessionsQuery, IReadOnlyList<SessionDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -53,7 +53,7 @@ internal sealed class RevokeSessionEndpoint : IEndpoint
                 async (
                     Guid sessionId,
                     HttpContext http,
-                    ICommandHandler<RevokeSessionCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RevokeSessionCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -100,9 +100,9 @@ internal sealed class RevokeAllSessionsEndpoint : IEndpoint
         app.MapPost(
                 "api/account/sessions/revoke-all",
                 async (
-                    RevokeAllSessionsRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] RevokeAllSessionsRequest request,
                     HttpContext http,
-                    ICommandHandler<RevokeAllSessionsCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RevokeAllSessionsCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -143,7 +143,7 @@ internal sealed class LoginHistoryEndpoint : IEndpoint
                 "api/account/login-history",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetLoginHistoryQuery, PagedResult<LoginAttemptDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetLoginHistoryQuery, PagedResult<LoginAttemptDto>> handler,
                     int page = 1,
                     int pageSize = 20,
                     CancellationToken cancellationToken = default
@@ -177,9 +177,9 @@ internal sealed class SetAntiPhishingCodeEndpoint : IEndpoint
         app.MapPut(
                 "api/auth/anti-phishing",
                 async (
-                    AntiPhishingCodeRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] AntiPhishingCodeRequest request,
                     HttpContext http,
-                    ICommandHandler<SetAntiPhishingCodeCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SetAntiPhishingCodeCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

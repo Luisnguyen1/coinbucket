@@ -104,7 +104,7 @@ internal sealed class ExternalCompleteEndpoint : IEndpoint
                     HttpContext http,
                     IAuthenticationSchemeProvider schemes,
                     EmailOptions appOptions,
-                    ICommandHandler<ExternalLoginCommand, ExternalLoginResult> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ExternalLoginCommand, ExternalLoginResult> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -212,7 +212,7 @@ internal sealed class CreateExternalLinkTicketEndpoint : IEndpoint
                 async (
                     IUserContext userContext,
                     IAuthenticationSchemeProvider schemes,
-                    ICommandHandler<CreateExternalLinkTicketCommand, ExternalLinkTicketDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreateExternalLinkTicketCommand, ExternalLinkTicketDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -243,7 +243,7 @@ internal sealed class ExternalLoginsEndpoint : IEndpoint
                 "api/account/external-logins",
                 async (
                     IUserContext userContext,
-                    IQueryHandler<GetExternalLoginsQuery, IReadOnlyList<ExternalLoginDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetExternalLoginsQuery, IReadOnlyList<ExternalLoginDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -275,7 +275,7 @@ internal sealed class RemoveExternalLoginEndpoint : IEndpoint
                 "api/account/external-logins/google",
                 async (
                     IUserContext userContext,
-                    ICommandHandler<RemoveExternalLoginCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RemoveExternalLoginCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

@@ -28,7 +28,7 @@ internal sealed class GetMyBalancesEndpoint : IEndpoint
                 "api/ledger/balances",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetBalancesQuery, IReadOnlyList<BalanceDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetBalancesQuery, IReadOnlyList<BalanceDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

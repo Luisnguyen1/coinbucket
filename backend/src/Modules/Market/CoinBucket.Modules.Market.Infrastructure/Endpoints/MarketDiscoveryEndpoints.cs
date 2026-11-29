@@ -18,7 +18,7 @@ internal sealed class GetHighlightsEndpoint : IEndpoint
                 "api/market/highlights",
                 async (
                     string? currency,
-                    IQueryHandler<GetHighlightsQuery, HighlightsDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetHighlightsQuery, HighlightsDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -42,7 +42,7 @@ internal sealed class GetSparklinesEndpoint : IEndpoint
                     string slugs,
                     int? days,
                     string? currency,
-                    IQueryHandler<GetSparklinesQuery, SparklinesDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetSparklinesQuery, SparklinesDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -86,7 +86,7 @@ internal sealed class GetCategoriesEndpoint : IEndpoint
                 "api/market/categories",
                 async (
                     string? currency,
-                    IQueryHandler<GetCategoriesQuery, IReadOnlyList<CategorySummaryDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCategoriesQuery, IReadOnlyList<CategorySummaryDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -109,7 +109,7 @@ internal sealed class GetCategoryEndpoint : IEndpoint
                 async (
                     string id,
                     string? currency,
-                    IQueryHandler<GetCategoryQuery, CategoryDetailDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCategoryQuery, CategoryDetailDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

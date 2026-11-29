@@ -25,9 +25,9 @@ internal sealed class CreateConvertQuoteEndpoint : IEndpoint
         app.MapPost(
                 "api/trading/convert/quote",
                 async (
-                    CreateConvertQuoteRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CreateConvertQuoteRequest request,
                     IUserContext user,
-                    ICommandHandler<CreateConvertQuoteCommand, ConvertQuoteDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreateConvertQuoteCommand, ConvertQuoteDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -60,9 +60,9 @@ internal sealed class ExecuteConvertEndpoint : IEndpoint
         app.MapPost(
                 "api/trading/convert/execute",
                 async (
-                    ExecuteConvertRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ExecuteConvertRequest request,
                     IUserContext user,
-                    ICommandHandler<ExecuteConvertCommand, ConvertResultDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ExecuteConvertCommand, ConvertResultDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

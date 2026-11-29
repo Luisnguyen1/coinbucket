@@ -1,4 +1,4 @@
-using CoinBucket.Modules.Identity.Contracts;
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.Modules.PublicApi.Application.RateLimiting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -96,7 +96,7 @@ internal sealed partial class PublicApiRateLimitMiddleware(
 
     private (string Scope, string Identity, long Limit) ResolveCaller(HttpContext context)
     {
-        var keyId = context.Request.Headers[ApiKeyAuthDefaults.KeyHeader].ToString();
+        var keyId = context.Request.Headers[ApiKeyDefaults.ApiKeyHeader].ToString();
         if (keyId.Length > 0)
         {
             return ("key", keyId, options.Value.KeyWeightPerMinute);

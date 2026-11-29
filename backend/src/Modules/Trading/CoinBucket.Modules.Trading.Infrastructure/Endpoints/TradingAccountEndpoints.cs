@@ -60,7 +60,7 @@ internal sealed class GetMyTradesEndpoint : IEndpoint
                     int? page,
                     int? pageSize,
                     IUserContext user,
-                    IQueryHandler<GetMyTradesQuery, PagedResult<MyTradeDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetMyTradesQuery, PagedResult<MyTradeDto>> handler,
                     CancellationToken ct
                 ) =>
                 {

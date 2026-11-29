@@ -17,7 +17,7 @@ internal sealed class GetUserDataExportEndpoint : IEndpoint
                 "api/account/data-export",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetUserDataExportQuery, UserDataExportDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetUserDataExportQuery, UserDataExportDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -40,9 +40,9 @@ internal sealed class CloseAccountEndpoint : IEndpoint
         app.MapPost(
                 "api/account/close",
                 async (
-                    CloseAccountRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CloseAccountRequest request,
                     IUserContext user,
-                    ICommandHandler<CloseAccountCommand, Guid> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CloseAccountCommand, Guid> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

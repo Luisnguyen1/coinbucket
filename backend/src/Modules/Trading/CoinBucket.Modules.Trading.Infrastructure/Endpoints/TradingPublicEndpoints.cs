@@ -49,7 +49,7 @@ internal sealed class GetTradingPairsEndpoint : IEndpoint
         app.MapGet(
                 "api/trading/pairs",
                 async (
-                    IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetPublicPairsQuery, IReadOnlyList<PublicPairDto>> handler,
                     CancellationToken ct
                 ) =>
                 {
@@ -71,7 +71,7 @@ internal sealed class GetTradingDepthEndpoint : IEndpoint
                 async (
                     string symbol,
                     int? level,
-                    IQueryHandler<GetDepthQuery, DepthDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetDepthQuery, DepthDto> handler,
                     CancellationToken ct
                 ) =>
                 {
@@ -93,7 +93,7 @@ internal sealed class GetTradingPublicTradesEndpoint : IEndpoint
                 async (
                     string symbol,
                     int? limit,
-                    IQueryHandler<GetPublicTradesQuery, IReadOnlyList<PublicTradeItemDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetPublicTradesQuery, IReadOnlyList<PublicTradeItemDto>> handler,
                     CancellationToken ct
                 ) =>
                 {
@@ -133,7 +133,7 @@ internal sealed class GetTradingCandlesEndpoint : IEndpoint
                     string symbol,
                     string interval,
                     int? limit,
-                    IQueryHandler<GetCandlesQuery, IReadOnlyList<CandleDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCandlesQuery, IReadOnlyList<CandleDto>> handler,
                     CancellationToken ct
                 ) =>
                 {

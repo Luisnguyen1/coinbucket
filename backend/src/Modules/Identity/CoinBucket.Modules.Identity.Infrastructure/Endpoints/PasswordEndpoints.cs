@@ -19,9 +19,9 @@ internal sealed class ChangePasswordEndpoint : IEndpoint
         app.MapPost(
                 "api/account/password",
                 async (
-                    ChangePasswordRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ChangePasswordRequest request,
                     IUserContext userContext,
-                    ICommandHandler<ChangePasswordCommand, AuthResult> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ChangePasswordCommand, AuthResult> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>

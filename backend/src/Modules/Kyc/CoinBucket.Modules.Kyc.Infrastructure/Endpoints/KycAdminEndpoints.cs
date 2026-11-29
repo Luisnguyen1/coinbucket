@@ -17,7 +17,7 @@ internal sealed class GetKycLimitsEndpoint : IEndpoint
         app.MapGet(
                 "api/kyc/admin/limits",
                 async (
-                    IQueryHandler<GetKycLimitsQuery, IReadOnlyList<KycLimitDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetKycLimitsQuery, IReadOnlyList<KycLimitDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -41,10 +41,10 @@ internal sealed class UpdateKycLimitsEndpoint : IEndpoint
         app.MapPut(
                 "api/kyc/admin/limits",
                 async (
-                    UpdateKycLimitsRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] UpdateKycLimitsRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<UpdateKycLimitsCommand, IReadOnlyList<KycLimitDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<UpdateKycLimitsCommand, IReadOnlyList<KycLimitDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -77,7 +77,7 @@ internal sealed class GetKycReviewQueueEndpoint : IEndpoint
                     string? status,
                     int? page,
                     int? pageSize,
-                    IQueryHandler<GetKycReviewQueueQuery, PagedResult<KycReviewDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetKycReviewQueueQuery, PagedResult<KycReviewDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -106,10 +106,10 @@ internal sealed class DecideKycReviewEndpoint : IEndpoint
                 "api/kyc/admin/reviews/{reviewId:guid}/decision",
                 async (
                     Guid reviewId,
-                    KycReviewDecisionRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] KycReviewDecisionRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<DecideKycReviewCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<DecideKycReviewCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

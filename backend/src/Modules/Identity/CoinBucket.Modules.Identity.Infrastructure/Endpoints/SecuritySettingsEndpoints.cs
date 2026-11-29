@@ -19,7 +19,7 @@ internal sealed class SecuritySettingsEndpoint : IEndpoint
                 "api/account/security",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetSecuritySummaryQuery, SecuritySummaryDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetSecuritySummaryQuery, SecuritySummaryDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -49,9 +49,9 @@ internal sealed class SetAntiPhishingCodeSettingsEndpoint : IEndpoint
         app.MapPut(
                 "api/account/security/anti-phishing-code",
                 async (
-                    Request request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] Request request,
                     HttpContext http,
-                    ICommandHandler<SetAntiPhishingCodeCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SetAntiPhishingCodeCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -86,9 +86,9 @@ internal sealed class RemoveAntiPhishingCodeSettingsEndpoint : IEndpoint
         app.MapDelete(
                 "api/account/security/anti-phishing-code",
                 async (
-                    Request request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] Request request,
                     HttpContext http,
-                    ICommandHandler<RemoveAntiPhishingCodeCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RemoveAntiPhishingCodeCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

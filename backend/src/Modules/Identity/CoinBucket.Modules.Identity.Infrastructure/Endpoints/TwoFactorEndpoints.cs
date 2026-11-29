@@ -36,7 +36,7 @@ internal sealed class GetTwoFactorStatusEndpoint : IEndpoint
                 async (
                     IUserContext userContext,
                     UserManager<User> userManager,
-                    IQueryHandler<GetTwoFactorStatusQuery, TwoFactorStatusDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetTwoFactorStatusQuery, TwoFactorStatusDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -76,10 +76,10 @@ internal sealed class TwoFactorSetupEndpoint : IEndpoint
         app.MapPost(
                 "api/account/2fa/setup",
                 async (
-                    TwoFactorSetupRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorSetupRequest request,
                     IUserContext userContext,
                     UserManager<User> userManager,
-                    ICommandHandler<BeginTwoFactorSetupCommand, TwoFactorSetupDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<BeginTwoFactorSetupCommand, TwoFactorSetupDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -121,10 +121,10 @@ internal sealed class TwoFactorEnableEndpoint : IEndpoint
         app.MapPost(
                 "api/account/2fa/enable",
                 async (
-                    TwoFactorEnableRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorEnableRequest request,
                     IUserContext userContext,
                     UserManager<User> userManager,
-                    ICommandHandler<EnableTwoFactorCommand, TwoFactorEnabledDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<EnableTwoFactorCommand, TwoFactorEnabledDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -164,10 +164,10 @@ internal sealed class TwoFactorDisableEndpoint : IEndpoint
         app.MapPost(
                 "api/account/2fa/disable",
                 async (
-                    TwoFactorDisableRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorDisableRequest request,
                     IUserContext userContext,
                     UserManager<User> userManager,
-                    ICommandHandler<DisableTwoFactorCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<DisableTwoFactorCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -207,10 +207,10 @@ internal sealed class RegenerateRecoveryCodesEndpoint : IEndpoint
         app.MapPost(
                 "api/account/2fa/recovery-codes",
                 async (
-                    RegenerateRecoveryCodesRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] RegenerateRecoveryCodesRequest request,
                     IUserContext userContext,
                     UserManager<User> userManager,
-                    ICommandHandler<RegenerateRecoveryCodesCommand, TwoFactorEnabledDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RegenerateRecoveryCodesCommand, TwoFactorEnabledDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -295,8 +295,8 @@ internal sealed class TwoFactorLoginEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
     private static async Task<IResult> HandleAsync(
-        TwoFactorLoginRequest request,
-        ICommandHandler<CompleteTwoFactorLoginCommand, TwoFactorLoginResult> handler,
+        [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorLoginRequest request,
+        [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CompleteTwoFactorLoginCommand, TwoFactorLoginResult> handler,
         HttpContext http,
         CancellationToken cancellationToken
     )

@@ -22,7 +22,7 @@ internal sealed class GetNotificationsEndpoint : IEndpoint
                     bool? unreadOnly,
                     bool? unreadFirst,
                     IUserContext user,
-                    IQueryHandler<GetNotificationsQuery, PagedResult<NotificationDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetNotificationsQuery, PagedResult<NotificationDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -54,7 +54,7 @@ internal sealed class MarkNotificationReadEndpoint : IEndpoint
                 async (
                     Guid id,
                     IUserContext user,
-                    ICommandHandler<MarkNotificationReadCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<MarkNotificationReadCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -78,7 +78,7 @@ internal sealed class MarkAllNotificationsReadEndpoint : IEndpoint
                 "api/notifications/read-all",
                 async (
                     IUserContext user,
-                    ICommandHandler<MarkAllNotificationsReadCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<MarkAllNotificationsReadCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -103,7 +103,7 @@ internal sealed class GetUnreadCountEndpoint : IEndpoint
                 "api/notifications/unread-count",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetUnreadCountQuery, int> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetUnreadCountQuery, int> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

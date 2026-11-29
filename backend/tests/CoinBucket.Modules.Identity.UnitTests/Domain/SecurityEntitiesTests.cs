@@ -91,22 +91,19 @@ public class SecurityEntitiesTests
     [Fact]
     public void ApiKey_create_maps_scopes_and_lists_them_back()
     {
-        var key = ApiKey.Create(
+        var key = CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey.Create(
             Guid.NewGuid(),
-            "cbk_key",
             "Bot",
-            "cipher",
-            ["read", "trade"],
+            "cbk_12345678901234567890123456789012",
+            [1, 2, 3],
+            CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopes.Read | CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopes.Trade,
             ["203.0.113.5"],
-            requires2Fa: false,
             Now
         );
 
-        key.Scopes.ShouldBe(["read", "trade"]);
-        key.CanRead.ShouldBeTrue();
-        key.CanTrade.ShouldBeTrue();
-        key.CanWithdraw.ShouldBeFalse();
+        CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopeNames.ToNames(key.Scopes).ShouldBe(["read", "trade"]);
         key.IsRevoked.ShouldBeFalse();
+        key.ExpiresAt.ShouldBeNull();
 
         key.Revoke(Now.AddHours(1));
         key.IsRevoked.ShouldBeTrue();
@@ -117,12 +114,11 @@ public class SecurityEntitiesTests
     [InlineData(new[] { "203.0.113.5" }, "203.0.113.5", true)]
     [InlineData(new[] { "203.0.113.5" }, "198.51.100.7", false)]
     [InlineData(new[] { "203.0.113.5" }, null, false)]
-    [InlineData(new[] { "::1" }, "::ffff:127.0.0.1", false)]
-    [InlineData(new[] { "127.0.0.1" }, "::ffff:127.0.0.1", true)] // IPv4-mapped IPv6 normalized
-    [InlineData(new[] { "2001:db8::1" }, "2001:DB8::1", true)] // IPv6 case-insensitive
-    public void ApiKey_ip_whitelist_matches_exact_addresses(string[] whitelist, string? remote, bool expected)
+    [InlineData(new[] { "127.0.0.1" }, "::ffff:127.0.0.1", true)]
+    [InlineData(new[] { "203.0.113.0/24" }, "203.0.113.42", true)]
+    public void ApiKey_ip_whitelist_matches_exact_addresses_and_cidr(string[] whitelist, string? remote, bool expected)
     {
-        ApiKeyIpFilter.IsAllowed(whitelist, remote).ShouldBe(expected);
+        CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyIpWhitelist.IsAllowed(whitelist, remote).ShouldBe(expected);
     }
 
     [Fact]

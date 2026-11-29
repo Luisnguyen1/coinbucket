@@ -17,7 +17,7 @@ internal sealed class GetWatchlistEndpoint : IEndpoint
                 "api/market/watchlist",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetWatchlistQuery, IReadOnlyList<CoinSummaryDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetWatchlistQuery, IReadOnlyList<CoinSummaryDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -40,7 +40,7 @@ internal sealed class AddToWatchlistEndpoint : IEndpoint
                 async (
                     string slug,
                     IUserContext user,
-                    ICommandHandler<AddToWatchlistCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<AddToWatchlistCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -64,7 +64,7 @@ internal sealed class RemoveFromWatchlistEndpoint : IEndpoint
                 async (
                     string slug,
                     IUserContext user,
-                    ICommandHandler<RemoveFromWatchlistCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RemoveFromWatchlistCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

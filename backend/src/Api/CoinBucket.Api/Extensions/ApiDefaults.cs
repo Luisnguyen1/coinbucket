@@ -151,6 +151,25 @@ public static class ApiDefaults
                 }
             );
 
+            options.AddPolicy(
+                "ApiKey",
+                http =>
+                {
+                    var key =
+                        http.User.FindFirst(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyIdClaimType)?.Value
+                        ?? http.Request.Headers[CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyHeader].ToString();
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        key = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    }
+
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        key,
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }
+                    );
+                }
+            );
+
             // Mail-triggering endpoints are stricter: every request can fan out to an SMTP send.
             options.AddPolicy(
                 RateLimitPolicies.AuthMail,

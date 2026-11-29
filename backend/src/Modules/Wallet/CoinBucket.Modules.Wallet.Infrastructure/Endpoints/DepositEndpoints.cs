@@ -26,7 +26,7 @@ internal sealed class GetNetworksEndpoint : IEndpoint
         app.MapGet(
                 "api/wallet/networks",
                 async (
-                    IQueryHandler<GetNetworksQuery, IReadOnlyList<NetworkDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetNetworksQuery, IReadOnlyList<NetworkDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -48,7 +48,7 @@ internal sealed class GetDepositAddressEndpoint : IEndpoint
                 async (
                     string network,
                     IUserContext user,
-                    ICommandHandler<GetOrCreateDepositAddressCommand, DepositAddressDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<GetOrCreateDepositAddressCommand, DepositAddressDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -78,7 +78,7 @@ internal sealed class GetDepositsEndpoint : IEndpoint
                 async (
                     string? status,
                     IUserContext user,
-                    IQueryHandler<GetDepositsQuery, IReadOnlyList<DepositDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetDepositsQuery, IReadOnlyList<DepositDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -112,9 +112,9 @@ internal sealed class SimulateDepositEndpoint(IHostEnvironment environment) : IE
         app.MapPost(
                 "api/wallet/deposits/simulate",
                 async (
-                    SimulateDepositRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] SimulateDepositRequest request,
                     IUserContext user,
-                    ICommandHandler<SimulateDepositCommand, DepositDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SimulateDepositCommand, DepositDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

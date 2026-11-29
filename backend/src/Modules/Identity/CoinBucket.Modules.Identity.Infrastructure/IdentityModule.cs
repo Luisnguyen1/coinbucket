@@ -195,6 +195,27 @@ public static class IdentityModule
 
         services.AddAuthorization(options =>
         {
+            options.AddPolicy(
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyRead,
+                p => p.AddAuthenticationSchemes(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireClaim(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ScopeClaimType, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ReadScope)
+            );
+            options.AddPolicy(
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyTrade,
+                p => p.AddAuthenticationSchemes(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireClaim(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ScopeClaimType, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.TradeScope)
+            );
+            options.AddPolicy(
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyWithdraw,
+                p => p.AddAuthenticationSchemes(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireClaim(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ScopeClaimType, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.WithdrawScope)
+            );
+            options.AddPolicy(
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.UserOrApiKeyRead,
+                p => p.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireAuthenticatedUser()
+                    .AddRequirements(new UserOrApiKeyReadRequirement())
+            );
             // Admin user management (ADM-002); the role is seeded by AdminRoleSeeder.
             options.AddPolicy(
                 IdentityAuthorizationPolicies.UsersAdmin,
@@ -210,9 +231,10 @@ public static class IdentityModule
             );
         });
 
+        services.AddSingleton<IAuthorizationHandler, UserOrApiKeyReadAuthorizationHandler>();
         services.AddScoped<IAuthorizationHandler, EmailVerifiedAuthorizationHandler>();
 
-        services.Configure<ApiKeyAuthenticationOptions>(_ => { });
+        services.Configure<ApiKeyAuthenticationOptions>(configuration.GetSection(ApiKeyAuthenticationOptions.SectionName));
         services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
 
         // Recoverable secrets are encrypted per purpose with Data Protection (AES-GCM).
@@ -264,6 +286,9 @@ public static class IdentityModule
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
         services.AddScoped<IApiKeySecretProtector, DataProtectionApiKeySecretProtector>();
         services.AddScoped<IApiKeySecurityNotifier, ApiKeySecurityNotifier>();
+        services.AddScoped<IApiKeyLookup, ApiKeyLookup>();
+        services.AddSingleton<IApiKeyReplayGuard, RedisApiKeyReplayGuard>();
+        services.AddSingleton<IApiKeyLastUsedThrottle, RedisApiKeyLastUsedThrottle>();
         services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
         services.AddScoped<IEmailSender, QueuedEmailSender>();

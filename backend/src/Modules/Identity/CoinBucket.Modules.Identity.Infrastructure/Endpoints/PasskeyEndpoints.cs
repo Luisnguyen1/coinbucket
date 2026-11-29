@@ -19,9 +19,9 @@ internal sealed class CreatePasskeyOptionsEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/passkeys/register/options",
                 async (
-                    PasskeyRegisterOptionsRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PasskeyRegisterOptionsRequest request,
                     HttpContext http,
-                    ICommandHandler<CreatePasskeyOptionsCommand, PasskeyCreationOptionsDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreatePasskeyOptionsCommand, PasskeyCreationOptionsDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -56,9 +56,9 @@ internal sealed class VerifyPasskeyRegistrationEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/passkeys/register/verify",
                 async (
-                    PasskeyRegisterVerifyRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PasskeyRegisterVerifyRequest request,
                     HttpContext http,
-                    ICommandHandler<VerifyPasskeyRegistrationCommand, PasskeyRegisteredDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<VerifyPasskeyRegistrationCommand, PasskeyRegisteredDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -95,8 +95,8 @@ internal sealed class CreatePasskeyLoginOptionsEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/passkeys/login/options",
                 async (
-                    PasskeyLoginOptionsRequest request,
-                    ICommandHandler<CreatePasskeyLoginOptionsCommand, PasskeyAssertionOptionsDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PasskeyLoginOptionsRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreatePasskeyLoginOptionsCommand, PasskeyAssertionOptionsDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -124,8 +124,8 @@ internal sealed class VerifyPasskeyLoginEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/passkeys/login/verify",
                 async (
-                    PasskeyLoginVerifyRequest request,
-                    ICommandHandler<VerifyPasskeyLoginCommand, AuthResult> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PasskeyLoginVerifyRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<VerifyPasskeyLoginCommand, AuthResult> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
@@ -163,8 +163,8 @@ internal sealed class CreatePasskeyPasswordlessOptionsEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/passkeys/passwordless/options",
                 async (
-                    PasskeyPasswordlessOptionsRequest request,
-                    ICommandHandler<CreatePasskeyPasswordlessOptionsCommand, PasskeyAssertionOptionsDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PasskeyPasswordlessOptionsRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreatePasskeyPasswordlessOptionsCommand, PasskeyAssertionOptionsDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -190,8 +190,8 @@ internal sealed class VerifyPasskeyPasswordlessEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/passkeys/passwordless/verify",
                 async (
-                    PasskeyPasswordlessVerifyRequest request,
-                    ICommandHandler<VerifyPasskeyPasswordlessCommand, AuthResult> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PasskeyPasswordlessVerifyRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<VerifyPasskeyPasswordlessCommand, AuthResult> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
@@ -227,7 +227,7 @@ internal sealed class ListPasskeysEndpoint : IEndpoint
                 "api/auth/passkeys",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetPasskeysQuery, IReadOnlyList<PasskeyDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetPasskeysQuery, IReadOnlyList<PasskeyDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -256,7 +256,7 @@ internal sealed class DeletePasskeyEndpoint : IEndpoint
                 async (
                     Guid id,
                     HttpContext http,
-                    ICommandHandler<DeletePasskeyCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<DeletePasskeyCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

@@ -127,6 +127,41 @@ internal sealed class ApiKeyEndpoints : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
+
+        app.MapGet(
+                "api/v1/account/api-key",
+                async (
+                    HttpContext http,
+                    [FromServices] IQueryHandler<GetApiKeysQuery, IReadOnlyList<ApiKeyDto>> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var userId = http.User.GetUserId();
+                    var keyId = http.User.FindFirst(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyIdClaimType)?.Value;
+                    if (userId is null || keyId is null)
+                    {
+                        return Results.Unauthorized();
+                    }
+
+                    var result = await handler.Handle(new GetApiKeysQuery(userId.Value), cancellationToken);
+                    return result.Match(keys =>
+                    {
+                        var key = keys.FirstOrDefault(k => k.ApiKey == keyId);
+                        if (key is null)
+                        {
+                            return Results.Unauthorized();
+                        }
+
+                        return Results.Ok(new { apiKey = key.ApiKey, scopes = key.Scopes, ipWhitelistEnabled = key.IpWhitelist.Length > 0 });
+                    });
+                }
+            )
+            .WithTags(Tags.Account)
+            .RequireAuthorization(CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyRead)
+            .WithName("GetMyApiKey")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
     }
 
     public sealed record CreateApiKeyRequest(

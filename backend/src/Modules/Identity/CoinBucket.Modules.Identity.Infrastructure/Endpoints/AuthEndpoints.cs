@@ -68,8 +68,8 @@ internal sealed class RegisterEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/register",
                 async (
-                    RegisterRequest request,
-                    ICommandHandler<RegisterUserCommand, RegisterResponse> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] RegisterRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RegisterUserCommand, RegisterResponse> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -121,8 +121,8 @@ internal sealed class LoginEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/login",
                 async (
-                    LoginRequest request,
-                    ICommandHandler<LoginCommand, LoginOutcome> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] LoginRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<LoginCommand, LoginOutcome> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
@@ -185,7 +185,7 @@ internal sealed class RefreshEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/refresh",
                 async (
-                    ICommandHandler<RefreshSessionCommand, AuthResult> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RefreshSessionCommand, AuthResult> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
@@ -241,7 +241,7 @@ internal sealed class MeEndpoint : IEndpoint
                 "api/auth/me",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetCurrentUserQuery, UserDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCurrentUserQuery, UserDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -273,8 +273,8 @@ internal sealed class VerifyEmailEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/verify-email",
                 async (
-                    VerifyEmailRequest request,
-                    ICommandHandler<VerifyEmailCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] VerifyEmailRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<VerifyEmailCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -301,8 +301,8 @@ internal sealed class ResendVerificationEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/resend-verification",
                 async (
-                    ResendVerificationRequest request,
-                    ICommandHandler<ResendVerificationCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ResendVerificationRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ResendVerificationCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -332,8 +332,8 @@ internal sealed class ForgotPasswordEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/forgot-password",
                 async (
-                    ForgotPasswordRequest request,
-                    ICommandHandler<ForgotPasswordCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ForgotPasswordRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ForgotPasswordCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -364,8 +364,8 @@ internal sealed class ReportUnrecognizedLoginEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/not-me",
                 async (
-                    NotMeRequest request,
-                    ICommandHandler<ReportUnrecognizedLoginCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] NotMeRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ReportUnrecognizedLoginCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -388,8 +388,8 @@ internal sealed class ResetPasswordEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/reset-password",
                 async (
-                    ResetPasswordRequest request,
-                    ICommandHandler<ResetPasswordCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ResetPasswordRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ResetPasswordCommand> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>

@@ -25,10 +25,10 @@ internal sealed class CreateWithdrawalEndpoint : IEndpoint
         app.MapPost(
                 "api/wallet/withdrawals",
                 async (
-                    CreateWithdrawalRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CreateWithdrawalRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<CreateWithdrawalCommand, WithdrawalDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreateWithdrawalCommand, WithdrawalDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -68,7 +68,7 @@ internal sealed class GetMyWithdrawalsEndpoint : IEndpoint
                 async (
                     string? status,
                     IUserContext user,
-                    IQueryHandler<GetWithdrawalsQuery, IReadOnlyList<WithdrawalDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetWithdrawalsQuery, IReadOnlyList<WithdrawalDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

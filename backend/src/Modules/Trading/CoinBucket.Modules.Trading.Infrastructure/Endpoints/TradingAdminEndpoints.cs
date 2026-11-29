@@ -44,10 +44,10 @@ internal sealed class CreateTradingPairEndpoint : IEndpoint
         app.MapPost(
                 "api/trading/admin/pairs",
                 async (
-                    CreatePairRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CreatePairRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<CreatePairCommand, AdminPairDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreatePairCommand, AdminPairDto> handler,
                     CancellationToken ct
                 ) =>
                 {
@@ -94,10 +94,10 @@ internal sealed class UpdateTradingPairEndpoint : IEndpoint
                 "api/trading/admin/pairs/{symbol}",
                 async (
                     string symbol,
-                    UpdatePairRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] UpdatePairRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<UpdatePairCommand, AdminPairDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<UpdatePairCommand, AdminPairDto> handler,
                     CancellationToken ct
                 ) =>
                 {
@@ -155,10 +155,10 @@ internal sealed class UpdateFeeScheduleEndpoint : IEndpoint
         app.MapPut(
                 "api/trading/admin/fees",
                 async (
-                    UpdateFeeScheduleRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] UpdateFeeScheduleRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<UpdateFeeScheduleCommand, IReadOnlyList<FeeTierDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<UpdateFeeScheduleCommand, IReadOnlyList<FeeTierDto>> handler,
                     CancellationToken ct
                 ) =>
                 {

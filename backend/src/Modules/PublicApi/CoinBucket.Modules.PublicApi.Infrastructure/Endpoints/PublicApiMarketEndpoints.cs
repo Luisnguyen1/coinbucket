@@ -201,7 +201,7 @@ internal sealed class V1KlinesEndpoint : IEndpoint
                     string? symbol,
                     string? interval,
                     int? limit,
-                    ITradingMarketDataApi market,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ITradingMarketDataApi market,
                     CancellationToken ct
                 ) =>
                 {

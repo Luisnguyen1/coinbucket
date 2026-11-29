@@ -24,7 +24,7 @@ internal sealed class GetCoinsEndpoint : IEndpoint
                     string? search,
                     string? category,
                     string? currency,
-                    IQueryHandler<GetCoinsQuery, PagedResult<CoinSummaryDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCoinsQuery, PagedResult<CoinSummaryDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -56,7 +56,7 @@ internal sealed class GetCoinBySlugEndpoint : IEndpoint
                 async (
                     string slug,
                     string? currency,
-                    IQueryHandler<GetCoinBySlugQuery, CoinDetailDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCoinBySlugQuery, CoinDetailDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -82,7 +82,7 @@ internal sealed class RecordCoinViewEndpoint : IEndpoint
                 "api/market/coins/{slug}/view",
                 async (
                     string slug,
-                    ICommandHandler<RecordCoinViewCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RecordCoinViewCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -105,7 +105,7 @@ internal sealed class GetCandlesEndpoint : IEndpoint
                     string slug,
                     string? interval,
                     int? limit,
-                    IQueryHandler<GetCandlesQuery, IReadOnlyList<Candle>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCandlesQuery, IReadOnlyList<Candle>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -130,7 +130,7 @@ internal sealed class GetGlobalStatsEndpoint : IEndpoint
                 "api/market/global",
                 async (
                     string? currency,
-                    IQueryHandler<GetGlobalStatsQuery, GlobalStatsDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetGlobalStatsQuery, GlobalStatsDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
