@@ -42,6 +42,13 @@ function SettingsLayout() {
           >
             {t('settings.loginHistory.nav')}
           </Link>
+          <Link
+            to="/settings/api-keys"
+            className={navLinkClass}
+            activeProps={{ className: `${navLinkClass} bg-accent font-medium text-foreground` }}
+          >
+            {t('account.nav.apiKeys')}
+          </Link>
         </nav>
         <p className="text-xs text-muted-foreground">{t('settings.sidebarHint')}</p>
       </aside>

@@ -594,7 +594,8 @@
       "displayNameMax": "At most 50 characters",
       "passwordMin": "At least 8 characters",
       "passwordsNoMatch": "Passwords do not match",
-      "network": "Network error. Please try again."
+      "network": "Network error. Please try again.",
+      "generic": "Something went wrong. Please try again."
     },
     "twoFactor": {
       "title": "Two-factor authentication",
@@ -805,7 +806,9 @@
         "scopes": "Scopes",
         "created": "Created",
         "lastUsed": "Last used",
-        "status": "Status"
+        "status": "Status",
+        "ipWhitelist": "IP whitelist",
+        "expires": "Expires"
       },
       "scopes": {
         "read": "Read — market and account data",
@@ -825,7 +828,13 @@
         "ipLabel": "IP whitelist (one per line)",
         "ipHint": "Leave empty to allow any IP. For the withdraw scope, add at least 1 IP.",
         "requires2FaLabel": "Require 2FA when using this key",
-        "submit": "Create key"
+        "submit": "Create key",
+        "twoFactorCode": "2FA code",
+        "twoFactorCodeHint": "Enter the 6-digit code from your authenticator app.",
+        "ipInvalid": "Enter one valid IPv4, IPv6, or CIDR per line.",
+        "withdrawLocked": "Add at least one IP/CIDR to the whitelist before enabling Withdraw.",
+        "withdrawRisk": "Withdraw allows asset movement. Use a strict IP whitelist and protect your secret.",
+        "readAlwaysOn": "Read is always enabled."
       },
       "secret": {
         "title": "Save your secret now",
@@ -845,7 +854,31 @@
         "description": "Send three headers: X-API-KEY (the key id), X-TIMESTAMP (milliseconds) and X-SIGNATURE (lowercase hex of the HMAC-SHA256 over the canonical string below).",
         "canonical": "Canonical string",
         "example": "Example (GET, empty body)",
-        "reference": "Full details live in the project's docs/api-keys.md."
+        "reference": "Full details live in the project's docs/api-keys.md.",
+        "docsLink": "Read API key signing docs"
+      },
+      "twoFactorRequiredTitle": "Two-factor authentication required",
+      "twoFactorRequiredBody": "Enable 2FA before creating API keys. This protects key creation, edits, and withdrawals.",
+      "enableTwoFactor": "Enable 2FA",
+      "neverExpires": "No expiry",
+      "expiresSoon": "Expires in {{days}} days",
+      "expired": "Expired",
+      "edit": "Edit",
+      "copyApiKey": "Copy API key",
+      "copied": "Copied",
+      "editDialog": {
+        "title": "Edit API key",
+        "description": "Changes apply immediately. Confirm with your 2FA code.",
+        "submit": "Save changes",
+        "savedToast": "API key updated.",
+        "saveFailed": "Could not update the API key. Please try again."
+      },
+      "errors": {
+        "withdrawNeedsIp": "Withdraw scope requires at least one whitelisted IP/CIDR.",
+        "invalidIpWhitelist": "One or more whitelist entries are invalid. Use IPv4, IPv6, or CIDR.",
+        "limitReached": "You have reached the maximum number of active API keys.",
+        "twoFactorRequired": "Two-factor authentication is required for this action.",
+        "generic": "Could not complete the request. Please try again."
       }
     },
     "kyc": {

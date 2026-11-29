@@ -71,7 +71,8 @@ export type TwoFactorEnabledResponse = Schemas['TwoFactorEnabledResponse']
 export type ApiKey = Schemas['ApiKeyDto']
 export type ApiKeyCreated = Schemas['ApiKeyCreatedDto']
 export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
-/** Allowed `scopes` values of POST /api/auth/api-keys (see docs/api-keys.md). */
+export type ApiKeyUpdateRequest = Schemas['ApiKeyUpdateRequest']
+/** Allowed scopes for /api/account/api-keys. */
 export type ApiKeyScope = 'read' | 'trade' | 'withdraw'
 export type KycProfile = Schemas['KycProfileDto']
 /** KYC status wire form (`KycOutcomeProcessor.ToWireForm` in the backend). */

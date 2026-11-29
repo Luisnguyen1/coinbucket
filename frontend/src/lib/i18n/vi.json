@@ -594,7 +594,8 @@
       "displayNameMax": "Tối đa 50 ký tự.",
       "passwordMin": "Tối thiểu 8 ký tự.",
       "passwordsNoMatch": "Mật khẩu xác nhận không khớp.",
-      "network": "Lỗi kết nối. Vui lòng thử lại."
+      "network": "Lỗi kết nối. Vui lòng thử lại.",
+      "generic": "Đã xảy ra lỗi. Vui lòng thử lại."
     },
     "twoFactor": {
       "title": "Xác thực hai bước",
@@ -805,7 +806,9 @@
         "scopes": "Quyền",
         "created": "Ngày tạo",
         "lastUsed": "Dùng cuối",
-        "status": "Trạng thái"
+        "status": "Trạng thái",
+        "ipWhitelist": "IP whitelist",
+        "expires": "Hết hạn"
       },
       "scopes": {
         "read": "Đọc — xem dữ liệu thị trường và tài khoản",
@@ -825,7 +828,13 @@
         "ipLabel": "IP whitelist (mỗi dòng một IP)",
         "ipHint": "Để trống nếu không giới hạn IP. Với quyền rút tiền, thêm ít nhất 1 IP.",
         "requires2FaLabel": "Yêu cầu 2FA khi dùng key",
-        "submit": "Tạo key"
+        "submit": "Tạo key",
+        "twoFactorCode": "Mã 2FA",
+        "twoFactorCodeHint": "Nhập mã 6 chữ số từ ứng dụng xác thực.",
+        "ipInvalid": "Mỗi dòng phải là IPv4, IPv6 hoặc CIDR hợp lệ.",
+        "withdrawLocked": "Thêm ít nhất một IP/CIDR vào whitelist trước khi bật Rút tiền.",
+        "withdrawRisk": "Quyền Rút tiền cho phép chuyển tài sản. Dùng whitelist IP nghiêm ngặt và bảo vệ secret.",
+        "readAlwaysOn": "Read luôn được bật."
       },
       "secret": {
         "title": "Lưu secret ngay bây giờ",
@@ -845,7 +854,31 @@
         "description": "Gửi kèm 3 header: X-API-KEY (key ID), X-TIMESTAMP (milisecond) và X-SIGNATURE (hex thường của HMAC-SHA256 trên chuỗi chuẩn bên dưới).",
         "canonical": "Chuỗi chuẩn",
         "example": "Ví dụ (GET, body rỗng)",
-        "reference": "Chi tiết đầy đủ trong tài liệu docs/api-keys.md của dự án."
+        "reference": "Chi tiết đầy đủ trong tài liệu docs/api-keys.md của dự án.",
+        "docsLink": "Xem tài liệu ký API key"
+      },
+      "twoFactorRequiredTitle": "Cần bật xác thực hai bước",
+      "twoFactorRequiredBody": "Bật 2FA trước khi tạo API key. Điều này bảo vệ việc tạo, sửa key và rút tiền.",
+      "enableTwoFactor": "Bật 2FA",
+      "neverExpires": "Không hết hạn",
+      "expiresSoon": "Hết hạn trong {{days}} ngày",
+      "expired": "Đã hết hạn",
+      "edit": "Sửa",
+      "copyApiKey": "Sao chép API key",
+      "copied": "Đã sao chép",
+      "editDialog": {
+        "title": "Sửa API key",
+        "description": "Thay đổi có hiệu lực ngay. Xác nhận bằng mã 2FA.",
+        "submit": "Lưu thay đổi",
+        "savedToast": "Đã cập nhật API key.",
+        "saveFailed": "Không cập nhật được API key. Vui lòng thử lại."
+      },
+      "errors": {
+        "withdrawNeedsIp": "Quyền Rút tiền yêu cầu ít nhất một IP/CIDR trong whitelist.",
+        "invalidIpWhitelist": "Một hoặc nhiều mục whitelist không hợp lệ. Dùng IPv4, IPv6 hoặc CIDR.",
+        "limitReached": "Bạn đã đạt số lượng API key đang hoạt động tối đa.",
+        "twoFactorRequired": "Cần xác thực hai bước cho hành động này.",
+        "generic": "Không thể hoàn tất yêu cầu. Vui lòng thử lại."
       }
     },
     "kyc": {

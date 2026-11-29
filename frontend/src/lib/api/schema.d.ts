@@ -84,7 +84,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/api-keys": {
+    "/api/account/api-keys": {
         parameters: {
             query?: never;
             header?: never;
@@ -100,7 +100,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/api-keys/{id}": {
+    "/api/account/api-keys/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -113,7 +113,7 @@ export interface paths {
         delete: operations["RevokeApiKey"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["UpdateApiKey"];
         trace?: never;
     };
     "/api/auth/register": {
@@ -2120,35 +2120,38 @@ export interface components {
         ApiKeyCreateRequest: {
             label: string;
             scopes: string[];
-            ipWhitelist: null | string[];
-            requires2Fa: null | boolean;
+            ipWhitelist?: null | string[];
+            twoFactorCode: string;
+        };
+        ApiKeyUpdateRequest: {
+            label?: null | string;
+            scopes?: null | string[];
+            ipWhitelist?: null | string[];
+            twoFactorCode: string;
         };
         ApiKeyCreatedDto: {
             /** Format: uuid */
             id: string;
-            keyId: string;
+            apiKey: string;
             secret: string;
-            label: string;
             scopes: string[];
             ipWhitelist: string[];
-            requires2Fa: boolean;
             /** Format: date-time */
-            createdAt: string;
+            expiresAt?: null | string;
         };
         ApiKeyDto: {
             /** Format: uuid */
             id: string;
-            keyId: string;
             label: string;
+            apiKey: string;
             scopes: string[];
             ipWhitelist: string[];
-            requires2Fa: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
-            lastUsedAt: null | string;
+            expiresAt?: null | string;
             /** Format: date-time */
-            revokedAt: null | string;
+            lastUsedAt: null | string;
         };
         AssetBalanceDto: {
             assetCode: string;
@@ -3694,6 +3697,24 @@ export interface operations {
             };
         };
     };
+    UpdateApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: { id: string };
+            cookie?: never;
+        };
+        requestBody: {
+            content: { "application/json": components["schemas"]["ApiKeyUpdateRequest"]; };
+        };
+        responses: {
+            200: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiKeyDto"]; }; };
+            400: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["HttpValidationProblemDetails"]; }; };
+            401: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            403: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            404: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+        };
+    };
     RevokeApiKey: {
         parameters: {
             query?: never;
@@ -3714,6 +3735,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

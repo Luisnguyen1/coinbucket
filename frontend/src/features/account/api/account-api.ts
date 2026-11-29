@@ -3,6 +3,7 @@ import type {
   ApiKey,
   ApiKeyCreated,
   ApiKeyCreateRequest,
+  ApiKeyUpdateRequest,
   AppNotification,
   AuthResponse,
   ChangePasswordRequest,
@@ -90,11 +91,13 @@ export const securityApi = {
 }
 
 export const apiKeysApi = {
-  list: () => unwrap(api.GET('/api/auth/api-keys')) as Promise<ApiKey[]>,
+  list: () => unwrap(api.GET('/api/account/api-keys')) as Promise<ApiKey[]>,
   create: (body: ApiKeyCreateRequest) =>
-    unwrap(api.POST('/api/auth/api-keys', { body })) as Promise<ApiKeyCreated>,
+    unwrap(api.POST('/api/account/api-keys', { body })) as Promise<ApiKeyCreated>,
+  update: (id: string, body: ApiKeyUpdateRequest) =>
+    unwrap(api.PATCH('/api/account/api-keys/{id}', { params: { path: { id } }, body })) as Promise<ApiKey>,
   revoke: (id: string) =>
-    unwrap(api.DELETE('/api/auth/api-keys/{id}', { params: { path: { id } } })),
+    unwrap(api.DELETE('/api/account/api-keys/{id}', { params: { path: { id } } })),
 }
 
 export const kycApi = {

@@ -38,6 +38,7 @@ import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CoinsSlugRouteImport } from './routes/coins.$slug'
 import { Route as SecurityNotMeRouteImport } from './routes/security.not-me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsApiKeysRouteImport } from './routes/settings.api-keys'
 import { Route as SettingsLoginHistoryRouteImport } from './routes/settings.login-history'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSessionsRouteImport } from './routes/settings.sessions'
@@ -191,6 +192,11 @@ const SettingsIndexRoute = SettingsIndexRouteImport.update({
   path: '/',
   getParentRoute: () => SettingsRoute,
 } as any)
+const SettingsApiKeysRoute = SettingsApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const SettingsLoginHistoryRoute = SettingsLoginHistoryRouteImport.update({
   id: '/login-history',
   path: '/login-history',
@@ -254,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/api-keys': typeof SettingsApiKeysRoute
   '/settings/login-history': typeof SettingsLoginHistoryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/sessions': typeof SettingsSessionsRoute
@@ -289,6 +296,7 @@ export interface FileRoutesByTo {
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/api-keys': typeof SettingsApiKeysRoute
   '/settings/login-history': typeof SettingsLoginHistoryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/sessions': typeof SettingsSessionsRoute
@@ -328,6 +336,7 @@ export interface FileRoutesById {
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
   '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/api-keys': typeof SettingsApiKeysRoute
   '/settings/login-history': typeof SettingsLoginHistoryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/sessions': typeof SettingsSessionsRoute
@@ -368,6 +377,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/coins/$slug'
     | '/security/not-me'
+    | '/settings/api-keys'
     | '/settings/login-history'
     | '/settings/profile'
     | '/settings/sessions'
@@ -403,6 +413,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/coins/$slug'
     | '/security/not-me'
+    | '/settings/api-keys'
     | '/settings/login-history'
     | '/settings/profile'
     | '/settings/sessions'
@@ -441,6 +452,7 @@ export interface FileRouteTypes {
     | '/auth/callback'
     | '/coins/$slug'
     | '/security/not-me'
+    | '/settings/api-keys'
     | '/settings/login-history'
     | '/settings/profile'
     | '/settings/sessions'
@@ -680,6 +692,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SettingsIndexRouteImport
       parentRoute: typeof SettingsRoute
     }
+    '/settings/api-keys': {
+      id: '/settings/api-keys'
+      path: '/api-keys'
+      fullPath: '/settings/api-keys'
+      preLoaderRoute: typeof SettingsApiKeysRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/settings/login-history': {
       id: '/settings/login-history'
       path: '/login-history'
@@ -777,6 +796,7 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface SettingsRouteChildren {
+  SettingsApiKeysRoute: typeof SettingsApiKeysRoute
   SettingsLoginHistoryRoute: typeof SettingsLoginHistoryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSessionsRoute: typeof SettingsSessionsRoute
@@ -784,6 +804,7 @@ interface SettingsRouteChildren {
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
+  SettingsApiKeysRoute: SettingsApiKeysRoute,
   SettingsLoginHistoryRoute: SettingsLoginHistoryRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSessionsRoute: SettingsSessionsRoute,
