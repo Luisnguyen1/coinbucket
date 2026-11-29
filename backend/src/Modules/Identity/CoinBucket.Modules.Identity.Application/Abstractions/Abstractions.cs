@@ -1,4 +1,5 @@
 using CoinBucket.Modules.Identity.Domain.Users;
+using ApiKeyEntity = CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey;
 
 namespace CoinBucket.Modules.Identity.Application.Abstractions;
 
@@ -187,13 +188,15 @@ public interface IKnownDeviceRepository
 
 public interface IApiKeyRepository
 {
-    Task<ApiKey?> GetAsync(Guid id, Guid userId, CancellationToken cancellationToken);
+    Task<ApiKeyEntity?> GetAsync(Guid id, Guid userId, CancellationToken cancellationToken);
 
-    Task<ApiKey?> GetByKeyIdAsync(string keyId, CancellationToken cancellationToken);
+    Task<ApiKeyEntity?> GetByKeyIdAsync(string keyId, CancellationToken cancellationToken);
 
-    Task<IReadOnlyList<ApiKey>> ListForUserAsync(Guid userId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<ApiKeyEntity>> ListForUserAsync(Guid userId, CancellationToken cancellationToken);
 
-    void Add(ApiKey key);
+    Task<int> CountActiveForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    void Add(ApiKeyEntity key);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
 }

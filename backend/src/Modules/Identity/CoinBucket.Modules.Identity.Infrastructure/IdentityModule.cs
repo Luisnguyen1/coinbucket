@@ -102,7 +102,7 @@ public static class IdentityModule
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer()
-            .AddScheme<ApiKeyOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthDefaults.Scheme, _ => { });
+            .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme, _ => { });
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>(
@@ -195,40 +195,6 @@ public static class IdentityModule
 
         services.AddAuthorization(options =>
         {
-            // API-key access (SEC-005). The public trading API in a later wave reuses these policies.
-            options.AddPolicy(
-                ApiKeyAuthDefaults.Policy,
-                policy => policy.AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme).RequireAuthenticatedUser()
-            );
-            options.AddPolicy(
-                ApiKeyScopes.Read,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
-                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Read)
-            );
-            options.AddPolicy(
-                ApiKeyScopes.Trade,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
-                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Trade)
-            );
-            options.AddPolicy(
-                ApiKeyScopes.Withdraw,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
-                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Withdraw)
-            );
-            options.AddPolicy(
-                ApiKeyPolicyNames.UserOrApiKey,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthDefaults.Scheme)
-                        .RequireAuthenticatedUser()
-                        .AddRequirements(new ApiKeyReadScopeRequirement())
-            );
             // Admin user management (ADM-002); the role is seeded by AdminRoleSeeder.
             options.AddPolicy(
                 IdentityAuthorizationPolicies.UsersAdmin,
@@ -236,14 +202,17 @@ public static class IdentityModule
             );
             options.AddPolicy(
                 IdentityAuthorizationPolicies.EmailVerified,
-                policy => policy.RequireAuthenticatedUser().AddRequirements(new EmailVerifiedRequirement())
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                        .RequireAuthenticatedUser()
+                        .AddRequirements(new EmailVerifiedRequirement())
             );
         });
 
-        services.AddSingleton<IAuthorizationHandler, ApiKeyReadScopeAuthorizationHandler>();
         services.AddScoped<IAuthorizationHandler, EmailVerifiedAuthorizationHandler>();
 
-        services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
+        services.Configure<ApiKeyAuthenticationOptions>(_ => { });
         services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
 
         // Recoverable secrets are encrypted per purpose with Data Protection (AES-GCM).
@@ -293,6 +262,8 @@ public static class IdentityModule
         services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
         services.AddScoped<IKnownDeviceRepository, KnownDeviceRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IApiKeySecretProtector, DataProtectionApiKeySecretProtector>();
+        services.AddScoped<IApiKeySecurityNotifier, ApiKeySecurityNotifier>();
         services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
         services.AddScoped<IEmailSender, QueuedEmailSender>();

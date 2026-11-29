@@ -23,63 +23,59 @@ namespace CoinBucket.Modules.Identity.Infrastructure.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-            modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.Users.ApiKey", b =>
+            modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid")
                         .HasColumnName("id");
 
-                    b.Property<bool>("CanRead")
-                        .HasColumnType("boolean")
-                        .HasColumnName("can_read");
-
-                    b.Property<bool>("CanTrade")
-                        .HasColumnType("boolean")
-                        .HasColumnName("can_trade");
-
-                    b.Property<bool>("CanWithdraw")
-                        .HasColumnType("boolean")
-                        .HasColumnName("can_withdraw");
-
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
 
-                    b.Property<string>("IpWhitelist")
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.PrimitiveCollection<string[]>("IpWhitelist")
                         .IsRequired()
-                        .HasMaxLength(1024)
-                        .HasColumnType("character varying(1024)")
+                        .HasColumnType("text[]")
                         .HasColumnName("ip_whitelist");
 
                     b.Property<string>("KeyId")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(36)
+                        .HasColumnType("character varying(36)")
                         .HasColumnName("key_id");
 
                     b.Property<string>("Label")
                         .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)")
                         .HasColumnName("label");
 
                     b.Property<DateTimeOffset?>("LastUsedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("last_used_at");
 
-                    b.Property<bool>("Requires2Fa")
-                        .HasColumnType("boolean")
-                        .HasColumnName("requires2fa");
+                    b.Property<string>("LastUsedIp")
+                        .HasMaxLength(45)
+                        .HasColumnType("character varying(45)")
+                        .HasColumnName("last_used_ip");
 
                     b.Property<DateTimeOffset?>("RevokedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("revoked_at");
 
-                    b.Property<string>("SecretCipher")
+                    b.Property<int>("Scopes")
+                        .HasColumnType("integer")
+                        .HasColumnName("scopes");
+
+                    b.Property<byte[]>("SecretCiphertext")
                         .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("secret_cipher");
+                        .HasColumnType("bytea")
+                        .HasColumnName("secret_ciphertext");
 
                     b.Property<Guid>("UserId")
                         .HasColumnType("uuid")
@@ -129,13 +125,6 @@ namespace CoinBucket.Modules.Identity.Infrastructure.Database.Migrations
                     b.HasIndex("UserId", "DeviceHash")
                         .IsUnique()
                         .HasDatabaseName("ix_known_devices_user_id_device_hash");
-
-                    b.HasOne("CoinBucket.Modules.Identity.Domain.Users.User", null)
-                        .WithMany()
-                        .HasForeignKey("UserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
-                        .HasConstraintName("fk_known_devices_users_user_id");
 
                     b.ToTable("known_devices", "identity");
                 });
@@ -736,7 +725,7 @@ namespace CoinBucket.Modules.Identity.Infrastructure.Database.Migrations
                     b.ToTable("user_tokens", "identity");
                 });
 
-            modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.Users.ApiKey", b =>
+            modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey", b =>
                 {
                     b.HasOne("CoinBucket.Modules.Identity.Domain.Users.User", null)
                         .WithMany()
@@ -744,6 +733,16 @@ namespace CoinBucket.Modules.Identity.Infrastructure.Database.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_api_keys_users_user_id");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.Users.KnownDevice", b =>
+                {
+                    b.HasOne("CoinBucket.Modules.Identity.Domain.Users.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_known_devices_users_user_id");
                 });
 
             modelBuilder.Entity("CoinBucket.Modules.Identity.Domain.Users.PasskeyCredential", b =>

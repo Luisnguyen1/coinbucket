@@ -1,4 +1,7 @@
 using CoinBucket.Modules.Identity.Domain.Users;
+using ApiKeyEntity = CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey;
+using ApiKeyScopesEntity = CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopes;
+using CoinBucket.Modules.Identity.Domain.ApiKeys;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +18,7 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
     public DbSet<RecoveryCode> RecoveryCodes => Set<RecoveryCode>();
     public DbSet<LoginAttempt> LoginAttempts => Set<LoginAttempt>();
     public DbSet<KnownDevice> KnownDevices => Set<KnownDevice>();
-    public DbSet<ApiKey> ApiKeys => Set<ApiKey>();
+    public DbSet<ApiKeyEntity> ApiKeys => Set<ApiKeyEntity>();
     public DbSet<PasskeyCredential> PasskeyCredentials => Set<PasskeyCredential>();
 
     protected override void OnModelCreating(ModelBuilder builder)
@@ -102,17 +105,18 @@ public sealed class IdentityModuleDbContext(DbContextOptions<IdentityModuleDbCon
             device.HasOne<User>().WithMany().HasForeignKey(d => d.UserId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<ApiKey>(key =>
+        builder.Entity<ApiKeyEntity>(key =>
         {
             key.ToTable("api_keys");
             key.HasKey(k => k.Id);
-            key.Property(k => k.KeyId).HasMaxLength(ApiKey.KeyIdMaxLength).IsRequired();
+            key.Property(k => k.KeyId).HasMaxLength(36).IsRequired();
             key.HasIndex(k => k.KeyId).IsUnique();
-            key.Property(k => k.Label).HasMaxLength(ApiKey.LabelMaxLength).IsRequired();
-            key.Property(k => k.SecretCipher).IsRequired();
-            key.Property(k => k.IpWhitelist)
-                .HasConversion(v => ApiKeyIpWhitelistConverter.ToJson(v), v => ApiKeyIpWhitelistConverter.FromJson(v))
-                .HasMaxLength(1024);
+            key.Property(k => k.Label).HasMaxLength(ApiKeyEntity.LabelMaxLength).IsRequired();
+            key.Property(k => k.SecretCiphertext).HasColumnType("bytea").IsRequired();
+            key.Property(k => k.Scopes).HasConversion<int>().IsRequired();
+            key.Property(k => k.IpWhitelist).HasColumnType("text[]").IsRequired();
+            key.Property(k => k.LastUsedIp).HasMaxLength(45);
+            key.Property(k => k.CreatedAt).IsRequired();
             key.HasIndex(k => k.UserId);
             key.HasOne<User>().WithMany().HasForeignKey(k => k.UserId).OnDelete(DeleteBehavior.Cascade);
         });

@@ -17,5 +17,6 @@
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Infrastructure\CoinBucket.BuildingBlocks.Infrastructure.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Identity.Application\CoinBucket.Modules.Identity.Application.csproj" />
+    <ProjectReference Include="..\..\Notifications\CoinBucket.Modules.Notifications.Contracts\CoinBucket.Modules.Notifications.Contracts.csproj" />
   </ItemGroup>
 </Project>

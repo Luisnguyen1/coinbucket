@@ -1,5 +1,6 @@
 using CoinBucket.Modules.Identity.Application.Abstractions;
 using CoinBucket.Modules.Identity.Domain.Users;
+using ApiKeyEntity = CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoinBucket.Modules.Identity.Infrastructure.Database;
@@ -167,20 +168,26 @@ internal sealed class KnownDeviceRepository(IdentityModuleDbContext db) : IKnown
 
 internal sealed class ApiKeyRepository(IdentityModuleDbContext db) : IApiKeyRepository
 {
-    public Task<ApiKey?> GetAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+    public Task<ApiKeyEntity?> GetAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
         db.ApiKeys.SingleOrDefaultAsync(k => k.Id == id && k.UserId == userId, cancellationToken);
 
-    public Task<ApiKey?> GetByKeyIdAsync(string keyId, CancellationToken cancellationToken) =>
+    public Task<ApiKeyEntity?> GetByKeyIdAsync(string keyId, CancellationToken cancellationToken) =>
         db.ApiKeys.SingleOrDefaultAsync(k => k.KeyId == keyId, cancellationToken);
 
-    public async Task<IReadOnlyList<ApiKey>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
+    public async Task<IReadOnlyList<ApiKeyEntity>> ListForUserAsync(Guid userId, CancellationToken cancellationToken) =>
         await db
             .ApiKeys.AsNoTracking()
             .Where(k => k.UserId == userId)
             .OrderByDescending(k => k.CreatedAt)
             .ToListAsync(cancellationToken);
 
-    public void Add(ApiKey key) => db.ApiKeys.Add(key);
+    public Task<int> CountActiveForUserAsync(Guid userId, DateTimeOffset now, CancellationToken cancellationToken) =>
+        db.ApiKeys.CountAsync(
+            k => k.UserId == userId && k.RevokedAt == null && (k.ExpiresAt == null || k.ExpiresAt > now),
+            cancellationToken
+        );
+
+    public void Add(ApiKeyEntity key) => db.ApiKeys.Add(key);
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }

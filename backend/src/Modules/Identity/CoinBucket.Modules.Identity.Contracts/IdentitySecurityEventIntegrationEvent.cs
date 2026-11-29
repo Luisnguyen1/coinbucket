@@ -32,4 +32,7 @@ public static class SecurityActions
     public const string SessionRevokedAll = "identity.session.revoked_all";
     public const string LoginReportedNotMe = "identity.login.reported_not_me";
     public const string AntiPhishingChanged = "identity.anti_phishing.changed";
+    public const string ApiKeyCreated = "identity.api_key.created";
+    public const string ApiKeyUpdated = "identity.api_key.updated";
+    public const string ApiKeyRevoked = "identity.api_key.revoked";
 }
