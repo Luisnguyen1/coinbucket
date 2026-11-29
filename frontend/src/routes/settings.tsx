@@ -35,6 +35,13 @@ function SettingsLayout() {
           >
             {t('settings.sessions.nav')}
           </Link>
+          <Link
+            to="/settings/login-history"
+            className={navLinkClass}
+            activeProps={{ className: `${navLinkClass} bg-accent font-medium text-foreground` }}
+          >
+            {t('settings.loginHistory.nav')}
+          </Link>
         </nav>
         <p className="text-xs text-muted-foreground">{t('settings.sidebarHint')}</p>
       </aside>

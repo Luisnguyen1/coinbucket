@@ -36,7 +36,9 @@ import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CoinsSlugRouteImport } from './routes/coins.$slug'
+import { Route as SecurityNotMeRouteImport } from './routes/security.not-me'
 import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsLoginHistoryRouteImport } from './routes/settings.login-history'
 import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
 import { Route as SettingsSessionsRouteImport } from './routes/settings.sessions'
 import { Route as TradeIndexRouteImport } from './routes/trade/index'
@@ -179,9 +181,19 @@ const CoinsSlugRoute = CoinsSlugRouteImport.update({
   path: '/coins/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SecurityNotMeRoute = SecurityNotMeRouteImport.update({
+  id: '/security/not-me',
+  path: '/security/not-me',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const SettingsIndexRoute = SettingsIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsLoginHistoryRoute = SettingsLoginHistoryRouteImport.update({
+  id: '/login-history',
+  path: '/login-history',
   getParentRoute: () => SettingsRoute,
 } as any)
 const SettingsProfileRoute = SettingsProfileRouteImport.update({
@@ -241,6 +253,8 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/login-history': typeof SettingsLoginHistoryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/sessions': typeof SettingsSessionsRoute
   '/trade/$pair': typeof TradePairRoute
@@ -274,6 +288,8 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/login-history': typeof SettingsLoginHistoryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/sessions': typeof SettingsSessionsRoute
   '/trade/$pair': typeof TradePairRoute
@@ -311,6 +327,8 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/login-history': typeof SettingsLoginHistoryRoute
   '/settings/profile': typeof SettingsProfileRoute
   '/settings/sessions': typeof SettingsSessionsRoute
   '/trade/$pair': typeof TradePairRoute
@@ -349,6 +367,8 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/coins/$slug'
+    | '/security/not-me'
+    | '/settings/login-history'
     | '/settings/profile'
     | '/settings/sessions'
     | '/trade/$pair'
@@ -382,6 +402,8 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/coins/$slug'
+    | '/security/not-me'
+    | '/settings/login-history'
     | '/settings/profile'
     | '/settings/sessions'
     | '/trade/$pair'
@@ -418,6 +440,8 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/coins/$slug'
+    | '/security/not-me'
+    | '/settings/login-history'
     | '/settings/profile'
     | '/settings/sessions'
     | '/trade/$pair'
@@ -446,6 +470,7 @@ export interface RootRouteChildren {
   WatchlistRoute: typeof WatchlistRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   CoinsSlugRoute: typeof CoinsSlugRoute
+  SecurityNotMeRoute: typeof SecurityNotMeRoute
   TradePairRoute: typeof TradePairRoute
   TradeIndexRoute: typeof TradeIndexRoute
 }
@@ -641,11 +666,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoinsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/security/not-me': {
+      id: '/security/not-me'
+      path: '/security/not-me'
+      fullPath: '/security/not-me'
+      preLoaderRoute: typeof SecurityNotMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/settings/': {
       id: '/settings/'
       path: '/'
       fullPath: '/settings/'
       preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/login-history': {
+      id: '/settings/login-history'
+      path: '/login-history'
+      fullPath: '/settings/login-history'
+      preLoaderRoute: typeof SettingsLoginHistoryRouteImport
       parentRoute: typeof SettingsRoute
     }
     '/settings/profile': {
@@ -738,12 +777,14 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface SettingsRouteChildren {
+  SettingsLoginHistoryRoute: typeof SettingsLoginHistoryRoute
   SettingsProfileRoute: typeof SettingsProfileRoute
   SettingsSessionsRoute: typeof SettingsSessionsRoute
   SettingsIndexRoute: typeof SettingsIndexRoute
 }
 
 const SettingsRouteChildren: SettingsRouteChildren = {
+  SettingsLoginHistoryRoute: SettingsLoginHistoryRoute,
   SettingsProfileRoute: SettingsProfileRoute,
   SettingsSessionsRoute: SettingsSessionsRoute,
   SettingsIndexRoute: SettingsIndexRoute,
@@ -770,6 +811,7 @@ const rootRouteChildren: RootRouteChildren = {
   WatchlistRoute: WatchlistRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   CoinsSlugRoute: CoinsSlugRoute,
+  SecurityNotMeRoute: SecurityNotMeRoute,
   TradePairRoute: TradePairRoute,
   TradeIndexRoute: TradeIndexRoute,
 }

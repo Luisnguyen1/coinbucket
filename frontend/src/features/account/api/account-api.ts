@@ -75,8 +75,10 @@ export const securityApi = {
     ),
   loginHistory: (page: number, pageSize: number) =>
     unwrap(
-      api.GET('/api/auth/login-history', { params: { query: { page, pageSize } } }),
+      api.GET('/api/account/login-history', { params: { query: { page, pageSize } } }),
     ) as Promise<PagedResult<LoginAttempt>>,
+  reportUnrecognizedLogin: (token: string) =>
+    unwrap(api.POST('/api/auth/not-me', { body: { token } })),
   setAntiPhishingCode: (code: string, password: string) =>
     unwrap(api.PUT('/api/auth/anti-phishing', { body: { code, password } })),
 }

@@ -244,6 +244,22 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/auth/not-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportUnrecognizedLogin"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/reset-password": {
         parameters: {
             query?: never;
@@ -564,7 +580,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/login-history": {
+    "/api/account/login-history": {
         parameters: {
             query?: never;
             header?: never;
@@ -2550,17 +2566,15 @@ export interface components {
             listenKey: string;
         };
         LoginAttemptDto: {
-            /** Format: uuid */
-            id: string;
             /** Format: date-time */
-            at: string;
-            email: string;
-            ip: null | string;
-            deviceName: null | string;
-            browser: null | string;
-            os: null | string;
-            success: boolean;
+            occurredAt: string;
+            succeeded: boolean;
             failureReason: null | string;
+            method: string;
+            deviceName: null | string;
+            ipAddress: null | string;
+            country: null | string;
+            city: null | string;
         };
         LoginRequest: {
             email: string;
@@ -2653,6 +2667,9 @@ export interface components {
             readAt: null | string;
             /** Format: date-time */
             createdAt: string;
+        };
+        NotMeRequest: {
+            token: string;
         };
         NotificationPreferenceItem: {
             category: components["schemas"]["NotificationCategory"];
@@ -4841,6 +4858,37 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ReportUnrecognizedLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotMeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -612,7 +612,15 @@
       "lowRecoveryCodes": "Chỉ còn {{count}} mã khôi phục.",
       "securitySettingsLink": "Cài đặt bảo mật"
     },
-    "account": "Tài khoản của bạn"
+    "account": "Tài khoản của bạn",
+    "notMe": {
+      "title": "Không phải bạn?",
+      "description": "Nếu bạn không thực hiện đăng nhập này, hãy bảo vệ tài khoản ngay.",
+      "warning": "Hành động này sẽ đăng xuất mọi phiên, đặt lại security stamp, và gửi email đặt lại mật khẩu.",
+      "confirm": "Khoá mọi phiên và đặt lại mật khẩu",
+      "done": "Nếu liên kết hợp lệ, chúng tôi đã bảo vệ tài khoản. Kiểm tra email để nhận hướng dẫn đặt lại mật khẩu.",
+      "error": "Không thể xử lý yêu cầu. Liên kết có thể không hợp lệ hoặc đã hết hạn, nhưng tài khoản vẫn được bảo vệ."
+    }
   },
   "account": {
     "title": "Tài khoản",
@@ -734,7 +742,24 @@
         "result": "Kết quả",
         "success": "Thành công",
         "failure": "Thất bại",
-        "empty": "Chưa có lần đăng nhập nào được ghi lại."
+        "empty": "Chưa có lần đăng nhập nào được ghi lại.",
+        "location": "Vị trí",
+        "failureReasons": {
+          "unknown": "Không rõ nguyên nhân",
+          "InvalidCredentials": "Mật khẩu không đúng",
+          "AccountLocked": "Tài khoản bị khóa",
+          "TwoFactorFailed": "Xác thực hai bước thất bại",
+          "PasskeyFailed": "Xác thực passkey thất bại",
+          "ExternalLoginFailed": "Đăng nhập bên ngoài thất bại",
+          "AccountDeactivated": "Tài khoản đã bị vô hiệu hóa",
+          "EmailNotVerified": "Email chưa xác minh"
+        },
+        "methods": {
+          "Password": "Mật khẩu",
+          "Google": "Google",
+          "Passkey": "Passkey",
+          "TwoFactor": "Hai bước"
+        }
       },
       "antiPhishing": {
         "title": "Mã chống lừa đảo",
@@ -1141,7 +1166,13 @@
     "sessions": {
       "nav": "Phiên đăng nhập",
       "title": "Phiên đăng nhập",
-      "description": "Xem các thiết bị đang đăng nhập và thu hồi quyền truy cập."
+      "description": "Xem các thiết bị đang đăng nhập và thu hồi quyền truy cập.",
+      "loginHistoryLink": "Xem lịch sử đăng nhập"
+    },
+    "loginHistory": {
+      "nav": "Lịch sử đăng nhập",
+      "title": "Lịch sử đăng nhập",
+      "description": "Các lần đăng nhập vào tài khoản trong 90 ngày gần nhất."
     }
   }
 }

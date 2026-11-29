@@ -612,7 +612,15 @@
       "lowRecoveryCodes": "Only {{count}} recovery codes left.",
       "securitySettingsLink": "Security settings"
     },
-    "account": "Your account"
+    "account": "Your account",
+    "notMe": {
+      "title": "Wasn't you?",
+      "description": "If you did not sign in, secure your account now.",
+      "warning": "This will sign out every session, reset your security stamp, and email you a password reset link.",
+      "confirm": "Lock all sessions and reset password",
+      "done": "If the link is valid, we secured the account. Check your email for password reset instructions.",
+      "error": "We could not process that request. The link may be invalid or expired, but your account remains protected."
+    }
   },
   "account": {
     "title": "Account",
@@ -734,7 +742,24 @@
         "result": "Result",
         "success": "Success",
         "failure": "Failed",
-        "empty": "No sign-ins recorded yet."
+        "empty": "No sign-ins recorded yet.",
+        "location": "Location",
+        "failureReasons": {
+          "unknown": "Unknown reason",
+          "InvalidCredentials": "Incorrect password",
+          "AccountLocked": "Account locked",
+          "TwoFactorFailed": "Two-factor verification failed",
+          "PasskeyFailed": "Passkey verification failed",
+          "ExternalLoginFailed": "External sign-in failed",
+          "AccountDeactivated": "Account deactivated",
+          "EmailNotVerified": "Email not verified"
+        },
+        "methods": {
+          "Password": "Password",
+          "Google": "Google",
+          "Passkey": "Passkey",
+          "TwoFactor": "Two-factor"
+        }
       },
       "antiPhishing": {
         "title": "Anti-phishing code",
@@ -1141,7 +1166,13 @@
     "sessions": {
       "nav": "Sign-in sessions",
       "title": "Sign-in sessions",
-      "description": "Review devices signed in to your account and revoke access."
+      "description": "Review devices signed in to your account and revoke access.",
+      "loginHistoryLink": "View login history"
+    },
+    "loginHistory": {
+      "nav": "Login history",
+      "title": "Login history",
+      "description": "Recent sign-in attempts on your account in the last 90 days."
     }
   }
 }

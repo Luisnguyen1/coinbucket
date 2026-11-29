@@ -2,7 +2,7 @@ import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tansta
 
 import { accountKeys, securityApi } from '../api/account-api'
 
-export const LOGIN_HISTORY_PAGE_SIZE = 10
+export const LOGIN_HISTORY_PAGE_SIZE = 20
 
 // ─── Sessions ──────────────────────────────────────────────────────────────────
 
@@ -31,11 +31,17 @@ export function useRevokeAllSessions() {
 
 // ─── Login history ─────────────────────────────────────────────────────────────
 
-export function useLoginHistory(page: number) {
+export function useLoginHistory(page: number, pageSize = LOGIN_HISTORY_PAGE_SIZE) {
   return useQuery({
-    queryKey: accountKeys.loginHistory(page, LOGIN_HISTORY_PAGE_SIZE),
-    queryFn: () => securityApi.loginHistory(page, LOGIN_HISTORY_PAGE_SIZE),
+    queryKey: accountKeys.loginHistory(page, pageSize),
+    queryFn: () => securityApi.loginHistory(page, pageSize),
     placeholderData: keepPreviousData,
+  })
+}
+
+export function useReportUnrecognizedLogin() {
+  return useMutation({
+    mutationFn: (token: string) => securityApi.reportUnrecognizedLogin(token),
   })
 }
 
