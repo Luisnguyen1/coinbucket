@@ -88,7 +88,10 @@ public sealed class User : IdentityUser<Guid>
     }
 
     /// <summary>Sets or replaces the anti-phishing code (trimmed) rendered in every account email.</summary>
-    public void SetAntiPhishingCode(string code) => AntiPhishingCode = code.Trim();
+    public void SetAntiPhishingCode(string code, DateTimeOffset _now) => AntiPhishingCode = code.Trim();
+
+    /// <summary>Clears the anti-phishing code (SEC-004).</summary>
+    public void ClearAntiPhishingCode(DateTimeOffset _now) => AntiPhishingCode = null;
 
     /// <summary>
     /// Admin freeze (ADM-002): sets the lockout end far in the future so sign-in is blocked until an

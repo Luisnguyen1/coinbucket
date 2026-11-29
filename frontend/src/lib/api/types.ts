@@ -65,6 +65,7 @@ export type AdminUserDetail = Schemas['AdminUserDetailDto']
 /** Account area (security settings, KYC, notifications, privacy). */
 export type Session = Schemas['SessionDto']
 export type LoginAttempt = Schemas['LoginAttemptDto']
+export type SecuritySummary = Schemas['SecuritySummaryDto']
 export type TwoFactorSetupResponse = Schemas['TwoFactorSetupResponse']
 export type TwoFactorEnabledResponse = Schemas['TwoFactorEnabledResponse']
 export type ApiKey = Schemas['ApiKeyDto']

@@ -596,6 +596,38 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/account/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSecuritySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/security/anti-phishing-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetAntiPhishingCodeV2"];
+        post?: never;
+        delete: operations["RemoveAntiPhishingCode"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/auth/anti-phishing": {
         parameters: {
             query?: never;
@@ -2072,6 +2104,15 @@ export interface components {
         AmendOrderRequest: {
             quantity: string;
         };
+        AntiPhishingCodeV2Request: {
+            code: string;
+            password: string;
+            twoFactorCode?: null | string;
+        };
+        RemoveAntiPhishingCodeRequest: {
+            password: string;
+            twoFactorCode?: null | string;
+        };
         AntiPhishingCodeRequest: {
             code: string;
             password: string;
@@ -3041,6 +3082,11 @@ export interface components {
         };
         RevokeAllSessionsRequest: {
             includeCurrent: boolean;
+        };
+        SecuritySummaryDto: {
+            twoFactorEnabled: boolean;
+            antiPhishingCodeSet: boolean;
+            antiPhishingCodeMasked: null | string;
         };
         ServerTimeDto: {
             /** Format: int64 */
@@ -4865,6 +4911,62 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+        };
+    };
+
+    GetSecuritySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["SecuritySummaryDto"]; };
+            };
+            401: {
+                headers: { [name: string]: unknown; };
+                content: { "application/problem+json": components["schemas"]["ProblemDetails"]; };
+            };
+            403: {
+                headers: { [name: string]: unknown; };
+                content: { "application/problem+json": components["schemas"]["ProblemDetails"]; };
+            };
+        };
+    };
+    SetAntiPhishingCodeV2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: { "application/json": components["schemas"]["AntiPhishingCodeV2Request"]; };
+        };
+        responses: {
+            204: { headers: { [name: string]: unknown; }; content?: never; };
+            400: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["HttpValidationProblemDetails"]; }; };
+            401: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            403: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+        };
+    };
+    RemoveAntiPhishingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: { content: { "application/json": components["schemas"]["RemoveAntiPhishingCodeRequest"]; }; };
+        responses: {
+            204: { headers: { [name: string]: unknown; }; content?: never; };
+            400: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["HttpValidationProblemDetails"]; }; };
+            401: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            403: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
         };
     };
     ReportUnrecognizedLogin: {

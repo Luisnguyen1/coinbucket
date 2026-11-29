@@ -190,7 +190,7 @@ internal sealed class SetAntiPhishingCodeEndpoint : IEndpoint
                     }
 
                     var result = await handler.Handle(
-                        new SetAntiPhishingCodeCommand(userId.Value, request.Password, request.Code),
+                        new SetAntiPhishingCodeCommand(userId.Value, request.Code, request.Password, null),
                         cancellationToken
                     );
                     return result.Match(Results.NoContent);

@@ -768,7 +768,21 @@
         "save": "Lưu mã",
         "savedToast": "Đã lưu mã chống lừa đảo. Mã sẽ xuất hiện trong các email tiếp theo.",
         "lengthHint": "Từ {{min}} đến {{max}} ký tự.",
-        "codeLength": "Mã phải từ {{min}} đến {{max}} ký tự."
+        "codeLength": "Mã phải từ {{min}} đến {{max}} ký tự.",
+        "statusLabel": "Trạng thái:",
+        "set": "Đã đặt",
+        "notSet": "Chưa đặt",
+        "change": "Đổi mã",
+        "remove": "Xóa mã",
+        "removedToast": "Đã xóa mã chống lừa đảo.",
+        "dialogTitle": "Đặt mã chống lừa đảo",
+        "dialogDescription": "Nhập mã bạn sẽ nhận ra trong mọi email CoinBucket. Cần mật khẩu; cần mã 2FA nếu đã bật 2FA.",
+        "removeTitle": "Xóa mã chống lừa đảo?",
+        "removeDescription": "Email CoinBucket sẽ không còn hiển thị mã chống lừa đảo của bạn.",
+        "codeFormat": "Dùng 4-20 ký tự: chữ, số, _ hoặc -.",
+        "twoFactorCode": "Mã hai bước",
+        "invalidPassword": "Mật khẩu không đúng.",
+        "invalidTwoFactorCode": "Mã hai bước không hợp lệ."
       }
     },
     "apiKeys": {

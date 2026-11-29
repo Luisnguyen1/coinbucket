@@ -39,6 +39,10 @@ internal sealed class FluidEmailTemplateRenderer : IEmailTemplateRenderer
 
         var resolvedLocale = ResolveLocale(templateKey, templateVersion, locale);
         var antiPhishingCode = GetProperty(model, "AntiPhishingCode")?.ToString() ?? string.Empty;
+        if (!string.IsNullOrWhiteSpace(antiPhishingCode))
+        {
+            EnsureAntiPhishingPlaceholder(templateKey, templateVersion, resolvedLocale);
+        }
 
         var subject = Render(
             templateKey,
@@ -61,6 +65,22 @@ internal sealed class FluidEmailTemplateRenderer : IEmailTemplateRenderer
         var htmlBody = RenderHtml(templateKey, templateVersion, resolvedLocale, model, antiPhishingCode);
 
         return Task.FromResult(new RenderedEmail(subject.Trim(), htmlBody, textBody.TrimEnd()));
+    }
+
+    private static void EnsureAntiPhishingPlaceholder(string templateKey, int templateVersion, string locale)
+    {
+        var layout = ReadTemplate(ResourceName("_layout", 1, locale, "layout.html.liquid"));
+        var txt = ReadTemplate(ResourceName(templateKey, templateVersion, locale, "body.txt.liquid"));
+        var html = ReadTemplate(ResourceName(templateKey, templateVersion, locale, "body.html.liquid"));
+        var hasPlaceholder = layout.Contains("anti_phishing_code", StringComparison.Ordinal)
+            || (txt.Contains("anti_phishing_code", StringComparison.Ordinal)
+                && html.Contains("anti_phishing_code", StringComparison.Ordinal));
+        if (!hasPlaceholder)
+        {
+            throw new InvalidOperationException(
+                $"Template '{templateKey}' v{templateVersion} locale '{locale}' is missing anti-phishing placeholder."
+            );
+        }
     }
 
     private string RenderHtml(
@@ -131,16 +151,21 @@ internal sealed class FluidEmailTemplateRenderer : IEmailTemplateRenderer
         );
     }
 
+    private static string ReadTemplate(string resourceName)
+    {
+        using var stream =
+            typeof(FluidEmailTemplateRenderer).Assembly.GetManifestResourceStream(resourceName)
+            ?? throw new InvalidOperationException($"Embedded template not found: '{resourceName}'.");
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd();
+    }
+
     private static IFluidTemplate GetOrParse(string resourceName) =>
         Cache.GetOrAdd(
             resourceName,
             static name =>
             {
-                using var stream =
-                    typeof(FluidEmailTemplateRenderer).Assembly.GetManifestResourceStream(name)
-                    ?? throw new InvalidOperationException($"Embedded template not found: '{name}'.");
-                using var reader = new StreamReader(stream);
-                var source = reader.ReadToEnd();
+                var source = ReadTemplate(name);
                 if (!Parser.TryParse(source, out var template, out var error))
                 {
                     throw new InvalidOperationException($"Template parse error '{name}': {error}");

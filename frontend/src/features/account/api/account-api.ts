@@ -15,6 +15,7 @@ import type {
   NotificationPreferenceItem,
   PagedResult,
   Session,
+  SecuritySummary,
   TwoFactorEnabledResponse,
   TwoFactorSetupResponse,
   UserProfile,
@@ -33,6 +34,7 @@ export const accountKeys = {
   profile: () => [...accountKeys.all, 'profile'] as const,
   twoFactor: () => [...accountKeys.all, '2fa'] as const,
   sessions: () => [...accountKeys.all, 'sessions'] as const,
+  security: () => [...accountKeys.all, 'security'] as const,
   loginHistory: (page: number, pageSize: number) =>
     [...accountKeys.all, 'login-history', page, pageSize] as const,
   apiKeys: () => [...accountKeys.all, 'api-keys'] as const,
@@ -79,8 +81,12 @@ export const securityApi = {
     ) as Promise<PagedResult<LoginAttempt>>,
   reportUnrecognizedLogin: (token: string) =>
     unwrap(api.POST('/api/auth/not-me', { body: { token } })),
-  setAntiPhishingCode: (code: string, password: string) =>
-    unwrap(api.PUT('/api/auth/anti-phishing', { body: { code, password } })),
+  securitySummary: () =>
+    unwrap(api.GET('/api/account/security')) as Promise<SecuritySummary>,
+  setAntiPhishingCode: (code: string, password: string, twoFactorCode?: string) =>
+    unwrap(api.PUT('/api/account/security/anti-phishing-code', { body: { code, password, twoFactorCode } })),
+  removeAntiPhishingCode: (password: string, twoFactorCode?: string) =>
+    unwrap(api.DELETE('/api/account/security/anti-phishing-code', { body: { password, twoFactorCode } })),
 }
 
 export const apiKeysApi = {

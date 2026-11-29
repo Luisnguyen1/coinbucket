@@ -768,7 +768,21 @@
         "save": "Save code",
         "savedToast": "Anti-phishing code saved. It will appear in future emails.",
         "lengthHint": "{{min}} to {{max}} characters.",
-        "codeLength": "The code must be {{min}} to {{max}} characters."
+        "codeLength": "The code must be {{min}} to {{max}} characters.",
+        "statusLabel": "Status:",
+        "set": "Set",
+        "notSet": "Not set",
+        "change": "Change code",
+        "remove": "Remove code",
+        "removedToast": "Anti-phishing code removed.",
+        "dialogTitle": "Set anti-phishing code",
+        "dialogDescription": "Enter a code you will recognize in every CoinBucket email. Password required; 2FA code required when 2FA is enabled.",
+        "removeTitle": "Remove anti-phishing code?",
+        "removeDescription": "CoinBucket emails will no longer include your anti-phishing code.",
+        "codeFormat": "Use 4-20 characters: letters, digits, _ or -.",
+        "twoFactorCode": "Two-factor code",
+        "invalidPassword": "Incorrect password.",
+        "invalidTwoFactorCode": "Invalid two-factor code."
       }
     },
     "apiKeys": {

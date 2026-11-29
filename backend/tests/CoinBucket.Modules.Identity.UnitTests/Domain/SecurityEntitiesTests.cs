@@ -28,7 +28,7 @@ public class SecurityEntitiesTests
     {
         var user = User.Create("alice@example.com", "Alice", Now);
 
-        user.SetAntiPhishingCode("  coffee123  ");
+        user.SetAntiPhishingCode("  coffee123  ", DateTimeOffset.UtcNow);
 
         user.AntiPhishingCode.ShouldBe("coffee123");
     }
