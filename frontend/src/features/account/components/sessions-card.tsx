@@ -94,7 +94,7 @@ export function SessionsCard() {
               <AlertDialogCancel>{t('account.common.cancel')}</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() =>
-                  revokeAll.mutate(undefined, {
+                  revokeAll.mutate(true, {
                     onSuccess: handleSessionGone,
                     onError: () => toast.error(t('account.security.sessions.revokeFailed')),
                   })
@@ -153,13 +153,20 @@ export function SessionsCard() {
                         )}
                       </span>
                       <span className="text-xs text-muted-foreground">
-                        {[session.browser, session.os].filter(Boolean).join(' · ') || '—'}
+                        {session.deviceType}
                       </span>
                     </div>
                   </TableCell>
-                  <TableCell className="tabular-nums">{session.ip ?? '—'}</TableCell>
+                  <TableCell className="tabular-nums">
+                    <div className="flex flex-col">
+                      <span>{session.ipAddress ?? '—'}</span>
+                      <span className="text-xs text-muted-foreground">
+                        {[session.country, session.city].filter(Boolean).join(' · ') || '—'}
+                      </span>
+                    </div>
+                  </TableCell>
                   <TableCell className="text-muted-foreground tabular-nums">
-                    {dateTime(session.lastUsedAt)}
+                    {dateTime(session.lastSeenAt)}
                   </TableCell>
                   <TableCell className="text-right">
                     <Button

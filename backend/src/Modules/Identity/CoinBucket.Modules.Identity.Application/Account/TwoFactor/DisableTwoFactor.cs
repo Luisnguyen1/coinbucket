@@ -26,6 +26,7 @@ internal sealed class DisableTwoFactorValidator : AbstractValidator<DisableTwoFa
 internal sealed class DisableTwoFactorHandler(
     UserManager<User> userManager,
     IRefreshTokenRepository refreshTokens,
+    ISessionRevocationList revocationList,
     ITotpReplayGuard replayGuard,
     IEmailSender emailSender,
     SecurityEventPublisher security,
@@ -88,13 +89,15 @@ internal sealed class DisableTwoFactorHandler(
         await userManager.ResetAuthenticatorKeyAsync(user);
         await userManager.GenerateNewTwoFactorRecoveryCodesAsync(user, 0);
 
-        await refreshTokens.RevokeAllForUserAsync(
+        var revokedSessionIds = await refreshTokens.RevokeAllForUserAsync(
             user.Id,
             timeProvider.GetUtcNow(),
             RevokedReason.RevokeAll,
+            null,
             cancellationToken
         );
         await refreshTokens.SaveChangesAsync(cancellationToken);
+        await revocationList.RevokeManyAsync(revokedSessionIds, cancellationToken);
 
         await security.PublishAsync(user.Id, SecurityActions.TwoFactorDisabled, user.Email, null, cancellationToken);
 

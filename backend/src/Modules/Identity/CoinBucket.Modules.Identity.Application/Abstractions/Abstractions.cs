@@ -100,11 +100,19 @@ public interface IRefreshTokenRepository
 
     void Add(RefreshToken token);
 
-    /// <summary>Revokes every refresh token and every session of the user, recording <paramref name="reason"/> on sessions.</summary>
-    Task RevokeAllForUserAsync(
+    /// <summary>Revokes every refresh token of one session (SEC-002).</summary>
+    Task RevokeForSessionAsync(Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken);
+
+    /// <summary>
+    /// Revokes every refresh token and every session of the user, recording <paramref name="reason"/> on
+    /// sessions. Returns the ids of the revoked sessions; the session in <paramref name="exceptSessionId"/>
+    /// (when supplied) is kept alive.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> RevokeAllForUserAsync(
         Guid userId,
         DateTimeOffset now,
         RevokedReason reason,
+        Guid? exceptSessionId,
         CancellationToken cancellationToken
     );
 
@@ -116,9 +124,28 @@ public interface IUserSessionRepository
 {
     Task<UserSession?> GetAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<UserSession?> GetForUserAsync(Guid id, Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>Sessions that are not revoked and still have an active refresh token, newest activity first.</summary>
+    Task<IReadOnlyList<UserSession>> GetActiveForUserAsync(Guid userId, CancellationToken cancellationToken);
+
     void Add(UserSession session);
 
     Task SaveChangesAsync(CancellationToken cancellationToken);
+}
+
+/// <summary>
+/// Server-side denylist of revoked sessions (SEC-002). An access token is rejected as soon as its
+/// <c>sid</c> is present, even while the JWT itself is still within its lifetime. Entries expire after
+/// the access-token lifetime plus a safety margin, so the list stays small.
+/// </summary>
+public interface ISessionRevocationList
+{
+    Task RevokeAsync(Guid sessionId, CancellationToken cancellationToken = default);
+
+    Task RevokeManyAsync(IEnumerable<Guid> sessionIds, CancellationToken cancellationToken = default);
+
+    Task<bool> IsRevokedAsync(Guid sessionId, CancellationToken cancellationToken = default);
 }
 
 public interface IRecoveryCodeRepository

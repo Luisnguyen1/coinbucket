@@ -21,7 +21,7 @@ export function useRevokeSession() {
 export function useRevokeAllSessions() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => securityApi.revokeAllSessions(),
+    mutationFn: (includeCurrent: boolean) => securityApi.revokeAllSessions(includeCurrent),
     onSuccess: () => {
       queryClient.removeQueries({ queryKey: accountKeys.all })
       // Revoking every session kills this one's refresh cookie too — drop local auth state.

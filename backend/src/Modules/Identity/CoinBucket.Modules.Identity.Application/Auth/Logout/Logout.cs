@@ -11,6 +11,7 @@ internal sealed class LogoutHandler(
     ITokenService tokenService,
     IRefreshTokenRepository refreshTokens,
     IUserSessionRepository userSessions,
+    ISessionRevocationList revocationList,
     TimeProvider timeProvider
 ) : ICommandHandler<LogoutCommand>
 {
@@ -35,6 +36,7 @@ internal sealed class LogoutHandler(
             session?.Revoke(now, RevokedReason.Logout);
 
             await refreshTokens.SaveChangesAsync(cancellationToken);
+            await revocationList.RevokeAsync(token.SessionId, cancellationToken);
         }
 
         return Result.Success();

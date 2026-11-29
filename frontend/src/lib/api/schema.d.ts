@@ -516,7 +516,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/sessions": {
+    "/api/account/sessions": {
         parameters: {
             query?: never;
             header?: never;
@@ -526,13 +526,13 @@ export interface paths {
         get: operations["ListSessions"];
         put?: never;
         post?: never;
-        delete: operations["RevokeAllSessions"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/auth/sessions/{id}": {
+    "/api/account/sessions/{sessionId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -543,6 +543,22 @@ export interface paths {
         put?: never;
         post?: never;
         delete: operations["RevokeSession"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/sessions/revoke-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RevokeAllSessions"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2361,6 +2377,8 @@ export interface components {
             bids: string[][];
             asks: string[][];
         };
+        /** @enum {unknown} */
+        DeviceType: "Desktop" | "Mobile" | "Tablet" | "Unknown";
         ExchangeInfoDto: {
             symbols: components["schemas"]["ExchangeInfoSymbolDto"][];
         };
@@ -3004,6 +3022,9 @@ export interface components {
             token: string;
             newPassword: string;
         };
+        RevokeAllSessionsRequest: {
+            includeCurrent: boolean;
+        };
         ServerTimeDto: {
             /** Format: int64 */
             serverTime: number;
@@ -3012,15 +3033,14 @@ export interface components {
             /** Format: uuid */
             id: string;
             deviceName: null | string;
-            browser: null | string;
-            os: null | string;
-            ip: null | string;
+            deviceType: components["schemas"]["DeviceType"];
+            ipAddress: null | string;
+            country: null | string;
+            city: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
-            lastUsedAt: string;
-            /** Format: date-time */
-            expiresAt: string;
+            lastSeenAt: string;
             isCurrent: boolean;
         };
         SimulateDepositRequest: {
@@ -4680,39 +4700,12 @@ export interface operations {
             };
         };
     };
-    RevokeAllSessions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     RevokeSession: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                sessionId: string;
             };
             cookie?: never;
         };
@@ -4736,6 +4729,46 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RevokeAllSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeAllSessionsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -99,6 +99,7 @@ public class FreezeUserHandlerTests
         var handler = new FreezeUserHandler(
             userManager,
             refreshTokens,
+            Substitute.For<ISessionRevocationList>(),
             auditLog,
             notifications,
             new FixedTimeProvider(Now),
@@ -116,7 +117,7 @@ public class FreezeUserHandlerTests
         target.LockoutEnd.Value.ShouldBeGreaterThan(Now.AddYears(99));
         await refreshTokens
             .Received()
-            .RevokeAllForUserAsync(target.Id, Now, RevokedReason.RevokeAll, Arg.Any<CancellationToken>());
+            .RevokeAllForUserAsync(target.Id, Now, RevokedReason.RevokeAll, null, Arg.Any<CancellationToken>());
         await auditLog
             .Received()
             .AppendAsync(
@@ -147,6 +148,7 @@ public class FreezeUserHandlerTests
         var handler = new FreezeUserHandler(
             CreateUserManager(),
             Substitute.For<IRefreshTokenRepository>(),
+            Substitute.For<ISessionRevocationList>(),
             Substitute.For<IAuditLog>(),
             Substitute.For<INotificationsApi>(),
             new FixedTimeProvider(Now),
@@ -171,6 +173,7 @@ public class FreezeUserHandlerTests
         var handler = new FreezeUserHandler(
             userManager,
             Substitute.For<IRefreshTokenRepository>(),
+            Substitute.For<ISessionRevocationList>(),
             Substitute.For<IAuditLog>(),
             Substitute.For<INotificationsApi>(),
             new FixedTimeProvider(Now),
@@ -201,6 +204,7 @@ public class FreezeUserHandlerTests
         var handler = new FreezeUserHandler(
             userManager,
             Substitute.For<IRefreshTokenRepository>(),
+            Substitute.For<ISessionRevocationList>(),
             Substitute.For<IAuditLog>(),
             notifications,
             new FixedTimeProvider(Now),
@@ -326,7 +330,13 @@ public class ForceLogoutUserHandlerTests
         userManager.FindByIdAsync(target.Id.ToString()).Returns(target);
         var refreshTokens = Substitute.For<IRefreshTokenRepository>();
         var auditLog = Substitute.For<IAuditLog>();
-        var handler = new ForceLogoutUserHandler(userManager, refreshTokens, auditLog, new FixedTimeProvider(Now));
+        var handler = new ForceLogoutUserHandler(
+            userManager,
+            refreshTokens,
+            Substitute.For<ISessionRevocationList>(),
+            auditLog,
+            new FixedTimeProvider(Now)
+        );
 
         var result = await handler.Handle(
             new ForceLogoutUserCommand(adminId, target.Id, "Compromised device"),
@@ -337,7 +347,7 @@ public class ForceLogoutUserHandlerTests
         result.Value.Id.ShouldBe(target.Id);
         await refreshTokens
             .Received()
-            .RevokeAllForUserAsync(target.Id, Now, RevokedReason.RevokeAll, Arg.Any<CancellationToken>());
+            .RevokeAllForUserAsync(target.Id, Now, RevokedReason.RevokeAll, null, Arg.Any<CancellationToken>());
         await auditLog
             .Received()
             .AppendAsync(
@@ -354,6 +364,7 @@ public class ForceLogoutUserHandlerTests
         var handler = new ForceLogoutUserHandler(
             CreateUserManager(),
             Substitute.For<IRefreshTokenRepository>(),
+            Substitute.For<ISessionRevocationList>(),
             Substitute.For<IAuditLog>(),
             new FixedTimeProvider(Now)
         );

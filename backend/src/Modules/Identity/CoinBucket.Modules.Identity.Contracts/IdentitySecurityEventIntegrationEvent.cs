@@ -28,4 +28,6 @@ public static class SecurityActions
     public const string TwoFactorEnabled = "identity.2fa.enabled";
     public const string TwoFactorDisabled = "identity.2fa.disabled";
     public const string RecoveryCodesRegenerated = "identity.2fa.recovery_codes_regenerated";
+    public const string SessionRevoked = "identity.session.revoked";
+    public const string SessionRevokedAll = "identity.session.revoked_all";
 }

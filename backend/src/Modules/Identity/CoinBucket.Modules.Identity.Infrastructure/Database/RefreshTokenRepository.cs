@@ -33,15 +33,30 @@ internal sealed class RefreshTokenRepository(IdentityModuleDbContext db, TimePro
 
     public void Add(RefreshToken token) => db.RefreshTokens.Add(token);
 
-    public async Task RevokeAllForUserAsync(
+    public async Task RevokeForSessionAsync(Guid sessionId, DateTimeOffset now, CancellationToken cancellationToken)
+    {
+        var active = await db
+            .RefreshTokens.Where(t => t.SessionId == sessionId && t.RevokedAt == null)
+            .ToListAsync(cancellationToken);
+
+        foreach (var token in active)
+        {
+            token.Revoke(now);
+        }
+    }
+
+    public async Task<IReadOnlyList<Guid>> RevokeAllForUserAsync(
         Guid userId,
         DateTimeOffset now,
         RevokedReason reason,
+        Guid? exceptSessionId,
         CancellationToken cancellationToken
     )
     {
         var active = await db
-            .RefreshTokens.Where(t => t.UserId == userId && t.RevokedAt == null)
+            .RefreshTokens.Where(t =>
+                t.UserId == userId && t.RevokedAt == null && (exceptSessionId == null || t.SessionId != exceptSessionId)
+            )
             .ToListAsync(cancellationToken);
 
         foreach (var token in active)
@@ -50,22 +65,47 @@ internal sealed class RefreshTokenRepository(IdentityModuleDbContext db, TimePro
         }
 
         var sessions = await db
-            .UserSessions.Where(s => s.UserId == userId && s.RevokedAt == null)
+            .UserSessions.Where(s =>
+                s.UserId == userId && s.RevokedAt == null && (exceptSessionId == null || s.Id != exceptSessionId)
+            )
             .ToListAsync(cancellationToken);
 
         foreach (var session in sessions)
         {
             session.Revoke(now, reason);
         }
+
+        return sessions.Select(s => s.Id).ToList();
     }
 
     public Task SaveChangesAsync(CancellationToken cancellationToken) => db.SaveChangesAsync(cancellationToken);
 }
 
-internal sealed class UserSessionRepository(IdentityModuleDbContext db) : IUserSessionRepository
+internal sealed class UserSessionRepository(IdentityModuleDbContext db, TimeProvider timeProvider)
+    : IUserSessionRepository
 {
     public Task<UserSession?> GetAsync(Guid id, CancellationToken cancellationToken) =>
         db.UserSessions.SingleOrDefaultAsync(s => s.Id == id, cancellationToken);
+
+    public Task<UserSession?> GetForUserAsync(Guid id, Guid userId, CancellationToken cancellationToken) =>
+        db.UserSessions.SingleOrDefaultAsync(s => s.Id == id && s.UserId == userId, cancellationToken);
+
+    public async Task<IReadOnlyList<UserSession>> GetActiveForUserAsync(
+        Guid userId,
+        CancellationToken cancellationToken
+    )
+    {
+        var now = timeProvider.GetUtcNow();
+        return await db
+            .UserSessions.AsNoTracking()
+            .Where(s =>
+                s.UserId == userId
+                && s.RevokedAt == null
+                && db.RefreshTokens.Any(t => t.SessionId == s.Id && t.RevokedAt == null && t.ExpiresAt > now)
+            )
+            .OrderByDescending(s => s.LastSeenAt)
+            .ToListAsync(cancellationToken);
+    }
 
     public void Add(UserSession session) => db.UserSessions.Add(session);
 

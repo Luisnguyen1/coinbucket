@@ -44,6 +44,7 @@ internal sealed class FreezeUserValidator : AbstractValidator<FreezeUserCommand>
 internal sealed partial class FreezeUserHandler(
     UserManager<User> userManager,
     IRefreshTokenRepository refreshTokens,
+    ISessionRevocationList revocationList,
     IAuditLog auditLog,
     INotificationsApi notifications,
     TimeProvider timeProvider,
@@ -76,8 +77,15 @@ internal sealed partial class FreezeUserHandler(
 
         user.Freeze(frozenUntil);
         await userManager.UpdateAsync(user);
-        await refreshTokens.RevokeAllForUserAsync(user.Id, now, RevokedReason.RevokeAll, cancellationToken);
+        var revokedSessionIds = await refreshTokens.RevokeAllForUserAsync(
+            user.Id,
+            now,
+            RevokedReason.RevokeAll,
+            null,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
+        await revocationList.RevokeManyAsync(revokedSessionIds, cancellationToken);
 
         await auditLog.AppendAsync(
             new AuditEntryInput(
@@ -263,6 +271,7 @@ internal sealed class ForceLogoutUserValidator : AbstractValidator<ForceLogoutUs
 internal sealed class ForceLogoutUserHandler(
     UserManager<User> userManager,
     IRefreshTokenRepository refreshTokens,
+    ISessionRevocationList revocationList,
     IAuditLog auditLog,
     TimeProvider timeProvider
 ) : ICommandHandler<ForceLogoutUserCommand, AdminUserSummaryDto>
@@ -279,8 +288,15 @@ internal sealed class ForceLogoutUserHandler(
         }
 
         var now = timeProvider.GetUtcNow();
-        await refreshTokens.RevokeAllForUserAsync(user.Id, now, RevokedReason.RevokeAll, cancellationToken);
+        var revokedSessionIds = await refreshTokens.RevokeAllForUserAsync(
+            user.Id,
+            now,
+            RevokedReason.RevokeAll,
+            null,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
+        await revocationList.RevokeManyAsync(revokedSessionIds, cancellationToken);
 
         await auditLog.AppendAsync(
             new AuditEntryInput(

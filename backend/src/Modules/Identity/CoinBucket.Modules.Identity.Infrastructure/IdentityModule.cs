@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Application;
@@ -134,6 +135,23 @@ public static class IdentityModule
 
                             return Task.CompletedTask;
                         },
+                        OnTokenValidated = async context =>
+                        {
+                            var sessionId = context.Principal?.GetSessionId();
+                            if (sessionId is null)
+                            {
+                                return;
+                            }
+
+                            var revocationList =
+                                context.HttpContext.RequestServices.GetRequiredService<ISessionRevocationList>();
+                            if (
+                                await revocationList.IsRevokedAsync(sessionId.Value, context.HttpContext.RequestAborted)
+                            )
+                            {
+                                context.Fail("session_revoked");
+                            }
+                        },
                     };
                 }
             );
@@ -269,6 +287,7 @@ public static class IdentityModule
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
         services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+        services.AddScoped<ISessionRevocationList, RedisSessionRevocationList>();
         services.AddSingleton<IUserAgentParser, UaParserUserAgentParser>();
         services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
         services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();

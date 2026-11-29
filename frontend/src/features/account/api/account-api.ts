@@ -66,10 +66,13 @@ export const twoFactorApi = {
 }
 
 export const securityApi = {
-  sessions: () => unwrap(api.GET('/api/auth/sessions')) as Promise<Session[]>,
+  sessions: () => unwrap(api.GET('/api/account/sessions')) as Promise<Session[]>,
   revokeSession: (id: string) =>
-    unwrap(api.DELETE('/api/auth/sessions/{id}', { params: { path: { id } } })),
-  revokeAllSessions: () => unwrap(api.DELETE('/api/auth/sessions')),
+    unwrap(api.DELETE('/api/account/sessions/{sessionId}', { params: { path: { sessionId: id } } })),
+  revokeAllSessions: (includeCurrent: boolean) =>
+    unwrap(
+      api.POST('/api/account/sessions/revoke-all', { body: { includeCurrent } }),
+    ),
   loginHistory: (page: number, pageSize: number) =>
     unwrap(
       api.GET('/api/auth/login-history', { params: { query: { page, pageSize } } }),
