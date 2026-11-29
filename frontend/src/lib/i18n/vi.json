@@ -568,7 +568,8 @@
       "forgotPassword": "Quên mật khẩu?",
       "lockedOut": "Tài khoản tạm khoá sau quá nhiều lần đăng nhập sai. Tài khoản sẽ tự mở khoá sau 15 phút.",
       "retryIn": "Thử lại sau {{seconds}} giây",
-      "passwordReset": "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới."
+      "passwordReset": "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.",
+      "sessionRevoked": "Phiên của bạn đã bị thu hồi. Vui lòng đăng nhập lại."
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -705,12 +706,18 @@
         "device": "Thiết bị",
         "ip": "Địa chỉ IP",
         "lastUsed": "Hoạt động cuối",
-        "current": "Thiết bị này",
+        "current": "Phiên hiện tại",
         "unknownDevice": "Thiết bị không xác định",
         "revoke": "Đăng xuất",
         "revokeOne": "Đăng xuất thiết bị {{device}}",
-        "revokeAll": "Đăng xuất tất cả",
-        "revokeAllTitle": "Đăng xuất tất cả thiết bị?",
+        "revokeOneTitle": "Đăng xuất thiết bị này?",
+        "revokeOneDescription": "{{device}} sẽ bị đăng xuất. Nếu đây là thiết bị hiện tại, bạn sẽ quay về trang đăng nhập.",
+        "revokeOthers": "Đăng xuất khỏi các thiết bị khác",
+        "revokeOthersTitle": "Đăng xuất khỏi các thiết bị khác?",
+        "revokeOthersDescription": "Mọi phiên khác sẽ kết thúc. Thiết bị này vẫn đăng nhập.",
+        "othersRevokedToast": "Đã đăng xuất các thiết bị khác.",
+        "revokeAll": "Đăng xuất khỏi tất cả thiết bị",
+        "revokeAllTitle": "Đăng xuất khỏi tất cả thiết bị?",
         "revokeAllDescription": "Mọi phiên đăng nhập, kể cả thiết bị bạn đang dùng, sẽ bị kết thúc và bạn sẽ bị đăng xuất khỏi trang.",
         "revokedToast": "Đã đăng xuất thiết bị.",
         "allRevokedToast": "Đã đăng xuất tất cả thiết bị.",
@@ -1114,6 +1121,27 @@
         "self": "Bạn không thể đóng băng chính tài khoản của mình.",
         "fallback": "Không thực hiện được thao tác: {{message}}"
       }
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "sidebarHint": "Quản lý hồ sơ và phiên đăng nhập của bạn.",
+    "profile": {
+      "nav": "Hồ sơ",
+      "title": "Hồ sơ",
+      "description": "Tên hiển thị và tuỳ chọn được áp dụng trên mọi thiết bị sau khi đăng nhập.",
+      "loadError": "Không tải được hồ sơ: {{message}}",
+      "accountTitle": "Tài khoản",
+      "accountDescription": "Tên hiển thị xuất hiện ở phần đầu trang và các trang chia sẻ.",
+      "preferencesTitle": "Tuỳ chọn",
+      "preferencesDescription": "Tiền tệ, giao diện và múi giờ được lưu trên tài khoản và áp dụng mỗi lần đăng nhập.",
+      "passwordTitle": "Mật khẩu",
+      "passwordDescription": "Đổi mật khẩu sẽ đăng xuất bạn khỏi mọi thiết bị khác."
+    },
+    "sessions": {
+      "nav": "Phiên đăng nhập",
+      "title": "Phiên đăng nhập",
+      "description": "Xem các thiết bị đang đăng nhập và thu hồi quyền truy cập."
     }
   }
 }

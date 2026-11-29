@@ -568,7 +568,8 @@
       "forgotPassword": "Forgot password?",
       "lockedOut": "This account is temporarily locked after too many failed attempts. It unlocks in 15 minutes.",
       "retryIn": "Try again in {{seconds}}s",
-      "passwordReset": "Your password has been reset. Please log in with your new password."
+      "passwordReset": "Your password has been reset. Please log in with your new password.",
+      "sessionRevoked": "Your session was revoked. Please sign in again."
     },
     "register": {
       "title": "Create account",
@@ -709,7 +710,13 @@
         "unknownDevice": "Unknown device",
         "revoke": "Sign out",
         "revokeOne": "Sign out {{device}}",
-        "revokeAll": "Sign out all",
+        "revokeOneTitle": "Sign out this device?",
+        "revokeOneDescription": "{{device}} will be signed out. If it is this device, you will return to login.",
+        "revokeOthers": "Sign out other devices",
+        "revokeOthersTitle": "Sign out other devices?",
+        "revokeOthersDescription": "Every other session will end. This device stays signed in.",
+        "othersRevokedToast": "Other devices signed out.",
+        "revokeAll": "Sign out all devices",
         "revokeAllTitle": "Sign out all devices?",
         "revokeAllDescription": "Every session — including the one you're using now — will end and you will be signed out of the site.",
         "revokedToast": "Device signed out.",
@@ -1114,6 +1121,27 @@
         "self": "You cannot freeze your own account.",
         "fallback": "The action failed: {{message}}"
       }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "sidebarHint": "Manage your profile and sign-in sessions.",
+    "profile": {
+      "nav": "Profile",
+      "title": "Profile",
+      "description": "Your name and the preferences every device uses after sign-in.",
+      "loadError": "Could not load your profile: {{message}}",
+      "accountTitle": "Account",
+      "accountDescription": "Your display name is shown in the header and on shared pages.",
+      "preferencesTitle": "Preferences",
+      "preferencesDescription": "Currency, theme and time zone are stored on your account and applied on every login.",
+      "passwordTitle": "Password",
+      "passwordDescription": "Changing your password signs you out on every other device."
+    },
+    "sessions": {
+      "nav": "Sign-in sessions",
+      "title": "Sign-in sessions",
+      "description": "Review devices signed in to your account and revoke access."
     }
   }
 }
