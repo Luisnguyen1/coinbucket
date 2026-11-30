@@ -748,7 +748,11 @@
         "failureReasons": {
           "unknown": "Unknown reason",
           "InvalidCredentials": "Incorrect password",
+          "InvalidPassword": "Incorrect password",
+          "LockedOut": "Account locked",
           "AccountLocked": "Account locked",
+          "Throttled": "Too many attempts, try again later",
+          "UnknownUser": "Incorrect email or password",
           "TwoFactorFailed": "Two-factor verification failed",
           "PasskeyFailed": "Passkey verification failed",
           "ExternalLoginFailed": "External sign-in failed",

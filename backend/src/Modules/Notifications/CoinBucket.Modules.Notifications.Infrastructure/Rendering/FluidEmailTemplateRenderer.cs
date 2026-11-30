@@ -179,7 +179,8 @@ internal sealed class FluidEmailTemplateRenderer : IEmailTemplateRenderer
         typeof(FluidEmailTemplateRenderer).Assembly.GetManifestResourceInfo(resourceName) is not null;
 
     private static string ResourceName(string templateKey, int templateVersion, string locale, string fileName) =>
-        $"CoinBucket.Modules.Notifications.Infrastructure.Templates.{templateKey}.v{templateVersion}.{locale}.{fileName}";
+        // MSBuild sanitizes folder names in manifest resources: '-' becomes '_'.
+        $"CoinBucket.Modules.Notifications.Infrastructure.Templates.{templateKey.Replace('-', '_')}.v{templateVersion}.{locale}.{fileName}";
 
     private static object? GetProperty(object model, string name) => model.GetType().GetProperty(name)?.GetValue(model);
 

@@ -748,7 +748,11 @@
         "failureReasons": {
           "unknown": "Không rõ nguyên nhân",
           "InvalidCredentials": "Mật khẩu không đúng",
+          "InvalidPassword": "Mật khẩu không đúng",
+          "LockedOut": "Tài khoản bị khóa",
           "AccountLocked": "Tài khoản bị khóa",
+          "Throttled": "Quá nhiều lần thử, thử lại sau",
+          "UnknownUser": "Email hoặc mật khẩu không đúng",
           "TwoFactorFailed": "Xác thực hai bước thất bại",
           "PasskeyFailed": "Xác thực passkey thất bại",
           "ExternalLoginFailed": "Đăng nhập bên ngoài thất bại",
