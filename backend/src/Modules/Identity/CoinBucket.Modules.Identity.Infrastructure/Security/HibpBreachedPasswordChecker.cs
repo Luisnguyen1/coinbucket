@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using CoinBucket.Modules.Identity.Application.Abstractions;
+using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
@@ -18,6 +19,12 @@ public sealed class HibpOptions
     public bool Enabled { get; init; }
 
     public string BaseUrl { get; init; } = "https://api.pwnedpasswords.com/";
+
+    /// <summary>Minimum breach count that makes a password unacceptable (default 1).</summary>
+    public int BreachedMinCount { get; init; } = 1;
+
+    /// <summary>When true (default) a HIBP outage allows the password; when false it is rejected.</summary>
+    public bool FailOpen { get; init; } = true;
 }
 
 /// <summary>
@@ -29,6 +36,7 @@ public sealed class HibpOptions
 internal sealed partial class HibpBreachedPasswordChecker(
     HttpClient httpClient,
     IOptions<HibpOptions> options,
+    HybridCache cache,
     ILogger<HibpBreachedPasswordChecker> logger
 ) : IBreachedPasswordChecker
 {
@@ -43,17 +51,27 @@ internal sealed partial class HibpBreachedPasswordChecker(
         var sha1 = Convert.ToHexString(SHA1.HashData(Encoding.UTF8.GetBytes(password)));
         var prefix = sha1[..5];
         var suffix = sha1[5..];
+        var minCount = options.Value.BreachedMinCount < 1 ? 1 : options.Value.BreachedMinCount;
 
         try
         {
-            var response = await httpClient.GetAsync($"range/{prefix}", cancellationToken);
-            if (!response.IsSuccessStatusCode)
-            {
-                logger.ServiceUnavailable((int)response.StatusCode);
-                return false;
-            }
+            var body = await cache.GetOrCreateAsync(
+                $"hibp:{prefix}",
+                async ct =>
+                {
+                    var response = await httpClient.GetAsync($"range/{prefix}", ct);
+                    if (!response.IsSuccessStatusCode)
+                    {
+                        logger.ServiceUnavailable((int)response.StatusCode);
+                        throw new HttpRequestException($"HIBP returned {(int)response.StatusCode}");
+                    }
 
-            var body = await response.Content.ReadAsStringAsync(cancellationToken);
+                    return await response.Content.ReadAsStringAsync(ct);
+                },
+                new HybridCacheEntryOptions { Expiration = TimeSpan.FromHours(24) },
+                cancellationToken: cancellationToken
+            );
+
             foreach (var line in body.Split('\n'))
             {
                 var separator = line.IndexOf(':');
@@ -62,10 +80,11 @@ internal sealed partial class HibpBreachedPasswordChecker(
                     continue;
                 }
 
+                var countPart = line[(separator + 1)..].Trim();
                 if (
                     line[..separator].Equals(suffix, StringComparison.OrdinalIgnoreCase)
-                    && int.TryParse(line[(separator + 1)..], out var count)
-                    && count > 0
+                    && int.TryParse(countPart, out var count)
+                    && count >= minCount
                 )
                 {
                     return true;
@@ -80,9 +99,8 @@ internal sealed partial class HibpBreachedPasswordChecker(
         }
         catch (Exception exception)
         {
-            // Fail open: a HIBP outage must not block registration or password resets.
             logger.CheckFailed(exception);
-            return false;
+            return options.Value.FailOpen ? false : true;
         }
     }
 }

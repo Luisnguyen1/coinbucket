@@ -62,7 +62,7 @@ public static class IdentityErrors
 
     public static readonly Error PasswordBreached = Error.Failure(
         "Identity.PasswordBreached",
-        "This password appears in a public data breach. Please choose a different one."
+        "This password has appeared in a data breach. Please choose a different one."
     );
 
     public static readonly Error TwoFactorAlreadyEnabled = Error.Conflict(

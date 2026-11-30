@@ -19,7 +19,7 @@ internal sealed class ChangePasswordValidator : AbstractValidator<ChangePassword
     {
         RuleFor(c => c.UserId).NotEmpty();
         RuleFor(c => c.CurrentPassword).NotEmpty().MaximumLength(128);
-        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(12).MaximumLength(128);
     }
 }
 

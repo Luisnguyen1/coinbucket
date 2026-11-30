@@ -52,18 +52,21 @@ public static class IdentityModule
             .AddIdentityCore<User>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                options.Password.RequiredLength = 8;
-                options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = true;
-                options.Password.RequireUppercase = true;
+                options.Password.RequiredLength = 12;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequiredUniqueChars = 4;
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityModuleDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddPasswordValidator<PwnedPasswordValidator>()
+            .AddPasswordValidator<UserInfoPasswordValidator>();
 
         // SEC-001: encrypted authenticator keys + hashed recovery codes.
         services.AddScoped<IUserStore<User>, CoinBucketUserStore>();
@@ -235,7 +238,10 @@ public static class IdentityModule
         services.AddScoped<IAuthorizationHandler, EmailVerifiedAuthorizationHandler>();
 
         services.Configure<ApiKeyAuthenticationOptions>(configuration.GetSection(ApiKeyAuthenticationOptions.SectionName));
-        services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
+        services
+            .AddOptions<HibpOptions>()
+            .Bind(configuration.GetSection(HibpOptions.SectionName))
+            .Bind(configuration.GetSection("PasswordPolicy"));
 
         // Recoverable secrets are encrypted per purpose with Data Protection (AES-GCM).
         services.AddKeyedScoped<ISecretProtector>(
@@ -265,6 +271,8 @@ public static class IdentityModule
                     var hibp = sp.GetRequiredService<IOptions<HibpOptions>>().Value;
                     client.BaseAddress = new Uri(hibp.BaseUrl);
                     client.DefaultRequestHeaders.Add("Accept", "text/plain");
+                    client.DefaultRequestHeaders.Add("Add-Padding", "true");
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket");
                 }
             )
             .AddStandardResilienceHandler(options =>
@@ -272,7 +280,7 @@ public static class IdentityModule
                 // Minimum allowed retry count is 1; the 3s total timeout still caps worst-case latency.
                 options.Retry.MaxRetryAttempts = 1;
                 options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
-                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(3);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(5);
             });
 
         services.AddScoped<ITokenService, JwtTokenService>();

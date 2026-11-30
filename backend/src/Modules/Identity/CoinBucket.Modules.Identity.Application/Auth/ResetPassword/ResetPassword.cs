@@ -15,7 +15,7 @@ internal sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordCo
     {
         RuleFor(c => c.UserId).NotEmpty();
         RuleFor(c => c.Token).NotEmpty().MaximumLength(4096);
-        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(12).MaximumLength(128);
     }
 }
 
