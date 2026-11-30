@@ -203,8 +203,8 @@ sequenceDiagram
         P-->>W: snapshots
         W->>DB: upsert coins, insert price_ticks
         W->>C: RemoveByTag("market")
-        W->>H: Clients.All.TickerUpdated(tickers[])
-        H-->>B: push (all instances via Redis)
+        W->>H: Group("tickers:all").TickerUpdated(tickers[]) + Group("ticker:{slug}").TickerUpdated([ticker])
+        H-->>B: push to subscribed groups (all instances via Redis)
         B->>B: patch TanStack Query cache
     end
 ```
@@ -212,6 +212,22 @@ sequenceDiagram
 - The provider is chosen by `MarketData:Provider` (`CoinGecko` for real data, `Simulated` for offline development and tests).
 - With multiple API replicas only one instance should ingest — a Redis lock/leader election is planned (backlog `MKT-005`).
 - Later, exchange-generated data (order book depth, trades, user order updates) will use dedicated hubs/streams with sequence numbers so clients can detect gaps and resync (`MDX-001`).
+
+### Ticker groups (RT-002)
+
+`MarketHub` (`/hubs/market[?subscribe=manual]`) uses SignalR groups so clients only receive the tickers they need:
+
+| Group | Receives |
+|---|---|
+| `tickers:all` | The full ticker batch on every sync (`TickerUpdated(TickerDto[])`) |
+| `ticker:{slug}` | A one-element array for that coin (`TickerUpdated([ticker])`) |
+
+- **Backward compatible:** a connection without `subscribe=manual` joins `tickers:all` automatically, so existing clients keep receiving the full batch.
+- **Manual mode:** with `?subscribe=manual` the connection joins no group. The client calls `SubscribeTickers(slugs)` / `SubscribeAllTickers()` (and the matching `Unsubscribe*` methods). `GetTickerSnapshot(slugs)` returns the latest known tickers immediately, so the client does not wait for the next sync.
+- **Limits:** slugs are lowercased and must match `^[a-z0-9-]{1,100}$` (malformed ones come back in `Rejected`). Max 50 slugs per call, 200 per connection, 20 subscribe calls per 10 seconds per connection. Violations throw `HubException` with `Market.SubscriptionLimitExceeded` or `Market.InvalidSubscription`.
+- **Snapshot:** `SignalRTickerPublisher` (singleton) keeps the latest ticker per slug in memory. With several instances only the one running the sync has a snapshot; others return an empty list and clients get data on the next sync.
+- **Reconnect:** group membership is lost when the connection id changes, so clients must subscribe again. The hub stays anonymous and no user data goes into groups.
+- The older per-coin methods (`SubscribeCoin` / `CoinTickUpdated`, group `coin:{slug}`) are still supported.
 
 ## 7. Module communication
 
