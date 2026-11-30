@@ -13,16 +13,9 @@ import { applyServerErrors } from '@/lib/forms'
 import { useResetPassword } from '../hooks/use-auth'
 import { useAuthStore } from '../store'
 import { FormField } from './form-field'
+import { passwordHint, passwordSchema } from '../lib/password'
 
-// Mirrors the backend Identity password policy: 8..128 characters with a digit,
-// a lowercase and an uppercase letter. The API stays the source of truth.
-const password = z
-  .string()
-  .min(8, 'At least 8 characters')
-  .max(128, 'At most 128 characters')
-  .regex(/[0-9]/, 'Must contain a digit')
-  .regex(/[a-z]/, 'Must contain a lowercase letter')
-  .regex(/[A-Z]/, 'Must contain an uppercase letter')
+const password = passwordSchema
 
 const schema = z
   .object({
@@ -46,6 +39,7 @@ export function ResetPasswordForm({ uid, token }: { uid: string; token: string }
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ResetPasswordValues>({ resolver: zodResolver(schema) })
 
@@ -108,6 +102,13 @@ export function ResetPasswordForm({ uid, token }: { uid: string; token: string }
             error={errors.password?.message}
             {...register('password')}
           />
+          <p className="text-xs text-muted-foreground">{passwordHint}</p>
+          <div aria-hidden className="h-1 w-full overflow-hidden rounded bg-muted">
+            <div
+              className="h-full bg-primary transition-all"
+              style={{ width: `${Math.min(100, ((watch('password')?.length ?? 0) / 128) * 100)}%` }}
+            />
+          </div>
           <FormField
             id="confirmPassword"
             label="Confirm new password"
