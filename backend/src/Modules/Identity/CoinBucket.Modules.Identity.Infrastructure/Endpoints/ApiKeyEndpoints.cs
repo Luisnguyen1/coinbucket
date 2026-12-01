@@ -3,75 +3,29 @@ using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
-using CoinBucket.Modules.Identity.Application.Auth.ApiKeys;
-using CoinBucket.Modules.Identity.Contracts;
+using CoinBucket.Modules.Identity.Application.ApiKeys;
+using CoinBucket.Modules.Identity.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
 
 namespace CoinBucket.Modules.Identity.Infrastructure.Endpoints;
 
-internal sealed class CreateApiKeyEndpoint : IEndpoint
+internal sealed class ApiKeyEndpoints : IEndpoint
 {
-    public sealed record ApiKeyCreateRequest(
-        string Label,
-        IReadOnlyList<string> Scopes,
-        IReadOnlyList<string>? IpWhitelist,
-        bool? Requires2Fa
-    );
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        var group = app.MapGroup("api/account/api-keys")
+            .WithTags(Tags.Account)
+            .RequireAuthorization(IdentityAuthorizationPolicies.EmailVerified)
+            .RequireRateLimiting(RateLimitPolicies.Auth);
 
-    public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapPost(
-                "api/auth/api-keys",
-                async (
-                    ApiKeyCreateRequest request,
-                    HttpContext http,
-                    ICommandHandler<CreateApiKeyCommand, ApiKeyCreatedDto> handler,
-                    CancellationToken cancellationToken
-                ) =>
-                {
-                    var userId = http.User.GetUserId();
-                    if (userId is null)
-                    {
-                        return Results.Unauthorized();
-                    }
-
-                    var result = await handler.Handle(
-                        new CreateApiKeyCommand(
-                            userId.Value,
-                            request.Label,
-                            request.Scopes,
-                            request.IpWhitelist ?? [],
-                            request.Requires2Fa ?? false
-                        ),
-                        cancellationToken
-                    );
-                    // The plaintext secret appears in this response exactly once.
-                    return result.Match(created => Results.Created($"/api/auth/api-keys/{created.Id}", created));
-                }
-            )
-            .WithName("CreateApiKey")
-            .WithTags(Tags.Auth)
-            .RequireAuthorization()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
-            .Produces<ApiKeyCreatedDto>(StatusCodes.Status201Created)
-            .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
-}
-
-/// <summary>
-/// Lists the caller's API keys. Accepts either a bearer session or a valid ApiKey-signed request
-/// (api_read scope), which doubles as the reference endpoint for HMAC-authenticated access.
-/// </summary>
-internal sealed class ListApiKeysEndpoint : IEndpoint
-{
-    public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapGet(
-                "api/auth/api-keys",
+        group.MapGet(
+                string.Empty,
                 async (
                     HttpContext http,
-                    IQueryHandler<GetApiKeysQuery, IReadOnlyList<ApiKeyDto>> handler,
+                    [FromServices] IQueryHandler<GetApiKeysQuery, IReadOnlyList<ApiKeyDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -86,21 +40,75 @@ internal sealed class ListApiKeysEndpoint : IEndpoint
                 }
             )
             .WithName("ListApiKeys")
-            .WithTags(Tags.Auth)
-            .RequireAuthorization(ApiKeyPolicyNames.UserOrApiKey)
             .Produces<IReadOnlyList<ApiKeyDto>>()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
-}
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 
-internal sealed class RevokeApiKeyEndpoint : IEndpoint
-{
-    public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapDelete(
-                "api/auth/api-keys/{id:guid}",
+        group.MapPost(
+                string.Empty,
+                async (
+                    [FromBody] CreateApiKeyRequest request,
+                    HttpContext http,
+                    [FromServices] ICommandHandler<CreateApiKeyCommand, ApiKeyCreatedDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var userId = http.User.GetUserId();
+                    if (userId is null)
+                    {
+                        return Results.Unauthorized();
+                    }
+
+                    var result = await handler.Handle(
+                        new CreateApiKeyCommand(userId.Value, request.Label, request.Scopes, request.IpWhitelist, request.TwoFactorCode),
+                        cancellationToken
+                    );
+                    return result.Match(created => Results.Created($"/api/account/api-keys/{created.Id}", created));
+                }
+            )
+            .WithName("CreateApiKey")
+            .Produces<ApiKeyCreatedDto>(StatusCodes.Status201Created)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        group.MapPatch(
+                "{id:guid}",
+                async (
+                    Guid id,
+                    [FromBody] UpdateApiKeyRequest request,
+                    HttpContext http,
+                    [FromServices] ICommandHandler<UpdateApiKeyCommand, ApiKeyDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var userId = http.User.GetUserId();
+                    if (userId is null)
+                    {
+                        return Results.Unauthorized();
+                    }
+
+                    var result = await handler.Handle(
+                        new UpdateApiKeyCommand(userId.Value, id, request.Label, request.Scopes, request.IpWhitelist, request.TwoFactorCode),
+                        cancellationToken
+                    );
+                    return result.Match(Results.Ok);
+                }
+            )
+            .WithName("UpdateApiKey")
+            .Produces<ApiKeyDto>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        group.MapDelete(
+                "{id:guid}",
                 async (
                     Guid id,
                     HttpContext http,
-                    ICommandHandler<RevokeApiKeyCommand> handler,
+                    [FromServices] ICommandHandler<RevokeApiKeyCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -115,29 +123,58 @@ internal sealed class RevokeApiKeyEndpoint : IEndpoint
                 }
             )
             .WithName("RevokeApiKey")
-            .WithTags(Tags.Auth)
-            .RequireAuthorization()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
-}
 
-/// <summary>Authorization policy names registered by the Identity module for API-key access.</summary>
-public static class ApiKeyPolicyNames
-{
-    /// <summary>Any valid API key, regardless of scopes.</summary>
-    public const string ApiKey = ApiKeyAuthDefaults.Policy;
+        app.MapGet(
+                "api/v1/account/api-key",
+                async (
+                    HttpContext http,
+                    [FromServices] IQueryHandler<GetApiKeysQuery, IReadOnlyList<ApiKeyDto>> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var userId = http.User.GetUserId();
+                    var keyId = http.User.FindFirst(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyIdClaimType)?.Value;
+                    if (userId is null || keyId is null)
+                    {
+                        return Results.Unauthorized();
+                    }
 
-    /// <summary>Key with the read scope ("api_read").</summary>
-    public const string ApiRead = ApiKeyScopes.Read;
+                    var result = await handler.Handle(new GetApiKeysQuery(userId.Value), cancellationToken);
+                    return result.Match(keys =>
+                    {
+                        var key = keys.FirstOrDefault(k => k.ApiKey == keyId);
+                        if (key is null)
+                        {
+                            return Results.Unauthorized();
+                        }
 
-    /// <summary>Key with the trade scope ("api_trade").</summary>
-    public const string ApiTrade = ApiKeyScopes.Trade;
+                        return Results.Ok(new { apiKey = key.ApiKey, scopes = key.Scopes, ipWhitelistEnabled = key.IpWhitelist.Length > 0 });
+                    });
+                }
+            )
+            .WithTags(Tags.Account)
+            .RequireAuthorization(CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyRead)
+            .WithName("GetMyApiKey")
+            .Produces(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
+    }
 
-    /// <summary>Key with the withdraw scope ("api_withdraw").</summary>
-    public const string ApiWithdraw = ApiKeyScopes.Withdraw;
+    public sealed record CreateApiKeyRequest(
+        string Label,
+        IReadOnlyList<string> Scopes,
+        IReadOnlyList<string>? IpWhitelist,
+        string TwoFactorCode
+    );
 
-    /// <summary>Either a user bearer session or any valid API key (used by the key management list).</summary>
-    public const string UserOrApiKey = "UserOrApiKey";
+    public sealed record UpdateApiKeyRequest(
+        string? Label,
+        IReadOnlyList<string>? Scopes,
+        IReadOnlyList<string>? IpWhitelist,
+        string TwoFactorCode
+    );
 }

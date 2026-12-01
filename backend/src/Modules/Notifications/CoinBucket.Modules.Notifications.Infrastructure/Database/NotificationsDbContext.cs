@@ -15,6 +15,8 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
 
     public DbSet<EmailOutbox> EmailOutbox => Set<EmailOutbox>();
 
+    public DbSet<EmailMessage> EmailMessages => Set<EmailMessage>();
+
     public DbSet<Notification> Notifications => Set<Notification>();
 
     public DbSet<NotificationPreference> NotificationPreferences => Set<NotificationPreference>();
@@ -26,6 +28,22 @@ public sealed class NotificationsDbContext(DbContextOptions<NotificationsDbConte
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.HasDefaultSchema(Schema);
+
+        modelBuilder.Entity<EmailMessage>(email =>
+        {
+            email.ToTable("email_messages");
+            email.HasKey(e => e.Id);
+            email.Property(e => e.ToEmail).HasMaxLength(EmailMessage.ToEmailMaxLength).IsRequired();
+            email.Property(e => e.TemplateKey).HasMaxLength(EmailMessage.TemplateKeyMaxLength).IsRequired();
+            email.Property(e => e.Locale).HasMaxLength(EmailMessage.LocaleMaxLength).IsRequired();
+            email.Property(e => e.Category).HasMaxLength(EmailMessage.CategoryMaxLength).IsRequired();
+            email.Property(e => e.ModelJson).HasColumnType("text");
+            email.Property(e => e.DedupKey).HasMaxLength(EmailMessage.DedupKeyMaxLength).IsRequired();
+            email.HasIndex(e => e.DedupKey).IsUnique();
+            email.Property(e => e.Status).HasMaxLength(EmailMessage.StatusMaxLength).IsRequired();
+            email.Property(e => e.LastError).HasMaxLength(EmailMessage.LastErrorMaxLength);
+            email.HasIndex(e => new { e.Status, e.NextAttemptAt });
+        });
 
         // Durable email outbox (NTF-001).
         modelBuilder.Entity<EmailOutbox>(email =>

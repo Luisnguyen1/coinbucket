@@ -17,7 +17,7 @@ internal sealed class GetNotificationPreferencesEndpoint : IEndpoint
                 "api/notifications/preferences",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetNotificationPreferencesQuery, NotificationPreferencesDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetNotificationPreferencesQuery, NotificationPreferencesDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -41,9 +41,9 @@ internal sealed class UpdateNotificationPreferencesEndpoint : IEndpoint
         app.MapPut(
                 "api/notifications/preferences",
                 async (
-                    UpdateNotificationPreferencesRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] UpdateNotificationPreferencesRequest request,
                     IUserContext user,
-                    ICommandHandler<UpdateNotificationPreferencesCommand, NotificationPreferencesDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<UpdateNotificationPreferencesCommand, NotificationPreferencesDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -58,6 +58,5 @@ internal sealed class UpdateNotificationPreferencesEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<NotificationPreferencesDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }

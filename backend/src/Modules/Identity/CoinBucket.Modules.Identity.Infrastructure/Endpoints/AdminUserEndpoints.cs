@@ -20,7 +20,7 @@ internal sealed class GetAdminUsersEndpoint : IEndpoint
                     string? search,
                     int? page,
                     int? pageSize,
-                    IQueryHandler<GetAdminUsersQuery, PagedResult<AdminUserSummaryDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetAdminUsersQuery, PagedResult<AdminUserSummaryDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -47,7 +47,7 @@ internal sealed class GetAdminUserEndpoint : IEndpoint
                 "api/auth/admin/users/{id:guid}",
                 async (
                     Guid id,
-                    IQueryHandler<GetAdminUserDetailQuery, AdminUserDetailDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetAdminUserDetailQuery, AdminUserDetailDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -73,10 +73,10 @@ internal sealed class FreezeUserEndpoint : IEndpoint
                 "api/auth/admin/users/{id:guid}/freeze",
                 async (
                     Guid id,
-                    FreezeUserRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] FreezeUserRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<FreezeUserCommand, AdminUserSummaryDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<FreezeUserCommand, AdminUserSummaryDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -98,7 +98,6 @@ internal sealed class FreezeUserEndpoint : IEndpoint
             .RequireAuthorization(IdentityAuthorizationPolicies.UsersAdmin)
             .Produces<AdminUserSummaryDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -114,10 +113,10 @@ internal sealed class UnfreezeUserEndpoint : IEndpoint
                 "api/auth/admin/users/{id:guid}/unfreeze",
                 async (
                     Guid id,
-                    UnfreezeUserRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] UnfreezeUserRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<UnfreezeUserCommand, AdminUserSummaryDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<UnfreezeUserCommand, AdminUserSummaryDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -139,7 +138,6 @@ internal sealed class UnfreezeUserEndpoint : IEndpoint
             .RequireAuthorization(IdentityAuthorizationPolicies.UsersAdmin)
             .Produces<AdminUserSummaryDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -154,10 +152,10 @@ internal sealed class ForceLogoutUserEndpoint : IEndpoint
                 "api/auth/admin/users/{id:guid}/force-logout",
                 async (
                     Guid id,
-                    ForceLogoutUserRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ForceLogoutUserRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<ForceLogoutUserCommand, AdminUserSummaryDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ForceLogoutUserCommand, AdminUserSummaryDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -179,7 +177,6 @@ internal sealed class ForceLogoutUserEndpoint : IEndpoint
             .RequireAuthorization(IdentityAuthorizationPolicies.UsersAdmin)
             .Produces<AdminUserSummaryDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);

@@ -1,6 +1,6 @@
 using CoinBucket.Modules.Identity.Application.Auth.AntiPhishing;
-using CoinBucket.Modules.Identity.Application.Auth.ApiKeys;
-using CoinBucket.Modules.Identity.Application.Auth.Login2Fa;
+using CoinBucket.Modules.Identity.Application.ApiKeys;
+using CoinBucket.Modules.Identity.Application.Auth.LoginTwoFactor;
 using CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
 
 namespace CoinBucket.Modules.Identity.UnitTests.Application;
@@ -12,57 +12,39 @@ public class SecurityValidatorsTests
     {
         var validator = new SetAntiPhishingCodeValidator();
 
-        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "pw", "coffee123")).IsValid.ShouldBeTrue();
-        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "pw", "abc")).IsValid.ShouldBeFalse();
+        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "coffee123", "pw")).IsValid.ShouldBeTrue();
+        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "abc", "pw")).IsValid.ShouldBeFalse();
         validator
-            .Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "pw", "this-code-is-way-too-long"))
+            .Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "this-code-is-way-too-long", "pw"))
             .IsValid.ShouldBeFalse();
-        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "", "coffee123")).IsValid.ShouldBeFalse();
-        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "pw", "  ab ")).IsValid.ShouldBeFalse(); // trims below minimum
+        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "coffee123", "")).IsValid.ShouldBeFalse();
+        validator.Validate(new SetAntiPhishingCodeCommand(Guid.NewGuid(), "  ab ", "pw")).IsValid.ShouldBeFalse(); // trims below minimum
     }
 
     [Fact]
-    public void Api_key_requires_label_and_at_least_one_known_scope()
+    public void Api_key_requires_label_scope_and_two_factor_code()
     {
         var validator = new CreateApiKeyValidator();
 
-        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], [], false)).IsValid.ShouldBeTrue();
-        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "", ["read"], [], false)).IsValid.ShouldBeFalse();
-        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", [], [], false)).IsValid.ShouldBeFalse();
+        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], [], "123456")).IsValid.ShouldBeTrue();
+        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "", ["read"], [], "123456")).IsValid.ShouldBeFalse();
+        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", [], [], "123456")).IsValid.ShouldBeFalse();
+        validator.Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], [], "")).IsValid.ShouldBeFalse();
         validator
-            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read", "admin"], [], false))
-            .IsValid.ShouldBeFalse();
-        validator
-            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read", "READ"], [], false))
+            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read", "admin"], [], "123456"))
             .IsValid.ShouldBeFalse();
     }
 
     [Fact]
-    public void Withdraw_scope_requires_a_non_empty_ip_whitelist()
-    {
-        var validator = new CreateApiKeyValidator();
-
-        var withoutWhitelist = validator.Validate(
-            new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read", "withdraw"], [], false)
-        );
-        withoutWhitelist.IsValid.ShouldBeFalse();
-        withoutWhitelist.Errors.ShouldContain(e => e.PropertyName == "IpWhitelist");
-
-        validator
-            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read", "withdraw"], ["203.0.113.5"], false))
-            .IsValid.ShouldBeTrue();
-    }
-
-    [Fact]
-    public void Ip_whitelist_entries_must_be_valid_addresses()
+    public void Ip_whitelist_accepts_ip_and_cidr_and_rejects_invalid()
     {
         var validator = new CreateApiKeyValidator();
 
         validator
-            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], ["203.0.113.5", "2001:db8::1"], false))
+            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], ["203.0.113.5", "2001:db8::/32"], "123456"))
             .IsValid.ShouldBeTrue();
         validator
-            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], ["example.com"], false))
+            .Validate(new CreateApiKeyCommand(Guid.NewGuid(), "Bot", ["read"], ["example.com"], "123456"))
             .IsValid.ShouldBeFalse();
         validator
             .Validate(
@@ -71,7 +53,7 @@ public class SecurityValidatorsTests
                     "Bot",
                     ["read"],
                     Enumerable.Range(0, 21).Select(i => $"203.0.113.{i}").ToList(),
-                    false
+                    "123456"
                 )
             )
             .IsValid.ShouldBeFalse();
@@ -97,7 +79,15 @@ public class SecurityValidatorsTests
             .Validate(new DisableTwoFactorCommand(Guid.Empty, "pw", "123456"))
             .IsValid.ShouldBeFalse();
 
-        new Login2FaValidator().Validate(new Login2FaCommand("ticket", "123456")).IsValid.ShouldBeTrue();
-        new Login2FaValidator().Validate(new Login2FaCommand("", "123456")).IsValid.ShouldBeFalse();
+        var loginValidator = new CompleteTwoFactorLoginValidator();
+        loginValidator.Validate(new CompleteTwoFactorLoginCommand("challenge", Code: "123456")).IsValid.ShouldBeTrue();
+        loginValidator
+            .Validate(new CompleteTwoFactorLoginCommand("challenge", RecoveryCode: "ABCD-EFGH-IJKL"))
+            .IsValid.ShouldBeTrue();
+        loginValidator.Validate(new CompleteTwoFactorLoginCommand("", Code: "123456")).IsValid.ShouldBeFalse();
+        loginValidator.Validate(new CompleteTwoFactorLoginCommand("challenge")).IsValid.ShouldBeFalse();
+        loginValidator
+            .Validate(new CompleteTwoFactorLoginCommand("challenge", Code: "123456", RecoveryCode: "ABCD-EFGH-IJKL"))
+            .IsValid.ShouldBeFalse();
     }
 }

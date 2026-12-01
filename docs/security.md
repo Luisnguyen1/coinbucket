@@ -17,6 +17,28 @@ CoinBucket will hold customer funds. Attackers target exchanges first, and mista
 - Staff use RBAC with least privilege. Sensitive admin actions need maker-checker (dual approval).
 - API keys (P3) are scoped (read / trade / withdraw), HMAC-signed, optionally IP-whitelisted, and the secret is shown once and stored encrypted.
 
+#### API keys (HMAC)
+
+- Management endpoints: `GET/POST/PATCH/DELETE /api/account/api-keys` require a verified email JWT session. The plaintext secret is returned only by create.
+- Authenticated request headers: `X-CB-APIKEY`, `X-CB-TIMESTAMP` (Unix ms), optional `X-CB-RECV-WINDOW` (ms, default 5000, max 60000), `X-CB-SIGNATURE` (lowercase hex).
+- Canonical string: `{timestamp}{METHOD}{pathAndQuery}{body}`. `METHOD` is uppercase; `pathAndQuery` includes the request path and raw query string; `body` is the raw request body (empty string when absent).
+- Signature: `hex(hmac_sha256(secret, canonical_string))`.
+- Verification rejects missing/invalid/revoked/expired keys, IPs outside whitelist, timestamp outside recv window, replayed signatures in window, and invalid signatures. Failures return RFC 7807 ProblemDetails with stable `code`.
+- Verification endpoint: `GET /api/v1/account/api-key` with API key auth returns `{ apiKey, scopes, ipWhitelistEnabled }`.
+
+```bash
+TS=$(date +%s%3N)
+BODY=''
+PATH_Q='/api/v1/account/api-key'
+CANONICAL="${TS}GET${PATH_Q}${BODY}"
+SIG=$(printf '%s' "$CANONICAL" | openssl dgst -sha256 -hmac "$SECRET" -hex | sed 's/^.* //')
+curl -sS "https://localhost:5080${PATH_Q}" \
+  -H "X-CB-APIKEY: $KEY_ID" \
+  -H "X-CB-TIMESTAMP: $TS" \
+  -H "X-CB-RECV-WINDOW: 5000" \
+  -H "X-CB-SIGNATURE: $SIG"
+```
+
 ### Money & data integrity
 
 - `decimal` / `numeric(38,18)` only. `float` and `double` are never used for money ([ADR-0005](./adr/0005-money-and-ledger.md)).

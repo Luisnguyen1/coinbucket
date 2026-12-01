@@ -76,7 +76,11 @@ public static class Observability
                     .AddSource("CoinBucket.Email")
             )
             .WithMetrics(metrics =>
-                metrics.AddAspNetCoreInstrumentation().AddHttpClientInstrumentation().AddRuntimeInstrumentation()
+                metrics
+                    .AddAspNetCoreInstrumentation()
+                    .AddHttpClientInstrumentation()
+                    .AddRuntimeInstrumentation()
+                    .AddMeter("CoinBucket.Notifications")
             );
 
         if (otlpEndpoint is not null)

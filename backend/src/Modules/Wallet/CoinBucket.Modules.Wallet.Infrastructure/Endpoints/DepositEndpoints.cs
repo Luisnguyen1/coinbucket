@@ -26,7 +26,7 @@ internal sealed class GetNetworksEndpoint : IEndpoint
         app.MapGet(
                 "api/wallet/networks",
                 async (
-                    IQueryHandler<GetNetworksQuery, IReadOnlyList<NetworkDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetNetworksQuery, IReadOnlyList<NetworkDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -36,8 +36,7 @@ internal sealed class GetNetworksEndpoint : IEndpoint
             )
             .WithName("GetWalletNetworks")
             .WithTags(Tags.Wallet)
-            .Produces<IReadOnlyList<NetworkDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest);
+            .Produces<IReadOnlyList<NetworkDto>>();
 }
 
 /// <summary>The caller's deposit address on a network, generated on first call (CUS-003).</summary>
@@ -49,7 +48,7 @@ internal sealed class GetDepositAddressEndpoint : IEndpoint
                 async (
                     string network,
                     IUserContext user,
-                    ICommandHandler<GetOrCreateDepositAddressCommand, DepositAddressDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<GetOrCreateDepositAddressCommand, DepositAddressDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -65,7 +64,6 @@ internal sealed class GetDepositAddressEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<DepositAddressDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);
@@ -80,7 +78,7 @@ internal sealed class GetDepositsEndpoint : IEndpoint
                 async (
                     string? status,
                     IUserContext user,
-                    IQueryHandler<GetDepositsQuery, IReadOnlyList<DepositDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetDepositsQuery, IReadOnlyList<DepositDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -92,7 +90,6 @@ internal sealed class GetDepositsEndpoint : IEndpoint
             .WithTags(Tags.Wallet)
             .RequireAuthorization()
             .Produces<IReadOnlyList<DepositDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -115,9 +112,9 @@ internal sealed class SimulateDepositEndpoint(IHostEnvironment environment) : IE
         app.MapPost(
                 "api/wallet/deposits/simulate",
                 async (
-                    SimulateDepositRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] SimulateDepositRequest request,
                     IUserContext user,
-                    ICommandHandler<SimulateDepositCommand, DepositDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SimulateDepositCommand, DepositDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -133,7 +130,6 @@ internal sealed class SimulateDepositEndpoint(IHostEnvironment environment) : IE
             .RequireAuthorization()
             .Produces<DepositDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status409Conflict);

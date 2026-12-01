@@ -12,6 +12,8 @@ public interface INotificationsDbContext
 {
     DbSet<EmailOutbox> EmailOutbox { get; }
 
+    DbSet<EmailMessage> EmailMessages { get; }
+
     DbSet<Notification> Notifications { get; }
 
     DbSet<NotificationPreference> NotificationPreferences { get; }

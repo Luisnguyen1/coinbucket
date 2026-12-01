@@ -1,9 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
+import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { AuthSplitLayout } from '@/features/auth/components/auth-split-layout'
 import { LoginForm } from '@/features/auth/components/login-form'
+import { useAuthStore } from '@/features/auth/store'
 import { seoMeta } from '@/lib/seo'
 
 export const loginSearchSchema = z.object({
@@ -37,6 +40,14 @@ export const Route = createFileRoute('/login')({
 function LoginPage() {
   const { redirect, reset } = Route.useSearch()
   const { t } = useTranslation()
+  const sessionRevoked = useAuthStore((s) => s.sessionRevoked)
+  const acknowledgeSessionRevoked = useAuthStore((s) => s.acknowledgeSessionRevoked)
+
+  useEffect(() => {
+    if (!sessionRevoked) return
+    toast.warning(t('auth.login.sessionRevoked'))
+    acknowledgeSessionRevoked()
+  }, [acknowledgeSessionRevoked, sessionRevoked, t])
 
   return (
     <AuthSplitLayout title={t('auth.login.title')} description={t('auth.login.description')}>

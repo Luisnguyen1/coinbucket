@@ -24,7 +24,7 @@ internal sealed class RegisterUserValidator : AbstractValidator<RegisterUserComm
     public RegisterUserValidator()
     {
         RuleFor(c => c.Email).NotEmpty().EmailAddress().MaximumLength(256);
-        RuleFor(c => c.Password).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(c => c.Password).NotEmpty().MinimumLength(12).MaximumLength(128);
         RuleFor(c => c.DisplayName).NotEmpty().MaximumLength(64);
     }
 }

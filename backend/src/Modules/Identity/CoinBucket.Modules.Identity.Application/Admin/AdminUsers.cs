@@ -42,7 +42,7 @@ internal sealed class GetAdminUsersValidator : AbstractValidator<GetAdminUsersQu
 {
     public GetAdminUsersValidator()
     {
-        RuleFor(query => query.Search).MaximumLength(LoginAttempt.EmailMaxLength);
+        RuleFor(query => query.Search).MaximumLength(256);
         RuleFor(query => query.Page).GreaterThanOrEqualTo(1);
         RuleFor(query => query.PageSize).InclusiveBetween(1, 100);
     }
@@ -127,7 +127,14 @@ internal sealed class GetAdminUserDetailHandler(
         var now = timeProvider.GetUtcNow();
         var roles = await userManager.GetRolesAsync(user);
         var activeSessions = await refreshTokens.CountActiveForUserAsync(user.Id, cancellationToken);
-        var lastLoginAt = await loginAttempts.GetLastSuccessfulLoginAsync(user.Id, cancellationToken);
+        var (history, _) = await loginAttempts.GetHistoryAsync(
+            user.Id,
+            DateTimeOffset.MinValue,
+            1,
+            200,
+            cancellationToken
+        );
+        var lastLoginAt = history.FirstOrDefault(a => a.Succeeded)?.OccurredAt;
 
         return new AdminUserDetailDto(
             user.Id,

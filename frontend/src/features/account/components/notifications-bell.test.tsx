@@ -56,7 +56,7 @@ describe('NotificationsBell', () => {
     vi.mocked(notificationsApi.unreadCount).mockReset().mockResolvedValue({ count: 3 })
     useAuthStore.setState({
       status: 'authenticated',
-      user: { id: 'u1', email: 'test@cb.vn', displayName: 'Test', emailConfirmed: true },
+      user: { id: 'u1', email: 'test@cb.vn', displayName: 'Test', emailConfirmed: true, twoFactorEnabled: false },
       accessToken: 'token',
       twoFactorEnabled: null,
     })

@@ -16,7 +16,7 @@ internal sealed class GetProfileEndpoint : IEndpoint
                 "api/auth/profile",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetUserProfileQuery, UserProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetUserProfileQuery, UserProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -51,9 +51,9 @@ internal sealed class UpdateProfileEndpoint : IEndpoint
         app.MapPut(
                 "api/auth/profile",
                 async (
-                    UpdateProfileRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] UpdateProfileRequest request,
                     HttpContext http,
-                    ICommandHandler<UpdateProfileCommand, UserProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<UpdateProfileCommand, UserProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

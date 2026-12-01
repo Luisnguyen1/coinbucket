@@ -25,10 +25,10 @@ internal sealed class CreateWithdrawalEndpoint : IEndpoint
         app.MapPost(
                 "api/wallet/withdrawals",
                 async (
-                    CreateWithdrawalRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CreateWithdrawalRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<CreateWithdrawalCommand, WithdrawalDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreateWithdrawalCommand, WithdrawalDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -53,7 +53,6 @@ internal sealed class CreateWithdrawalEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<WithdrawalDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -69,7 +68,7 @@ internal sealed class GetMyWithdrawalsEndpoint : IEndpoint
                 async (
                     string? status,
                     IUserContext user,
-                    IQueryHandler<GetWithdrawalsQuery, IReadOnlyList<WithdrawalDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetWithdrawalsQuery, IReadOnlyList<WithdrawalDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -81,6 +80,5 @@ internal sealed class GetMyWithdrawalsEndpoint : IEndpoint
             .WithTags(Tags.Wallet)
             .RequireAuthorization()
             .Produces<IReadOnlyList<WithdrawalDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }

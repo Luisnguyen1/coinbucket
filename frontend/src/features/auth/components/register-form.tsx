@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button'
 import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
 import { useGoogleEnabled, useRegister } from '../hooks/use-auth'
+import { passwordHint, passwordSchema } from '../lib/password'
 import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { CheckEmailNotice } from './check-email-notice'
 import { FormField } from './form-field'
@@ -27,7 +28,7 @@ const makeSchema = (t: TFunction) =>
         .min(2, t('auth.errors.displayNameMin'))
         .max(50, t('auth.errors.displayNameMax')),
       email: z.email(t('auth.errors.emailInvalid')),
-      password: z.string().min(8, t('auth.errors.passwordMin')),
+      password: passwordSchema,
       confirmPassword: z.string(),
     })
     .refine((v) => v.password === v.confirmPassword, {
@@ -54,6 +55,7 @@ export function RegisterForm() {
     register,
     handleSubmit,
     setError,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<RegisterValues>({ resolver: zodResolver(schema) })
 
@@ -120,6 +122,16 @@ export function RegisterForm() {
           error={errors.password?.message}
           {...register('password')}
         />
+        <p className="text-xs text-muted-foreground">{passwordHint}</p>
+        <div
+          aria-hidden
+          className="h-1 w-full overflow-hidden rounded bg-muted"
+        >
+          <div
+            className="h-full bg-primary transition-all"
+            style={{ width: `${Math.min(100, ((watch('password')?.length ?? 0) / 128) * 100)}%` }}
+          />
+        </div>
         <FormField
           id="confirmPassword"
           label={t('auth.fields.confirmPassword')}

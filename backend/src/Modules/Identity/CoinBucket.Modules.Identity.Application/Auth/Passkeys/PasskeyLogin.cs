@@ -1,3 +1,4 @@
+using CoinBucket.Modules.Identity.Application.Security;
 using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
@@ -37,7 +38,7 @@ internal sealed class CreatePasskeyLoginOptionsValidator : AbstractValidator<Cre
 
 internal sealed class CreatePasskeyLoginOptionsHandler(
     UserManager<User> userManager,
-    ITokenService tokenService,
+    ITwoFactorChallengeStore twoFactorChallenges,
     IPasskeyCredentialRepository passkeys,
     IPasskeyCeremony ceremony
 ) : ICommandHandler<CreatePasskeyLoginOptionsCommand, PasskeyAssertionOptionsDto>
@@ -47,16 +48,16 @@ internal sealed class CreatePasskeyLoginOptionsHandler(
         CancellationToken cancellationToken
     )
     {
-        var userId = await tokenService.ValidateTwoFactorTicketAsync(command.Ticket);
-        if (userId is null)
+        var challenge = await twoFactorChallenges.GetAsync(command.Ticket, cancellationToken);
+        if (challenge is null)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
-        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        var user = await userManager.FindByIdAsync(challenge.UserId.ToString());
         if (user is null || !user.TwoFactorEnabled)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -111,11 +112,11 @@ internal sealed partial class VerifyPasskeyLoginHandler(
     UserManager<User> userManager,
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
-    ILoginAttemptRepository loginAttempts,
-    ITokenService tokenService,
+    ITwoFactorChallengeStore twoFactorChallenges,
     IPasskeyCredentialRepository passkeys,
     IPasskeyCeremony ceremony,
-    PasskeySecurityAlerter alerter,
+    ILoginAuditor loginAuditor,
+    IGeoIpLocator geoIpLocator,
     IAuditLog auditLog,
     TimeProvider timeProvider,
     ILogger<VerifyPasskeyLoginHandler> logger
@@ -123,16 +124,16 @@ internal sealed partial class VerifyPasskeyLoginHandler(
 {
     public async Task<Result<AuthResult>> Handle(VerifyPasskeyLoginCommand command, CancellationToken cancellationToken)
     {
-        var userId = await tokenService.ValidateTwoFactorTicketAsync(command.Ticket);
-        if (userId is null)
+        var challenge = await twoFactorChallenges.GetAsync(command.Ticket, cancellationToken);
+        if (challenge is null)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
-        var user = await userManager.FindByIdAsync(userId.Value.ToString());
+        var user = await userManager.FindByIdAsync(challenge.UserId.ToString());
         if (user is null || !user.TwoFactorEnabled)
         {
-            return IdentityErrors.InvalidTwoFactorTicket;
+            return IdentityErrors.InvalidTwoFactorChallenge;
         }
 
         if (await userManager.IsLockedOutAsync(user))
@@ -143,6 +144,7 @@ internal sealed partial class VerifyPasskeyLoginHandler(
 
         var device = LoginHandler.DescribeDevice(command.UserAgent, command.RemoteIp);
         var now = timeProvider.GetUtcNow();
+        var audit = Audit(command.UserAgent, command.RemoteIp, user.Email!, null, geoIpLocator);
 
         var verified = await ceremony.CompleteAssertionAsync(
             PasskeyCeremonyPurposes.SecondFactorLogin,
@@ -153,15 +155,8 @@ internal sealed partial class VerifyPasskeyLoginHandler(
         {
             // Brute-forcing assertions trips the same lockout as password/code guessing.
             await userManager.AccessFailedAsync(user);
-            await RecordAsync(
-                user,
-                device,
-                command,
-                false,
-                LoginFailureReasons.InvalidPasskeyAssertion,
-                cancellationToken
-            );
-            return verified.Error;
+            await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Passkey, LoginFailureReasons.TwoFactorFailed, cancellationToken);
+            return await ChallengeErrorAsync(command.Ticket, cancellationToken);
         }
 
         var credential = verified.Value.Credential;
@@ -169,55 +164,54 @@ internal sealed partial class VerifyPasskeyLoginHandler(
         {
             // The allow-list should make this unreachable; fail closed regardless.
             await userManager.AccessFailedAsync(user);
-            await RecordAsync(
-                user,
-                device,
-                command,
-                false,
-                LoginFailureReasons.InvalidPasskeyAssertion,
-                cancellationToken
-            );
-            return IdentityErrors.InvalidPasskeyAssertion;
+            await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Passkey, LoginFailureReasons.TwoFactorFailed, cancellationToken);
+            return await ChallengeErrorAsync(command.Ticket, cancellationToken);
         }
 
         if (verified.Value.CloneSuspected || credential.IsCloneSuspected(verified.Value.NewSignCount))
         {
-            return await RejectClonedAsync(credential, user, device, command, now, cancellationToken);
+            await twoFactorChallenges.ConsumeAsync(command.Ticket, cancellationToken);
+            return await RejectClonedAsync(credential, user, command, now, audit, cancellationToken);
         }
 
+        await twoFactorChallenges.ConsumeAsync(command.Ticket, cancellationToken);
         await userManager.ResetAccessFailedCountAsync(user);
         credential.MarkUsed(verified.Value.NewSignCount, now);
         await passkeys.SaveChangesAsync(cancellationToken);
 
-        var (result, _) = sessions.Create(user, device, PasskeyAuthenticationMethods.SecondFactor);
-        await alerter.AlertNewDeviceAsync(user, device, cancellationToken);
-        await RecordAsync(user, device, command, true, null, cancellationToken);
+        var (result, refreshToken) = await sessions.Create(
+            user,
+            device,
+            PasskeyAuthenticationMethods.SecondFactor,
+            cancellationToken
+        );
+        await loginAuditor.RecordSuccessAsync(user, audit with { SessionId = refreshToken.SessionId }, LoginMethods.Passkey, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         return result;
     }
 
+    private async Task<Error> ChallengeErrorAsync(string ticket, CancellationToken cancellationToken)
+    {
+        var updated = await twoFactorChallenges.IncrementAttemptsAsync(ticket, cancellationToken);
+        return updated is null ? IdentityErrors.InvalidTwoFactorChallenge : IdentityErrors.InvalidPasskeyAssertion;
+    }
+
     private async Task<Result<AuthResult>> RejectClonedAsync(
         PasskeyCredential credential,
         User user,
-        DeviceMetadata device,
         VerifyPasskeyLoginCommand command,
         DateTimeOffset now,
+        LoginAuditContext audit,
         CancellationToken cancellationToken
     )
     {
         await userManager.AccessFailedAsync(user);
         credential.Revoke(now);
         await passkeys.SaveChangesAsync(cancellationToken);
-        await alerter.AlertCredentialRevokedAsync(
-            user,
-            credential,
-            PasskeyRevocationReasons.CloneSuspected,
-            cancellationToken
-        );
         await AuditCloneAsync(credential, command.RemoteIp, command.UserAgent, cancellationToken);
         logger.PasskeyCloneSuspected(user.Id, credential.Id, command.RemoteIp);
-        await RecordAsync(user, device, command, false, LoginFailureReasons.PasskeyCloneSuspected, cancellationToken);
+        await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Passkey, LoginFailureReasons.TwoFactorFailed, cancellationToken);
         return IdentityErrors.PasskeyCloneSuspected;
     }
 
@@ -242,28 +236,10 @@ internal sealed partial class VerifyPasskeyLoginHandler(
             cancellationToken
         );
 
-    private async Task RecordAsync(
-        User user,
-        DeviceMetadata device,
-        VerifyPasskeyLoginCommand command,
-        bool success,
-        string? failureReason,
-        CancellationToken cancellationToken
-    )
+    private static LoginAuditContext Audit(string? userAgent, string? ip, string email, Guid? sessionId, IGeoIpLocator geoIpLocator)
     {
-        loginAttempts.Add(
-            LoginAttempt.Record(
-                user.Id,
-                user.Email!,
-                command.RemoteIp,
-                device,
-                command.UserAgent,
-                success,
-                failureReason,
-                timeProvider.GetUtcNow()
-            )
-        );
-        await loginAttempts.SaveChangesAsync(cancellationToken);
+        var location = geoIpLocator.Locate(ip);
+        return new LoginAuditContext(email, ip, userAgent, location?.Country, location?.City, sessionId);
     }
 }
 
@@ -344,10 +320,10 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
     UserManager<User> userManager,
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
-    ILoginAttemptRepository loginAttempts,
     IPasskeyCredentialRepository passkeys,
     IPasskeyCeremony ceremony,
-    PasskeySecurityAlerter alerter,
+    ILoginAuditor loginAuditor,
+    IGeoIpLocator geoIpLocator,
     IAuditLog auditLog,
     TimeProvider timeProvider,
     ILogger<VerifyPasskeyPasswordlessHandler> logger
@@ -360,6 +336,7 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
     {
         var device = LoginHandler.DescribeDevice(command.UserAgent, command.RemoteIp);
         var now = timeProvider.GetUtcNow();
+        var auditBase = Audit(command.UserAgent, command.RemoteIp, string.Empty, null, geoIpLocator);
 
         var verified = await ceremony.CompleteAssertionAsync(
             PasskeyCeremonyPurposes.PasswordlessLogin,
@@ -368,8 +345,6 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
         );
         if (verified.IsFailure)
         {
-            // No user id is knowable here (that is the point of usernameless), so this is only logged —
-            // the response is identical for unknown credentials and bad signatures.
             logger.PasswordlessPasskeyRejected(command.RemoteIp);
             return verified.Error;
         }
@@ -382,10 +357,12 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
             return IdentityErrors.InvalidPasskeyAssertion;
         }
 
+        var audit = auditBase with { Email = user.Email ?? string.Empty };
+
         if (await userManager.IsLockedOutAsync(user))
         {
             logger.AccountLockedOut(user.Id, command.RemoteIp);
-            await RecordAsync(user, device, command, false, LoginFailureReasons.LockedOut, cancellationToken);
+            await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Passkey, LoginFailureReasons.LockedOut, cancellationToken);
             return IdentityErrors.LockedOut;
         }
 
@@ -393,12 +370,6 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
         {
             credential.Revoke(now);
             await passkeys.SaveChangesAsync(cancellationToken);
-            await alerter.AlertCredentialRevokedAsync(
-                user,
-                credential,
-                PasskeyRevocationReasons.CloneSuspected,
-                cancellationToken
-            );
             await auditLog.AppendAsync(
                 new AuditEntryInput(
                     "Identity.PasskeyCloneSuspected",
@@ -414,14 +385,7 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
                 cancellationToken
             );
             logger.PasskeyCloneSuspected(user.Id, credential.Id, command.RemoteIp);
-            await RecordAsync(
-                user,
-                device,
-                command,
-                false,
-                LoginFailureReasons.PasskeyCloneSuspected,
-                cancellationToken
-            );
+            await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Passkey, LoginFailureReasons.TwoFactorFailed, cancellationToken);
             return IdentityErrors.PasskeyCloneSuspected;
         }
 
@@ -429,36 +393,22 @@ internal sealed partial class VerifyPasskeyPasswordlessHandler(
         credential.MarkUsed(verified.Value.NewSignCount, now);
         await passkeys.SaveChangesAsync(cancellationToken);
 
-        var (result, _) = sessions.Create(user, device, PasskeyAuthenticationMethods.Passwordless);
-        await alerter.AlertNewDeviceAsync(user, device, cancellationToken);
-        await RecordAsync(user, device, command, true, null, cancellationToken);
+        var (result, refreshToken) = await sessions.Create(
+            user,
+            device,
+            PasskeyAuthenticationMethods.Passwordless,
+            cancellationToken
+        );
+        await loginAuditor.RecordSuccessAsync(user, audit with { SessionId = refreshToken.SessionId }, LoginMethods.Passkey, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
 
         return result;
     }
 
-    private async Task RecordAsync(
-        User user,
-        DeviceMetadata device,
-        VerifyPasskeyPasswordlessCommand command,
-        bool success,
-        string? failureReason,
-        CancellationToken cancellationToken
-    )
+    private static LoginAuditContext Audit(string? userAgent, string? ip, string email, Guid? sessionId, IGeoIpLocator geoIpLocator)
     {
-        loginAttempts.Add(
-            LoginAttempt.Record(
-                user.Id,
-                user.Email!,
-                command.RemoteIp,
-                device,
-                command.UserAgent,
-                success,
-                failureReason,
-                timeProvider.GetUtcNow()
-            )
-        );
-        await loginAttempts.SaveChangesAsync(cancellationToken);
+        var location = geoIpLocator.Locate(ip);
+        return new LoginAuditContext(email, ip, userAgent, location?.Country, location?.City, sessionId);
     }
 }
 
@@ -507,30 +457,8 @@ public static class PasskeyRevocationReasons
 /// flow; revocations notify in-app on the Security channel. Delivery problems are logged and swallowed —
 /// an alert must never fail a sign-in.
 /// </summary>
-internal sealed class PasskeySecurityAlerter(
-    ILoginAttemptRepository loginAttempts,
-    NewDeviceLoginAlerter newDeviceAlerter,
-    INotificationsApi notifications
-)
+internal sealed class PasskeySecurityAlerter(INotificationsApi notifications)
 {
-    public async Task AlertNewDeviceAsync(User user, DeviceMetadata device, CancellationToken cancellationToken)
-    {
-        if (device.UserAgentFingerprint is null)
-        {
-            return;
-        }
-
-        var seen = await loginAttempts.HasSuccessfulLoginFromDeviceAsync(
-            user.Id,
-            device.UserAgentFingerprint,
-            cancellationToken
-        );
-        if (!seen)
-        {
-            await newDeviceAlerter.AlertAsync(user, device, cancellationToken);
-        }
-    }
-
     public Task AlertCredentialRevokedAsync(
         User user,
         PasskeyCredential credential,

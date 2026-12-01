@@ -568,7 +568,8 @@
       "forgotPassword": "Quên mật khẩu?",
       "lockedOut": "Tài khoản tạm khoá sau quá nhiều lần đăng nhập sai. Tài khoản sẽ tự mở khoá sau 15 phút.",
       "retryIn": "Thử lại sau {{seconds}} giây",
-      "passwordReset": "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới."
+      "passwordReset": "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.",
+      "sessionRevoked": "Phiên của bạn đã bị thu hồi. Vui lòng đăng nhập lại."
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -593,7 +594,8 @@
       "displayNameMax": "Tối đa 50 ký tự.",
       "passwordMin": "Tối thiểu 8 ký tự.",
       "passwordsNoMatch": "Mật khẩu xác nhận không khớp.",
-      "network": "Lỗi kết nối. Vui lòng thử lại."
+      "network": "Lỗi kết nối. Vui lòng thử lại.",
+      "generic": "Đã xảy ra lỗi. Vui lòng thử lại."
     },
     "twoFactor": {
       "title": "Xác thực hai bước",
@@ -602,9 +604,24 @@
       "submit": "Xác nhận",
       "back": "Quay lại",
       "invalidCode": "Mã xác thực không đúng hoặc đã hết hạn.",
-      "codeInvalid": "Mã không hợp lệ"
+      "codeInvalid": "Mã không hợp lệ",
+      "expiresIn": "Mã hết hạn sau {{seconds}} giây",
+      "challengeExpired": "Mã xác thực đã hết hạn. Vui lòng nhập mật khẩu lại.",
+      "useRecoveryCode": "Dùng mã khôi phục",
+      "useTotp": "Dùng ứng dụng xác thực thay thế",
+      "recoveryCodeLabel": "Mã khôi phục",
+      "lowRecoveryCodes": "Chỉ còn {{count}} mã khôi phục.",
+      "securitySettingsLink": "Cài đặt bảo mật"
     },
-    "account": "Tài khoản của bạn"
+    "account": "Tài khoản của bạn",
+    "notMe": {
+      "title": "Không phải bạn?",
+      "description": "Nếu bạn không thực hiện đăng nhập này, hãy bảo vệ tài khoản ngay.",
+      "warning": "Hành động này sẽ đăng xuất mọi phiên, đặt lại security stamp, và gửi email đặt lại mật khẩu.",
+      "confirm": "Khoá mọi phiên và đặt lại mật khẩu",
+      "done": "Nếu liên kết hợp lệ, chúng tôi đã bảo vệ tài khoản. Kiểm tra email để nhận hướng dẫn đặt lại mật khẩu.",
+      "error": "Không thể xử lý yêu cầu. Liên kết có thể không hợp lệ hoặc đã hết hạn, nhưng tài khoản vẫn được bảo vệ."
+    }
   },
   "account": {
     "title": "Tài khoản",
@@ -639,7 +656,8 @@
       "pageOf": "Trang {{page}} / {{total}}",
       "prevPage": "Trước",
       "nextPage": "Sau",
-      "copyLabel": "Sao chép {{label}}"
+      "copyLabel": "Sao chép {{label}}",
+      "done": "Hoàn tất"
     },
     "verifyEmail": {
       "title": "Xác thực email của bạn",
@@ -677,7 +695,19 @@
         "alreadyEnabled": "Tài khoản đã bật 2FA từ trước.",
         "invalidCode": "Mã xác thực không đúng hoặc đã hết hạn.",
         "disableTitle": "Tắt xác thực hai bước?",
-        "disableDescription": "Nhập mật khẩu và mã xác thực hiện tại để tắt 2FA. Tài khoản sẽ chỉ còn bảo vệ bằng mật khẩu."
+        "disableDescription": "Nhập mật khẩu và mã xác thực hiện tại để tắt 2FA. Tài khoản sẽ chỉ còn bảo vệ bằng mật khẩu.",
+        "setupIntro": "Xác nhận mật khẩu để bắt đầu cài đặt ứng dụng xác thực.",
+        "verifyHelp": "Nhập mã 6 số từ ứng dụng xác thực.",
+        "recoveryIntro": "Hãy lưu mã khôi phục ngay — các mã này sẽ không hiển thị lại.",
+        "emailNotVerifiedTitle": "Cần xác minh email trước",
+        "emailNotVerified": "Bạn phải xác minh địa chỉ email trước khi thay đổi xác thực hai bước. Dùng thanh thông báo ở trên để gửi lại email xác minh.",
+        "regenerateAction": "Tạo lại mã",
+        "regenerateTitle": "Tạo mã khôi phục mới?",
+        "regenerateDescription": "Các mã khôi phục hiện tại sẽ hết hiệu lực. Xác nhận bằng mật khẩu và mã xác thực hiện tại.",
+        "recoveryCodesLeft": "Còn {{count}} mã khôi phục.",
+        "lowCodesTitle": "Mã khôi phục sắp hết",
+        "lowCodes": "Hãy tạo bộ mã mới trước khi hết. Mỗi mã chỉ dùng được một lần.",
+        "codeOrRecoveryLabel": "Mã xác thực hoặc mã khôi phục"
       },
       "sessions": {
         "title": "Phiên đăng nhập",
@@ -685,12 +715,18 @@
         "device": "Thiết bị",
         "ip": "Địa chỉ IP",
         "lastUsed": "Hoạt động cuối",
-        "current": "Thiết bị này",
+        "current": "Phiên hiện tại",
         "unknownDevice": "Thiết bị không xác định",
         "revoke": "Đăng xuất",
         "revokeOne": "Đăng xuất thiết bị {{device}}",
-        "revokeAll": "Đăng xuất tất cả",
-        "revokeAllTitle": "Đăng xuất tất cả thiết bị?",
+        "revokeOneTitle": "Đăng xuất thiết bị này?",
+        "revokeOneDescription": "{{device}} sẽ bị đăng xuất. Nếu đây là thiết bị hiện tại, bạn sẽ quay về trang đăng nhập.",
+        "revokeOthers": "Đăng xuất khỏi các thiết bị khác",
+        "revokeOthersTitle": "Đăng xuất khỏi các thiết bị khác?",
+        "revokeOthersDescription": "Mọi phiên khác sẽ kết thúc. Thiết bị này vẫn đăng nhập.",
+        "othersRevokedToast": "Đã đăng xuất các thiết bị khác.",
+        "revokeAll": "Đăng xuất khỏi tất cả thiết bị",
+        "revokeAllTitle": "Đăng xuất khỏi tất cả thiết bị?",
         "revokeAllDescription": "Mọi phiên đăng nhập, kể cả thiết bị bạn đang dùng, sẽ bị kết thúc và bạn sẽ bị đăng xuất khỏi trang.",
         "revokedToast": "Đã đăng xuất thiết bị.",
         "allRevokedToast": "Đã đăng xuất tất cả thiết bị.",
@@ -707,7 +743,28 @@
         "result": "Kết quả",
         "success": "Thành công",
         "failure": "Thất bại",
-        "empty": "Chưa có lần đăng nhập nào được ghi lại."
+        "empty": "Chưa có lần đăng nhập nào được ghi lại.",
+        "location": "Vị trí",
+        "failureReasons": {
+          "unknown": "Không rõ nguyên nhân",
+          "InvalidCredentials": "Mật khẩu không đúng",
+          "InvalidPassword": "Mật khẩu không đúng",
+          "LockedOut": "Tài khoản bị khóa",
+          "AccountLocked": "Tài khoản bị khóa",
+          "Throttled": "Quá nhiều lần thử, thử lại sau",
+          "UnknownUser": "Email hoặc mật khẩu không đúng",
+          "TwoFactorFailed": "Xác thực hai bước thất bại",
+          "PasskeyFailed": "Xác thực passkey thất bại",
+          "ExternalLoginFailed": "Đăng nhập bên ngoài thất bại",
+          "AccountDeactivated": "Tài khoản đã bị vô hiệu hóa",
+          "EmailNotVerified": "Email chưa xác minh"
+        },
+        "methods": {
+          "Password": "Mật khẩu",
+          "Google": "Google",
+          "Passkey": "Passkey",
+          "TwoFactor": "Hai bước"
+        }
       },
       "antiPhishing": {
         "title": "Mã chống lừa đảo",
@@ -716,7 +773,21 @@
         "save": "Lưu mã",
         "savedToast": "Đã lưu mã chống lừa đảo. Mã sẽ xuất hiện trong các email tiếp theo.",
         "lengthHint": "Từ {{min}} đến {{max}} ký tự.",
-        "codeLength": "Mã phải từ {{min}} đến {{max}} ký tự."
+        "codeLength": "Mã phải từ {{min}} đến {{max}} ký tự.",
+        "statusLabel": "Trạng thái:",
+        "set": "Đã đặt",
+        "notSet": "Chưa đặt",
+        "change": "Đổi mã",
+        "remove": "Xóa mã",
+        "removedToast": "Đã xóa mã chống lừa đảo.",
+        "dialogTitle": "Đặt mã chống lừa đảo",
+        "dialogDescription": "Nhập mã bạn sẽ nhận ra trong mọi email CoinBucket. Cần mật khẩu; cần mã 2FA nếu đã bật 2FA.",
+        "removeTitle": "Xóa mã chống lừa đảo?",
+        "removeDescription": "Email CoinBucket sẽ không còn hiển thị mã chống lừa đảo của bạn.",
+        "codeFormat": "Dùng 4-20 ký tự: chữ, số, _ hoặc -.",
+        "twoFactorCode": "Mã hai bước",
+        "invalidPassword": "Mật khẩu không đúng.",
+        "invalidTwoFactorCode": "Mã hai bước không hợp lệ."
       }
     },
     "apiKeys": {
@@ -739,7 +810,9 @@
         "scopes": "Quyền",
         "created": "Ngày tạo",
         "lastUsed": "Dùng cuối",
-        "status": "Trạng thái"
+        "status": "Trạng thái",
+        "ipWhitelist": "IP whitelist",
+        "expires": "Hết hạn"
       },
       "scopes": {
         "read": "Đọc — xem dữ liệu thị trường và tài khoản",
@@ -759,7 +832,13 @@
         "ipLabel": "IP whitelist (mỗi dòng một IP)",
         "ipHint": "Để trống nếu không giới hạn IP. Với quyền rút tiền, thêm ít nhất 1 IP.",
         "requires2FaLabel": "Yêu cầu 2FA khi dùng key",
-        "submit": "Tạo key"
+        "submit": "Tạo key",
+        "twoFactorCode": "Mã 2FA",
+        "twoFactorCodeHint": "Nhập mã 6 chữ số từ ứng dụng xác thực.",
+        "ipInvalid": "Mỗi dòng phải là IPv4, IPv6 hoặc CIDR hợp lệ.",
+        "withdrawLocked": "Thêm ít nhất một IP/CIDR vào whitelist trước khi bật Rút tiền.",
+        "withdrawRisk": "Quyền Rút tiền cho phép chuyển tài sản. Dùng whitelist IP nghiêm ngặt và bảo vệ secret.",
+        "readAlwaysOn": "Read luôn được bật."
       },
       "secret": {
         "title": "Lưu secret ngay bây giờ",
@@ -779,7 +858,31 @@
         "description": "Gửi kèm 3 header: X-API-KEY (key ID), X-TIMESTAMP (milisecond) và X-SIGNATURE (hex thường của HMAC-SHA256 trên chuỗi chuẩn bên dưới).",
         "canonical": "Chuỗi chuẩn",
         "example": "Ví dụ (GET, body rỗng)",
-        "reference": "Chi tiết đầy đủ trong tài liệu docs/api-keys.md của dự án."
+        "reference": "Chi tiết đầy đủ trong tài liệu docs/api-keys.md của dự án.",
+        "docsLink": "Xem tài liệu ký API key"
+      },
+      "twoFactorRequiredTitle": "Cần bật xác thực hai bước",
+      "twoFactorRequiredBody": "Bật 2FA trước khi tạo API key. Điều này bảo vệ việc tạo, sửa key và rút tiền.",
+      "enableTwoFactor": "Bật 2FA",
+      "neverExpires": "Không hết hạn",
+      "expiresSoon": "Hết hạn trong {{days}} ngày",
+      "expired": "Đã hết hạn",
+      "edit": "Sửa",
+      "copyApiKey": "Sao chép API key",
+      "copied": "Đã sao chép",
+      "editDialog": {
+        "title": "Sửa API key",
+        "description": "Thay đổi có hiệu lực ngay. Xác nhận bằng mã 2FA.",
+        "submit": "Lưu thay đổi",
+        "savedToast": "Đã cập nhật API key.",
+        "saveFailed": "Không cập nhật được API key. Vui lòng thử lại."
+      },
+      "errors": {
+        "withdrawNeedsIp": "Quyền Rút tiền yêu cầu ít nhất một IP/CIDR trong whitelist.",
+        "invalidIpWhitelist": "Một hoặc nhiều mục whitelist không hợp lệ. Dùng IPv4, IPv6 hoặc CIDR.",
+        "limitReached": "Bạn đã đạt số lượng API key đang hoạt động tối đa.",
+        "twoFactorRequired": "Cần xác thực hai bước cho hành động này.",
+        "generic": "Không thể hoàn tất yêu cầu. Vui lòng thử lại."
       }
     },
     "kyc": {
@@ -1094,6 +1197,33 @@
         "self": "Bạn không thể đóng băng chính tài khoản của mình.",
         "fallback": "Không thực hiện được thao tác: {{message}}"
       }
+    }
+  },
+  "settings": {
+    "title": "Cài đặt",
+    "sidebarHint": "Quản lý hồ sơ và phiên đăng nhập của bạn.",
+    "profile": {
+      "nav": "Hồ sơ",
+      "title": "Hồ sơ",
+      "description": "Tên hiển thị và tuỳ chọn được áp dụng trên mọi thiết bị sau khi đăng nhập.",
+      "loadError": "Không tải được hồ sơ: {{message}}",
+      "accountTitle": "Tài khoản",
+      "accountDescription": "Tên hiển thị xuất hiện ở phần đầu trang và các trang chia sẻ.",
+      "preferencesTitle": "Tuỳ chọn",
+      "preferencesDescription": "Tiền tệ, giao diện và múi giờ được lưu trên tài khoản và áp dụng mỗi lần đăng nhập.",
+      "passwordTitle": "Mật khẩu",
+      "passwordDescription": "Đổi mật khẩu sẽ đăng xuất bạn khỏi mọi thiết bị khác."
+    },
+    "sessions": {
+      "nav": "Phiên đăng nhập",
+      "title": "Phiên đăng nhập",
+      "description": "Xem các thiết bị đang đăng nhập và thu hồi quyền truy cập.",
+      "loginHistoryLink": "Xem lịch sử đăng nhập"
+    },
+    "loginHistory": {
+      "nav": "Lịch sử đăng nhập",
+      "title": "Lịch sử đăng nhập",
+      "description": "Các lần đăng nhập vào tài khoản trong 90 ngày gần nhất."
     }
   }
 }

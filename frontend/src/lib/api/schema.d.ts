@@ -84,7 +84,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/api-keys": {
+    "/api/account/api-keys": {
         parameters: {
             query?: never;
             header?: never;
@@ -100,7 +100,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/api-keys/{id}": {
+    "/api/account/api-keys/{id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -113,7 +113,7 @@ export interface paths {
         delete: operations["RevokeApiKey"];
         options?: never;
         head?: never;
-        patch?: never;
+        patch: operations["UpdateApiKey"];
         trace?: never;
     };
     "/api/auth/register": {
@@ -238,6 +238,22 @@ export interface paths {
         get?: never;
         put?: never;
         post: operations["ForgotPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/not-me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["ReportUnrecognizedLogin"];
         delete?: never;
         options?: never;
         head?: never;
@@ -516,7 +532,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/sessions": {
+    "/api/account/sessions": {
         parameters: {
             query?: never;
             header?: never;
@@ -526,13 +542,13 @@ export interface paths {
         get: operations["ListSessions"];
         put?: never;
         post?: never;
-        delete: operations["RevokeAllSessions"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/auth/sessions/{id}": {
+    "/api/account/sessions/{sessionId}": {
         parameters: {
             query?: never;
             header?: never;
@@ -548,7 +564,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/login-history": {
+    "/api/account/sessions/revoke-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RevokeAllSessions"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/login-history": {
         parameters: {
             query?: never;
             header?: never;
@@ -559,6 +591,38 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/security": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetSecuritySummary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/security/anti-phishing-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put: operations["SetAntiPhishingCodeV2"];
+        post?: never;
+        delete: operations["RemoveAntiPhishingCode"];
         options?: never;
         head?: never;
         patch?: never;
@@ -580,7 +644,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/2fa/setup": {
+    "/api/account/2fa": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetTwoFactorStatus"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/account/2fa/setup": {
         parameters: {
             query?: never;
             header?: never;
@@ -596,7 +676,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/2fa/enable": {
+    "/api/account/2fa/enable": {
         parameters: {
             query?: never;
             header?: never;
@@ -612,7 +692,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/2fa/disable": {
+    "/api/account/2fa/disable": {
         parameters: {
             query?: never;
             header?: never;
@@ -628,7 +708,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/login-2fa": {
+    "/api/account/2fa/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post: operations["RegenerateRecoveryCodes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/auth/login/2fa": {
         parameters: {
             query?: never;
             header?: never;
@@ -644,16 +740,16 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/2fa/status": {
+    "/api/auth/login-2fa": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["GetTwoFactorStatus"];
+        get?: never;
         put?: never;
-        post?: never;
+        post: operations["LoginTwoFactorLegacy"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2008,6 +2104,15 @@ export interface components {
         AmendOrderRequest: {
             quantity: string;
         };
+        AntiPhishingCodeV2Request: {
+            code: string;
+            password: string;
+            twoFactorCode?: null | string;
+        };
+        RemoveAntiPhishingCodeRequest: {
+            password: string;
+            twoFactorCode?: null | string;
+        };
         AntiPhishingCodeRequest: {
             code: string;
             password: string;
@@ -2015,35 +2120,38 @@ export interface components {
         ApiKeyCreateRequest: {
             label: string;
             scopes: string[];
-            ipWhitelist: null | string[];
-            requires2Fa: null | boolean;
+            ipWhitelist?: null | string[];
+            twoFactorCode: string;
+        };
+        ApiKeyUpdateRequest: {
+            label?: null | string;
+            scopes?: null | string[];
+            ipWhitelist?: null | string[];
+            twoFactorCode: string;
         };
         ApiKeyCreatedDto: {
             /** Format: uuid */
             id: string;
-            keyId: string;
+            apiKey: string;
             secret: string;
-            label: string;
             scopes: string[];
             ipWhitelist: string[];
-            requires2Fa: boolean;
             /** Format: date-time */
-            createdAt: string;
+            expiresAt?: null | string;
         };
         ApiKeyDto: {
             /** Format: uuid */
             id: string;
-            keyId: string;
             label: string;
+            apiKey: string;
             scopes: string[];
             ipWhitelist: string[];
-            requires2Fa: boolean;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
-            lastUsedAt: null | string;
+            expiresAt?: null | string;
             /** Format: date-time */
-            revokedAt: null | string;
+            lastUsedAt: null | string;
         };
         AssetBalanceDto: {
             assetCode: string;
@@ -2329,6 +2437,8 @@ export interface components {
             bids: string[][];
             asks: string[][];
         };
+        /** @enum {unknown} */
+        DeviceType: "Desktop" | "Mobile" | "Tablet" | "Unknown";
         ExchangeInfoDto: {
             symbols: components["schemas"]["ExchangeInfoSymbolDto"][];
         };
@@ -2500,21 +2610,29 @@ export interface components {
             listenKey: string;
         };
         LoginAttemptDto: {
-            /** Format: uuid */
-            id: string;
             /** Format: date-time */
-            at: string;
-            email: string;
-            ip: null | string;
-            deviceName: null | string;
-            browser: null | string;
-            os: null | string;
-            success: boolean;
+            occurredAt: string;
+            succeeded: boolean;
             failureReason: null | string;
+            method: string;
+            deviceName: null | string;
+            ipAddress: null | string;
+            country: null | string;
+            city: null | string;
         };
         LoginRequest: {
             email: string;
             password: string;
+        };
+        LoginResponse: {
+            requiresTwoFactor: boolean;
+            accessToken: null | string;
+            /** Format: date-time */
+            expiresAt: null | string;
+            user: null | components["schemas"]["UserDto"];
+            challenge: null | components["schemas"]["TwoFactorChallengeDto"];
+            twoFactorRequired?: boolean;
+            ticket?: null | string;
         };
         MyAssetsDto: {
             balances: components["schemas"]["AssetBalanceDto"][];
@@ -2593,6 +2711,9 @@ export interface components {
             readAt: null | string;
             /** Format: date-time */
             createdAt: string;
+        };
+        NotMeRequest: {
+            token: string;
         };
         NotificationPreferenceItem: {
             category: components["schemas"]["NotificationCategory"];
@@ -2938,6 +3059,10 @@ export interface components {
             durationMs: number;
             items: components["schemas"]["ReconciliationItemDto"][];
         };
+        RegenerateRecoveryCodesRequest: {
+            password: string;
+            code: string;
+        };
         RegisterRequest: {
             email: string;
             password: string;
@@ -2958,6 +3083,14 @@ export interface components {
             token: string;
             newPassword: string;
         };
+        RevokeAllSessionsRequest: {
+            includeCurrent: boolean;
+        };
+        SecuritySummaryDto: {
+            twoFactorEnabled: boolean;
+            antiPhishingCodeSet: boolean;
+            antiPhishingCodeMasked: null | string;
+        };
         ServerTimeDto: {
             /** Format: int64 */
             serverTime: number;
@@ -2966,15 +3099,14 @@ export interface components {
             /** Format: uuid */
             id: string;
             deviceName: null | string;
-            browser: null | string;
-            os: null | string;
-            ip: null | string;
+            deviceType: components["schemas"]["DeviceType"];
+            ipAddress: null | string;
+            country: null | string;
+            city: null | string;
             /** Format: date-time */
             createdAt: string;
             /** Format: date-time */
-            lastUsedAt: string;
-            /** Format: date-time */
-            expiresAt: string;
+            lastSeenAt: string;
             isCurrent: boolean;
         };
         SimulateDepositRequest: {
@@ -3038,30 +3170,48 @@ export interface components {
             /** Format: int64 */
             time: number;
         };
+        TwoFactorChallengeDto: {
+            challengeToken: string;
+            /** Format: date-time */
+            expiresAt: string;
+            methods: string[];
+        };
         TwoFactorDisableRequest: {
             password: string;
             code: string;
         };
         TwoFactorEnableRequest: {
-            password: string;
             code: string;
         };
         TwoFactorEnabledResponse: {
             recoveryCodes: string[];
         };
         TwoFactorLoginRequest: {
-            ticket: string;
-            code: string;
+            challengeToken: null | string;
+            ticket: null | string;
+            code: null | string;
+            recoveryCode: null | string;
+            token?: null | string;
+        };
+        TwoFactorLoginResponse: {
+            accessToken: string;
+            /** Format: date-time */
+            expiresAt: string;
+            user: components["schemas"]["UserDto"];
+            /** Format: int32 */
+            recoveryCodesLeft: null | number;
         };
         TwoFactorSetupRequest: {
             password: string;
         };
         TwoFactorSetupResponse: {
-            otpauthUri: string;
-            qrCodePngBase64: string;
+            sharedKey: string;
+            authenticatorUri: string;
         };
-        TwoFactorStatusDto: {
+        TwoFactorStatusResponse: {
             enabled: boolean;
+            /** Format: int32 */
+            recoveryCodesLeft: number;
         };
         UnfreezeUserRequest: {
             reason: string;
@@ -3121,6 +3271,7 @@ export interface components {
             email: string;
             displayName: string;
             emailConfirmed: boolean;
+            twoFactorEnabled: boolean;
         };
         UserProfileDto: {
             email: string;
@@ -3546,6 +3697,24 @@ export interface operations {
             };
         };
     };
+    UpdateApiKey: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: { id: string };
+            cookie?: never;
+        };
+        requestBody: {
+            content: { "application/json": components["schemas"]["ApiKeyUpdateRequest"]; };
+        };
+        responses: {
+            200: { headers: { [name: string]: unknown }; content: { "application/json": components["schemas"]["ApiKeyDto"]; }; };
+            400: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["HttpValidationProblemDetails"]; }; };
+            401: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            403: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            404: { headers: { [name: string]: unknown }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+        };
+    };
     RevokeApiKey: {
         parameters: {
             query?: never;
@@ -3566,6 +3735,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3645,7 +3823,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResponse"];
+                    "application/json": components["schemas"]["LoginResponse"];
                 };
             };
             /** @description Bad Request */
@@ -4615,39 +4793,12 @@ export interface operations {
             };
         };
     };
-    RevokeAllSessions: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Unauthorized */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-        };
-    };
     RevokeSession: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                id: string;
+                sessionId: string;
             };
             cookie?: never;
         };
@@ -4671,6 +4822,46 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RevokeAllSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RevokeAllSessionsRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4752,6 +4943,131 @@ export interface operations {
             };
         };
     };
+
+    GetSecuritySummary: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: { [name: string]: unknown; };
+                content: { "application/json": components["schemas"]["SecuritySummaryDto"]; };
+            };
+            401: {
+                headers: { [name: string]: unknown; };
+                content: { "application/problem+json": components["schemas"]["ProblemDetails"]; };
+            };
+            403: {
+                headers: { [name: string]: unknown; };
+                content: { "application/problem+json": components["schemas"]["ProblemDetails"]; };
+            };
+        };
+    };
+    SetAntiPhishingCodeV2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: { "application/json": components["schemas"]["AntiPhishingCodeV2Request"]; };
+        };
+        responses: {
+            204: { headers: { [name: string]: unknown; }; content?: never; };
+            400: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["HttpValidationProblemDetails"]; }; };
+            401: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            403: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+        };
+    };
+    RemoveAntiPhishingCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: { content: { "application/json": components["schemas"]["RemoveAntiPhishingCodeRequest"]; }; };
+        responses: {
+            204: { headers: { [name: string]: unknown; }; content?: never; };
+            400: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["HttpValidationProblemDetails"]; }; };
+            401: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+            403: { headers: { [name: string]: unknown; }; content: { "application/problem+json": components["schemas"]["ProblemDetails"]; }; };
+        };
+    };
+    ReportUnrecognizedLogin: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotMeRequest"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetTwoFactorStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorStatusResponse"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     SetupTwoFactor: {
         parameters: {
             query?: never;
@@ -4785,6 +5101,15 @@ export interface operations {
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4843,6 +5168,15 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
             /** @description Conflict */
             409: {
                 headers: {
@@ -4892,9 +5226,27 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    LoginTwoFactor: {
+    RegenerateRecoveryCodes: {
         parameters: {
             query?: never;
             header?: never;
@@ -4903,7 +5255,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TwoFactorLoginRequest"];
+                "application/json": components["schemas"]["RegenerateRecoveryCodesRequest"];
             };
         };
         responses: {
@@ -4913,7 +5265,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["AuthResponse"];
+                    "application/json": components["schemas"]["TwoFactorEnabledResponse"];
                 };
             };
             /** @description Bad Request */
@@ -4943,16 +5295,29 @@ export interface operations {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
         };
     };
-    GetTwoFactorStatus: {
+    LoginTwoFactor: {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorLoginRequest"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {
@@ -4960,11 +5325,98 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TwoFactorStatusDto"];
+                    "application/json": components["schemas"]["TwoFactorLoginResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
                 };
             };
             /** @description Unauthorized */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    LoginTwoFactorLegacy: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorLoginRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TwoFactorLoginResponse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["HttpValidationProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

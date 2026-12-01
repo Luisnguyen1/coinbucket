@@ -6,6 +6,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Identity.Application.Auth.AntiPhishing;
 using CoinBucket.Modules.Identity.Application.Auth.LoginHistory;
+using CoinBucket.Modules.Identity.Application.Auth.NotMe;
 using CoinBucket.Modules.Identity.Application.Auth.Sessions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -17,10 +18,10 @@ internal sealed class SessionsEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
-                "api/auth/sessions",
+                "api/account/sessions",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetSessionsQuery, IReadOnlyList<SessionDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetSessionsQuery, IReadOnlyList<SessionDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -31,7 +32,7 @@ internal sealed class SessionsEndpoint : IEndpoint
                     }
 
                     var result = await handler.Handle(
-                        new GetSessionsQuery(userId.Value, RefreshTokenCookie.Read(http)),
+                        new GetSessionsQuery(userId.Value, http.User.GetSessionId()),
                         cancellationToken
                     );
                     return result.Match(Results.Ok);
@@ -48,11 +49,11 @@ internal sealed class RevokeSessionEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapDelete(
-                "api/auth/sessions/{id:guid}",
+                "api/account/sessions/{sessionId:guid}",
                 async (
-                    Guid id,
+                    Guid sessionId,
                     HttpContext http,
-                    ICommandHandler<RevokeSessionCommand, RevokeSessionOutcome> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RevokeSessionCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -63,13 +64,13 @@ internal sealed class RevokeSessionEndpoint : IEndpoint
                     }
 
                     var result = await handler.Handle(
-                        new RevokeSessionCommand(userId.Value, id, RefreshTokenCookie.Read(http)),
+                        new RevokeSessionCommand(userId.Value, sessionId),
                         cancellationToken
                     );
-                    return result.Match(outcome =>
+                    return result.Match(() =>
                     {
                         // Revoking the current session also clears this client's refresh cookie.
-                        if (outcome.WasCurrent)
+                        if (http.User.GetSessionId() == sessionId)
                         {
                             RefreshTokenCookie.Delete(http);
                         }
@@ -87,15 +88,21 @@ internal sealed class RevokeSessionEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status404NotFound);
 }
 
-/// <summary>"Log out everywhere": revokes every session including the current one, then clears the cookie.</summary>
+/// <summary>
+/// "Log out everywhere": revokes every session, optionally keeping the caller's current session.
+/// When the current session is revoked, the refresh cookie is cleared as well.
+/// </summary>
 internal sealed class RevokeAllSessionsEndpoint : IEndpoint
 {
+    public sealed record RevokeAllSessionsRequest(bool IncludeCurrent);
+
     public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapDelete(
-                "api/auth/sessions",
+        app.MapPost(
+                "api/account/sessions/revoke-all",
                 async (
+                    [Microsoft.AspNetCore.Mvc.FromBody] RevokeAllSessionsRequest request,
                     HttpContext http,
-                    ICommandHandler<RevokeAllSessionsCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RevokeAllSessionsCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -105,9 +112,19 @@ internal sealed class RevokeAllSessionsEndpoint : IEndpoint
                         return Results.Unauthorized();
                     }
 
-                    var result = await handler.Handle(new RevokeAllSessionsCommand(userId.Value), cancellationToken);
-                    RefreshTokenCookie.Delete(http);
-                    return result.Match(Results.NoContent);
+                    var result = await handler.Handle(
+                        new RevokeAllSessionsCommand(userId.Value, http.User.GetSessionId(), request.IncludeCurrent),
+                        cancellationToken
+                    );
+                    return result.Match(() =>
+                    {
+                        if (request.IncludeCurrent)
+                        {
+                            RefreshTokenCookie.Delete(http);
+                        }
+
+                        return Results.NoContent();
+                    });
                 }
             )
             .WithName("RevokeAllSessions")
@@ -115,6 +132,7 @@ internal sealed class RevokeAllSessionsEndpoint : IEndpoint
             .RequireAuthorization()
             .RequireRateLimiting(RateLimitPolicies.Auth)
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -122,10 +140,10 @@ internal sealed class LoginHistoryEndpoint : IEndpoint
 {
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapGet(
-                "api/auth/login-history",
+                "api/account/login-history",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetLoginHistoryQuery, PagedResult<LoginAttemptDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetLoginHistoryQuery, PagedResult<LoginAttemptDto>> handler,
                     int page = 1,
                     int pageSize = 20,
                     CancellationToken cancellationToken = default
@@ -159,9 +177,9 @@ internal sealed class SetAntiPhishingCodeEndpoint : IEndpoint
         app.MapPut(
                 "api/auth/anti-phishing",
                 async (
-                    AntiPhishingCodeRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] AntiPhishingCodeRequest request,
                     HttpContext http,
-                    ICommandHandler<SetAntiPhishingCodeCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SetAntiPhishingCodeCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -172,7 +190,7 @@ internal sealed class SetAntiPhishingCodeEndpoint : IEndpoint
                     }
 
                     var result = await handler.Handle(
-                        new SetAntiPhishingCodeCommand(userId.Value, request.Password, request.Code),
+                        new SetAntiPhishingCodeCommand(userId.Value, request.Code, request.Password, null),
                         cancellationToken
                     );
                     return result.Match(Results.NoContent);

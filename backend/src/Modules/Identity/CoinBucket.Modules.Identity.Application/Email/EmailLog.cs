@@ -20,13 +20,6 @@ internal static partial class EmailLog
     public static partial void PasswordResetEmailFailed(this ILogger logger, Guid userId, Exception exception);
 
     [LoggerMessage(
-        EventId = 2103,
-        Level = LogLevel.Warning,
-        Message = "Failed to send new-device alert for user {UserId}"
-    )]
-    public static partial void NewDeviceEmailFailed(this ILogger logger, Guid userId, Exception exception);
-
-    [LoggerMessage(
         EventId = 2104,
         Level = LogLevel.Warning,
         Message = "Failed to send account-exists notice for user {UserId}"
@@ -39,4 +32,11 @@ internal static partial class EmailLog
         Message = "Failed to send account-locked notice for user {UserId}"
     )]
     public static partial void AccountLockedEmailFailed(this ILogger logger, Guid userId, Exception exception);
+
+    [LoggerMessage(
+        EventId = 2106,
+        Level = LogLevel.Warning,
+        Message = "Failed to send recovery-code-used notice for user {UserId}"
+    )]
+    public static partial void RecoveryCodeUsedEmailFailed(this ILogger logger, Guid userId, Exception exception);
 }

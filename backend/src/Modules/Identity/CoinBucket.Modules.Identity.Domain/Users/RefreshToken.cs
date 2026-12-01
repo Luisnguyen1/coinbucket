@@ -5,9 +5,9 @@ namespace CoinBucket.Modules.Identity.Domain.Users;
 /// <summary>
 /// A long-lived credential used to obtain new access tokens. Only a SHA-256 hash is stored.
 /// Tokens are single-use: every refresh revokes the old token and issues a new one, and presenting a
-/// revoked token revokes the user's whole token family (reuse detection). Each row carries the device
-/// metadata captured at sign-in so the user can review and revoke sessions (SEC-002); on rotation the
-/// replacement inherits the metadata of the token it replaces.
+/// revoked token revokes the user's whole token family (reuse detection). Each row points at a
+/// <see cref="UserSession"/>, which owns the device/IP metadata; on rotation the replacement keeps the
+/// same session id and inherits the display metadata of the token it replaces (SEC-002).
 /// </summary>
 public sealed class RefreshToken : Entity<Guid>
 {
@@ -17,6 +17,7 @@ public sealed class RefreshToken : Entity<Guid>
     private RefreshToken(
         Guid id,
         Guid userId,
+        Guid sessionId,
         string tokenHash,
         DateTimeOffset createdAt,
         DateTimeOffset expiresAt,
@@ -25,6 +26,7 @@ public sealed class RefreshToken : Entity<Guid>
         : base(id)
     {
         UserId = userId;
+        SessionId = sessionId;
         TokenHash = tokenHash;
         CreatedAt = createdAt;
         ExpiresAt = expiresAt;
@@ -36,6 +38,9 @@ public sealed class RefreshToken : Entity<Guid>
     }
 
     public Guid UserId { get; private set; }
+
+    /// <summary>The session this token belongs to. All rotated tokens share one session id (SEC-002).</summary>
+    public Guid SessionId { get; private set; }
 
     public string TokenHash { get; private set; } = string.Empty;
 
@@ -63,11 +68,12 @@ public sealed class RefreshToken : Entity<Guid>
 
     public static RefreshToken Issue(
         Guid userId,
+        Guid sessionId,
         string tokenHash,
         DateTimeOffset now,
         TimeSpan lifetime,
         DeviceMetadata? device = null
-    ) => new(Guid.CreateVersion7(), userId, tokenHash, now, now.Add(lifetime), device);
+    ) => new(Guid.CreateVersion7(), userId, sessionId, tokenHash, now, now.Add(lifetime), device);
 
     public bool IsActive(DateTimeOffset now) => !IsRevoked && now < ExpiresAt;
 

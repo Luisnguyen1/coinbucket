@@ -15,16 +15,25 @@ export const authApi = {
   login: async (body: LoginRequest): Promise<LoginResult> =>
     (await unwrap(api.POST('/api/auth/login', { body }))) as LoginResult,
   loginTwoFactor: (body: TwoFactorLoginRequest) =>
-    unwrap(api.POST('/api/auth/login-2fa', { body })),
+    unwrap(api.POST('/api/auth/login/2fa', { body })),
   register: (body: RegisterRequest) => unwrap(api.POST('/api/auth/register', { body })),
   logout: () => unwrap(api.POST('/api/auth/logout', {})),
   me: () => unwrap(api.GET('/api/auth/me')),
   verifyEmail: (body: VerifyEmailRequest) => unwrap(api.POST('/api/auth/verify-email', { body })),
-  resendVerification: (email: string) => unwrap(api.POST('/api/auth/resend-verification', { body: { email } })),
+  resendVerification: (email: string) =>
+    unwrap(api.POST('/api/auth/resend-verification', { body: { email } })),
   forgotPassword: (body: ForgotPasswordRequest) =>
     unwrap(api.POST('/api/auth/forgot-password', { body })),
   resetPassword: (body: ResetPasswordRequest) =>
     unwrap(api.POST('/api/auth/reset-password', { body })),
+  passkeyPasswordlessOptions: (email?: string | null) =>
+    unwrap(api.POST('/api/auth/passkeys/passwordless/options', { body: { email: email ?? null } })),
+  passkeyPasswordlessVerify: (assertionResponse: unknown) =>
+    unwrap(api.POST('/api/auth/passkeys/passwordless/verify', { body: { assertionResponse: assertionResponse as any } })),
+  passkeyLoginOptions: (ticket: string) =>
+    unwrap(api.POST('/api/auth/passkeys/login/options', { body: { ticket } })),
+  passkeyLoginVerify: (ticket: string, assertionResponse: unknown) =>
+    unwrap(api.POST('/api/auth/passkeys/login/verify', { body: { ticket, assertionResponse: assertionResponse as any } })),
 }
 
 /**

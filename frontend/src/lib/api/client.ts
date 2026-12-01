@@ -46,11 +46,16 @@ export function setAuthHandlers(handlers: AuthHandlers) {
 
 const AUTH_ENDPOINTS = [
   '/api/auth/login',
+  '/api/auth/login/2fa',
   '/api/auth/register',
   '/api/auth/refresh',
   '/api/auth/verify-email',
   '/api/auth/forgot-password',
   '/api/auth/reset-password',
+  '/api/auth/passkeys/login/options',
+  '/api/auth/passkeys/login/verify',
+  '/api/auth/passkeys/passwordless/options',
+  '/api/auth/passkeys/passwordless/verify',
 ]
 
 let refreshInFlight: Promise<string | null> | null = null

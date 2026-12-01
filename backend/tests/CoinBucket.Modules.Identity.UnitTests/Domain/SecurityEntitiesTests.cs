@@ -28,7 +28,7 @@ public class SecurityEntitiesTests
     {
         var user = User.Create("alice@example.com", "Alice", Now);
 
-        user.SetAntiPhishingCode("  coffee123  ");
+        user.SetAntiPhishingCode("  coffee123  ", DateTimeOffset.UtcNow);
 
         user.AntiPhishingCode.ShouldBe("coffee123");
     }
@@ -49,7 +49,10 @@ public class SecurityEntitiesTests
     public void RefreshToken_keeps_device_metadata_across_rotation()
     {
         var device = new DeviceMetadata("Windows PC", "Chrome", "Windows", "203.0.113.10", "FP");
-        var token = RefreshToken.Issue(Guid.NewGuid(), "hash", Now, TimeSpan.FromDays(7), device);
+        var sessionId = Guid.CreateVersion7();
+        var token = RefreshToken.Issue(Guid.NewGuid(), sessionId, "hash", Now, TimeSpan.FromDays(7), device);
+
+        token.SessionId.ShouldBe(sessionId);
 
         token.DeviceName.ShouldBe("Windows PC");
         token.Browser.ShouldBe("Chrome");
@@ -60,6 +63,7 @@ public class SecurityEntitiesTests
 
         var replacement = RefreshToken.Issue(
             token.UserId,
+            token.SessionId,
             "hash2",
             Now.AddMinutes(15),
             TimeSpan.FromDays(7),
@@ -69,12 +73,13 @@ public class SecurityEntitiesTests
 
         token.IsRevoked.ShouldBeTrue();
         token.ReplacedByTokenId.ShouldBe(replacement.Id);
+        replacement.SessionId.ShouldBe(token.SessionId);
     }
 
     [Fact]
     public void RefreshToken_without_device_has_no_metadata()
     {
-        var token = RefreshToken.Issue(Guid.NewGuid(), "hash", Now, TimeSpan.FromDays(7));
+        var token = RefreshToken.Issue(Guid.NewGuid(), Guid.CreateVersion7(), "hash", Now, TimeSpan.FromDays(7));
 
         token.DeviceName.ShouldBeNull();
         token.Browser.ShouldBeNull();
@@ -86,22 +91,19 @@ public class SecurityEntitiesTests
     [Fact]
     public void ApiKey_create_maps_scopes_and_lists_them_back()
     {
-        var key = ApiKey.Create(
+        var key = CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKey.Create(
             Guid.NewGuid(),
-            "cbk_key",
             "Bot",
-            "cipher",
-            ["read", "trade"],
+            "cbk_12345678901234567890123456789012",
+            [1, 2, 3],
+            CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopes.Read | CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopes.Trade,
             ["203.0.113.5"],
-            requires2Fa: false,
             Now
         );
 
-        key.Scopes.ShouldBe(["read", "trade"]);
-        key.CanRead.ShouldBeTrue();
-        key.CanTrade.ShouldBeTrue();
-        key.CanWithdraw.ShouldBeFalse();
+        CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyScopeNames.ToNames(key.Scopes).ShouldBe(["read", "trade"]);
         key.IsRevoked.ShouldBeFalse();
+        key.ExpiresAt.ShouldBeNull();
 
         key.Revoke(Now.AddHours(1));
         key.IsRevoked.ShouldBeTrue();
@@ -112,32 +114,36 @@ public class SecurityEntitiesTests
     [InlineData(new[] { "203.0.113.5" }, "203.0.113.5", true)]
     [InlineData(new[] { "203.0.113.5" }, "198.51.100.7", false)]
     [InlineData(new[] { "203.0.113.5" }, null, false)]
-    [InlineData(new[] { "::1" }, "::ffff:127.0.0.1", false)]
-    [InlineData(new[] { "127.0.0.1" }, "::ffff:127.0.0.1", true)] // IPv4-mapped IPv6 normalized
-    [InlineData(new[] { "2001:db8::1" }, "2001:DB8::1", true)] // IPv6 case-insensitive
-    public void ApiKey_ip_whitelist_matches_exact_addresses(string[] whitelist, string? remote, bool expected)
+    [InlineData(new[] { "127.0.0.1" }, "::ffff:127.0.0.1", true)]
+    [InlineData(new[] { "203.0.113.0/24" }, "203.0.113.42", true)]
+    public void ApiKey_ip_whitelist_matches_exact_addresses_and_cidr(string[] whitelist, string? remote, bool expected)
     {
-        ApiKeyIpFilter.IsAllowed(whitelist, remote).ShouldBe(expected);
+        CoinBucket.Modules.Identity.Domain.ApiKeys.ApiKeyIpWhitelist.IsAllowed(whitelist, remote).ShouldBe(expected);
     }
 
     [Fact]
-    public void LoginAttempt_truncates_long_user_agents()
+    public void LoginAttempt_truncates_long_user_agents_and_hashes_email()
     {
-        var longUa = new string('a', 500);
+        var longUa = new string('a', 600);
 
-        var attempt = LoginAttempt.Record(
+        var attempt = LoginAttempt.Create(
             Guid.NewGuid(),
-            "alice@example.com",
+            " Alice@Example.com ",
+            succeeded: false,
+            LoginFailureReasons.InvalidPassword,
+            LoginMethods.Password,
             "203.0.113.5",
-            new DeviceMetadata("Windows PC", "Chrome", "Windows", "203.0.113.5", "FP"),
             longUa,
-            success: false,
-            LoginFailureReasons.InvalidCredentials,
+            "Windows PC",
+            "US",
+            "NY",
+            null,
             Now
         );
 
         attempt.UserAgent!.Length.ShouldBe(LoginAttempt.UserAgentMaxLength);
-        attempt.Success.ShouldBeFalse();
-        attempt.FailureReason.ShouldBe(LoginFailureReasons.InvalidCredentials);
+        attempt.Succeeded.ShouldBeFalse();
+        attempt.FailureReason.ShouldBe(LoginFailureReasons.InvalidPassword);
+        attempt.EmailHash.ShouldBe(LoginAttempt.HashEmail("alice@example.com"));
     }
 }

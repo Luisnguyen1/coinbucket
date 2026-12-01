@@ -197,6 +197,61 @@ public static class EmailTemplates
             )
         );
 
+    /// <summary>
+    /// Security notice after a two-factor sign-in used a recovery code (SEC-001-BE2). Recovery codes are
+    /// single-use; the email tells the owner how many are left and where to generate new ones.
+    /// </summary>
+    public static EmailContent RecoveryCodeUsedEmail(
+        string displayName,
+        int recoveryCodesLeft,
+        string securityUrl,
+        string? antiPhishingCode
+    ) =>
+        new(
+            Subject: "[CoinBucket] Mã khôi phục đã được dùng / Recovery code used",
+            TextBody: PlainText(
+                AntiPhishingText(antiPhishingCode)
+                    + $"""
+                    Xin chào {displayName},
+
+                    Một mã khôi phục đã được dùng để đăng nhập vào tài khoản CoinBucket của bạn.
+                    Bạn còn {recoveryCodesLeft} mã khôi phục. Mỗi mã chỉ dùng được một lần.
+
+                    Nếu đây là bạn, bạn có thể bỏ qua email này.
+                    Nếu KHÔNG phải là bạn, hãy đổi mật khẩu ngay và tạo lại mã khôi phục:
+                    {securityUrl}
+
+                    -----
+                    Hello {displayName},
+
+                    A recovery code was used to sign in to your CoinBucket account.
+                    You have {recoveryCodesLeft} recovery codes left. Each code can be used only once.
+
+                    If this was you, you can safely ignore this email.
+                    If this was NOT you, change your password now and regenerate your recovery codes:
+                    {securityUrl}
+                    """
+            ),
+            HtmlBody: Html(
+                "Mã khôi phục đã được dùng / Recovery code used",
+                AntiPhishingHtml(antiPhishingCode)
+                    + $"""
+                    <p>Xin chào <strong>{Escape(displayName)}</strong>,</p>
+                    <p>Một mã khôi phục đã được dùng để đăng nhập vào tài khoản CoinBucket của bạn.
+                    Bạn còn <strong>{recoveryCodesLeft}</strong> mã khôi phục. Mỗi mã chỉ dùng được một lần.</p>
+                    <p>Nếu đây là bạn, bạn có thể bỏ qua email này.</p>
+                    <p><strong>Nếu KHÔNG phải là bạn / If this was NOT you:</strong></p>
+                    <p><a href="{securityUrl}">Đổi mật khẩu và tạo lại mã khôi phục / Change password and regenerate codes</a></p>
+                    <hr />
+                    <p>Hello <strong>{Escape(displayName)}</strong>,</p>
+                    <p>A recovery code was used to sign in to your CoinBucket account.
+                    You have <strong>{recoveryCodesLeft}</strong> recovery codes left. Each code can be used only once.</p>
+                    <p>If this was you, you can safely ignore this email.</p>
+                    <p><a href="{securityUrl}">Change password and regenerate codes</a></p>
+                    """
+            )
+        );
+
     /// <summary>New-device sign-in alert (SEC-003). Links let the user act when it was not them.</summary>
     public static EmailContent NewDeviceLoginEmail(
         string displayName,

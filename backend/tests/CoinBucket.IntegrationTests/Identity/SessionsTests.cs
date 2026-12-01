@@ -17,68 +17,116 @@ public class SessionsTests(ApiFactory factory)
     [Fact]
     public async Task Sessions_list_shows_devices_and_flags_the_current_one()
     {
-        var (client, _) = await CreateUserWithTwoSessionsAsync();
+        var user = await CreateUserWithTwoSessionsAsync();
 
-        var sessions = await GetSessionsAsync(client);
+        var sessions = await GetSessionsAsync(user.Desktop.Client);
 
         sessions.Count.ShouldBe(2);
         var current = sessions.Single(s => s.IsCurrent);
-        current.DeviceName.ShouldBe("Windows PC");
-        current.Browser.ShouldBe("Chrome");
-        current.Os.ShouldBe("Windows");
+        current.DeviceName!.ShouldContain("Chrome");
+        current.DeviceName!.ShouldContain("Windows");
+        current.DeviceType.ShouldBe("Desktop");
         // The in-memory test server has no remote IP, so the field may legitimately be null here.
-        sessions.ShouldContain(s => !s.IsCurrent && s.DeviceName == "iPhone" && s.Browser == "Safari" && s.Os == "iOS");
+        sessions.ShouldContain(s =>
+            !s.IsCurrent && s.DeviceName != null && s.DeviceName.Contains("Safari") && s.DeviceType == "Mobile"
+        );
     }
 
     [Fact]
-    public async Task Revoking_another_session_kills_only_that_session()
+    public async Task Revoking_another_session_rejects_its_access_token_immediately_and_kills_only_that_session()
     {
-        var (client, phone) = await CreateUserWithTwoSessionsAsync();
-        var sessions = await GetSessionsAsync(client);
+        var user = await CreateUserWithTwoSessionsAsync();
+        var sessions = await GetSessionsAsync(user.Desktop.Client);
         var other = sessions.Single(s => !s.IsCurrent);
 
-        var revoke = await client.DeleteAsync($"/api/auth/sessions/{other.Id}", Ct);
+        var revoke = await user.Desktop.Client.DeleteAsync($"/api/account/sessions/{other.Id}", Ct);
         revoke.StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        // The phone's refresh cookie is dead; the current client keeps working.
-        (await phone.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        // The revoked session's access token is rejected even though the JWT has not expired yet.
+        user.Phone.Client.DefaultRequestHeaders.Authorization = new("Bearer", user.Phone.AccessToken);
+        (await user.Phone.Client.GetAsync("/api/account/sessions", Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+
+        // Its refresh token is dead; the current client keeps working.
+        (await user.Phone.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+        (await user.Desktop.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]
-    public async Task Revoking_the_current_session_clears_the_cookie()
+    public async Task Revoking_the_current_session_clears_the_cookie_and_rejects_its_access_token()
     {
-        var (client, _) = await CreateUserWithTwoSessionsAsync();
-        var current = (await GetSessionsAsync(client)).Single(s => s.IsCurrent);
+        var user = await CreateUserWithTwoSessionsAsync();
+        var current = (await GetSessionsAsync(user.Desktop.Client)).Single(s => s.IsCurrent);
 
-        var revoke = await client.DeleteAsync($"/api/auth/sessions/{current.Id}", Ct);
+        var revoke = await user.Desktop.Client.DeleteAsync($"/api/account/sessions/{current.Id}", Ct);
 
         revoke.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-        (await client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await user.Desktop.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+        (await user.Desktop.Client.GetAsync("/api/account/sessions", Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
     }
 
     [Fact]
-    public async Task Revoke_all_sessions_logs_out_everywhere()
+    public async Task Revoke_all_without_current_keeps_the_current_session()
     {
-        var (client, phone) = await CreateUserWithTwoSessionsAsync();
+        var user = await CreateUserWithTwoSessionsAsync();
 
-        var revokeAll = await client.DeleteAsync("/api/auth/sessions", Ct);
+        var revokeAll = await user.Desktop.Client.PostAsJsonAsync(
+            "/api/account/sessions/revoke-all",
+            new { includeCurrent = false },
+            Ct
+        );
         revokeAll.StatusCode.ShouldBe(HttpStatusCode.NoContent);
 
-        (await client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await phone.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await user.Desktop.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        (await user.Phone.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+
+        var remaining = await GetSessionsAsync(user.Desktop.Client);
+        remaining.Count.ShouldBe(1);
+        remaining.Single().IsCurrent.ShouldBeTrue();
+    }
+
+    [Fact]
+    public async Task Revoke_all_including_current_logs_out_everywhere()
+    {
+        var user = await CreateUserWithTwoSessionsAsync();
+
+        var revokeAll = await user.Desktop.Client.PostAsJsonAsync(
+            "/api/account/sessions/revoke-all",
+            new { includeCurrent = true },
+            Ct
+        );
+        revokeAll.StatusCode.ShouldBe(HttpStatusCode.NoContent);
+
+        (await user.Desktop.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+        (await user.Phone.Client.PostAsync("/api/auth/refresh", null, Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+        (await user.Desktop.Client.GetAsync("/api/account/sessions", Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
     }
 
     [Fact]
     public async Task Another_users_session_id_is_not_found()
     {
-        var (client, _) = await CreateUserWithTwoSessionsAsync();
+        var user = await CreateUserWithTwoSessionsAsync();
         var stranger = factory.CreateHttpsClient();
         var token = await RegisterAndLoginAsync(stranger, $"stranger-{Guid.NewGuid():N}@example.com");
         stranger.DefaultRequestHeaders.Authorization = new("Bearer", token);
 
-        var foreign = (await GetSessionsAsync(client)).Single(s => !s.IsCurrent).Id;
-        var revoke = await stranger.DeleteAsync($"/api/auth/sessions/{foreign}", Ct);
+        var foreign = (await GetSessionsAsync(user.Desktop.Client)).Single(s => !s.IsCurrent).Id;
+        var revoke = await stranger.DeleteAsync($"/api/account/sessions/{foreign}", Ct);
 
         revoke.StatusCode.ShouldBe(HttpStatusCode.NotFound);
     }
@@ -88,25 +136,30 @@ public class SessionsTests(ApiFactory factory)
     {
         var client = factory.CreateHttpsClient();
 
-        (await client.GetAsync("/api/auth/sessions", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-        (await client.DeleteAsync("/api/auth/sessions", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/api/account/sessions", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.DeleteAsync($"/api/account/sessions/{Guid.NewGuid()}", Ct)).StatusCode.ShouldBe(
+            HttpStatusCode.Unauthorized
+        );
+        (
+            await client.PostAsJsonAsync("/api/account/sessions/revoke-all", new { includeCurrent = true }, Ct)
+        ).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
-    private async Task<(HttpClient Desktop, HttpClient Phone)> CreateUserWithTwoSessionsAsync()
+    private async Task<TestUser> CreateUserWithTwoSessionsAsync()
     {
         var email = $"sessions-{Guid.NewGuid():N}@example.com";
         var desktop = factory.CreateHttpsClient();
         desktop.DefaultRequestHeaders.Add("User-Agent", ChromeWindows);
-        var token = await RegisterAndLoginAsync(desktop, email);
+        var desktopToken = await RegisterAndLoginAsync(desktop, email);
 
         var phone = factory.CreateHttpsClient();
         phone.DefaultRequestHeaders.Add("User-Agent", SafariIphone);
-        (await phone.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct)).StatusCode.ShouldBe(
-            HttpStatusCode.OK
-        );
+        var phoneLogin = await phone.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
+        phoneLogin.StatusCode.ShouldBe(HttpStatusCode.OK);
+        var phoneToken = (await phoneLogin.Content.ReadFromJsonAsync<LoginBody>(Ct))!.AccessToken;
 
-        desktop.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        return (desktop, phone);
+        desktop.DefaultRequestHeaders.Authorization = new("Bearer", desktopToken);
+        return new TestUser(new TestClient(desktop, desktopToken), new TestClient(phone, phoneToken));
     }
 
     private static async Task<string> RegisterAndLoginAsync(HttpClient client, string email)
@@ -121,7 +174,7 @@ public class SessionsTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
         login.StatusCode.ShouldBe(HttpStatusCode.OK);
         return (await login.Content.ReadFromJsonAsync<LoginBody>(Ct))!.AccessToken;
@@ -129,22 +182,26 @@ public class SessionsTests(ApiFactory factory)
 
     private static async Task<List<SessionItem>> GetSessionsAsync(HttpClient client)
     {
-        var response = await client.GetAsync("/api/auth/sessions", Ct);
+        var response = await client.GetAsync("/api/account/sessions", Ct);
         response.StatusCode.ShouldBe(HttpStatusCode.OK);
         return await response.Content.ReadFromJsonAsync<List<SessionItem>>(Ct) ?? [];
     }
+
+    private sealed record TestUser(TestClient Desktop, TestClient Phone);
+
+    private sealed record TestClient(HttpClient Client, string AccessToken);
 
     private sealed record LoginBody(string AccessToken);
 
     private sealed record SessionItem(
         Guid Id,
         string? DeviceName,
-        string? Browser,
-        string? Os,
-        string? Ip,
+        string DeviceType,
+        string? IpAddress,
+        string? Country,
+        string? City,
         DateTimeOffset CreatedAt,
-        DateTimeOffset LastUsedAt,
-        DateTimeOffset ExpiresAt,
+        DateTimeOffset LastSeenAt,
         bool IsCurrent
     );
 }

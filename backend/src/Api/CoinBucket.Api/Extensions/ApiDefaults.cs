@@ -135,6 +135,41 @@ public static class ApiDefaults
                 configuration.GetValue("RateLimiting:Auth:Reset:PermitLimit", 5),
                 configuration.GetValue("RateLimiting:Auth:Reset:WindowMinutes", 15)
             );
+            // Sensitive account-security operations: 10 per minute keyed by the signed-in user (fallback IP).
+            options.AddPolicy(
+                RateLimitPolicies.Sensitive,
+                http =>
+                {
+                    var key =
+                        http.User?.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                        ?? http.Connection.RemoteIpAddress?.ToString()
+                        ?? "unknown";
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        key,
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }
+                    );
+                }
+            );
+
+            options.AddPolicy(
+                "ApiKey",
+                http =>
+                {
+                    var key =
+                        http.User.FindFirst(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyIdClaimType)?.Value
+                        ?? http.Request.Headers[CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyHeader].ToString();
+                    if (string.IsNullOrWhiteSpace(key))
+                    {
+                        key = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+                    }
+
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        key,
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 1200, Window = TimeSpan.FromMinutes(1) }
+                    );
+                }
+            );
+
             // Mail-triggering endpoints are stricter: every request can fan out to an SMTP send.
             options.AddPolicy(
                 RateLimitPolicies.AuthMail,

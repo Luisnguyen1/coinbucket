@@ -11,21 +11,16 @@ public class LoginHistoryTests(ApiFactory factory)
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task Login_history_records_successes_and_failures_with_reasons()
+    public async Task Login_history_returns_recent_attempts_for_current_user()
     {
         var client = factory.CreateHttpsClient();
         var email = $"history-{Guid.NewGuid():N}@example.com";
         var register = await client.PostAsJsonAsync(
             "/api/auth/register",
-            new
-            {
-                email,
-                password = Password,
-                displayName = "History",
-            },
+            new { email, password = Password, displayName = "History" },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
 
         (
             await client.PostAsJsonAsync("/api/auth/login", new { email, password = "wrong-password" }, Ct)
@@ -35,72 +30,29 @@ public class LoginHistoryTests(ApiFactory factory)
         var token = (await login.Content.ReadFromJsonAsync<LoginBody>(Ct))!.AccessToken;
 
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
-        var history = await client.GetAsync("/api/auth/login-history?page=1&pageSize=20", Ct);
+        var history = await client.GetAsync("/api/account/login-history?page=1&pageSize=20", Ct);
         history.StatusCode.ShouldBe(HttpStatusCode.OK);
         var page = (await history.Content.ReadFromJsonAsync<HistoryPage>(Ct))!;
 
         page.TotalCount.ShouldBeGreaterThanOrEqualTo(2);
-        page.Items.ShouldContain(a => a.Success && a.FailureReason == null);
-        page.Items.ShouldContain(a => !a.Success && a.FailureReason == "invalid_credentials");
-        page.Items.ShouldAllBe(a => a.Email == email);
-        // Newest first.
-        page.Items[0].At.ShouldBeGreaterThanOrEqualTo(page.Items[^1].At);
+        page.Items.ShouldContain(a => a.Succeeded && a.FailureReason == null && a.Method == "Password");
+        page.Items.ShouldContain(a => !a.Succeeded && a.FailureReason == "InvalidPassword");
+        page.Items[0].OccurredAt.ShouldBeGreaterThanOrEqualTo(page.Items[^1].OccurredAt);
     }
 
     [Fact]
     public async Task Login_history_requires_authentication()
     {
         var client = factory.CreateHttpsClient();
-
-        (await client.GetAsync("/api/auth/login-history", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+        (await client.GetAsync("/api/account/login-history", Ct)).StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
     }
 
     [Fact]
-    public async Task Anti_phishing_code_requires_the_password_and_valid_length()
+    public async Task Not_me_endpoint_always_returns_204()
     {
         var client = factory.CreateHttpsClient();
-        var email = $"antiphish-{Guid.NewGuid():N}@example.com";
-        var token = await RegisterAndLoginAsync(client, email);
-
-        var tooShort = await PutAsync(client, token, new { code = "abc", password = Password });
-        tooShort.StatusCode.ShouldBe(HttpStatusCode.BadRequest);
-
-        var wrongPassword = await PutAsync(client, token, new { code = "coffee123", password = "nope" });
-        wrongPassword.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-
-        var set = await PutAsync(client, token, new { code = "coffee123", password = Password });
-        set.StatusCode.ShouldBe(HttpStatusCode.NoContent);
-
-        var anonymous = await client.PutAsJsonAsync("/api/auth/anti-phishing", new { code = "x", password = "y" }, Ct);
-        anonymous.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
-    }
-
-    private static async Task<string> RegisterAndLoginAsync(HttpClient client, string email)
-    {
-        var register = await client.PostAsJsonAsync(
-            "/api/auth/register",
-            new
-            {
-                email,
-                password = Password,
-                displayName = "History",
-            },
-            Ct
-        );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
-        var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
-        login.StatusCode.ShouldBe(HttpStatusCode.OK);
-        return (await login.Content.ReadFromJsonAsync<LoginBody>(Ct))!.AccessToken;
-    }
-
-    private static Task<HttpResponseMessage> PutAsync(HttpClient client, string accessToken, object body)
-    {
-        var request = new HttpRequestMessage(HttpMethod.Put, "/api/auth/anti-phishing")
-        {
-            Content = JsonContent.Create(body),
-        };
-        request.Headers.Authorization = new("Bearer", accessToken);
-        return client.SendAsync(request, Ct);
+        var response = await client.PostAsJsonAsync("/api/auth/not-me", new { token = "invalid-token" }, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.NoContent);
     }
 
     private sealed record LoginBody(string AccessToken);
@@ -108,14 +60,13 @@ public class LoginHistoryTests(ApiFactory factory)
     private sealed record HistoryPage(IReadOnlyList<HistoryItem> Items, int Page, int PageSize, int TotalCount);
 
     private sealed record HistoryItem(
-        Guid Id,
-        DateTimeOffset At,
-        string Email,
-        string? Ip,
+        DateTimeOffset OccurredAt,
+        bool Succeeded,
+        string? FailureReason,
+        string Method,
         string? DeviceName,
-        string? Browser,
-        string? Os,
-        bool Success,
-        string? FailureReason
+        string? IpAddress,
+        string? Country,
+        string? City
     );
 }

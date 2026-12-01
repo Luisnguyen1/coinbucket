@@ -101,7 +101,7 @@ backend/
 | **Market** | ✅ implemented | Coins, price ticks (hypertable), candles, global stats, watchlists, ingestion workers, ticker hub | `market` |
 | **Kyc** | ✅ implemented | KYC applicants, tiers, provider webhooks (simulated provider; ADR-0008), tier limits, review queue, re-verification worker | `kyc` |
 | **Audit** | ✅ implemented | Append-only hash-chained audit trail (shared `IAuditLog`), admin search/verify/CSV export, user data export + account closure | `audit` |
-| **Notifications** | P2 | Templates, outbound email/in-app messages, preferences | `notifications` |
+| **Notifications** | ✅ implemented | Versioned Liquid email templates, durable email queue + retries, in-app messages, preferences | `notifications` |
 | **Admin** | P2 | Back-office RBAC, staff actions (most admin features call other modules' Contracts) | `admin` |
 | **Wallet** | P3/P4 | Double-entry ledger, balances, deposits, withdrawals, custody integration | `wallet` |
 | **Trading** | P3 | Pairs, orders, matching engine, trades, fees | `trading` |

@@ -77,19 +77,58 @@ export function formatPercent(value: Nullable<number>, fractionDigits = 2): stri
   return `${sign}${value.toFixed(fractionDigits)}%`
 }
 
-export function formatDate(value: Nullable<string>, locale: Locale = 'en-US'): string {
+export function formatDate(
+  value: Nullable<string>,
+  locale: Locale = 'en-US',
+  timeZone?: string,
+): string {
   if (!value) return EMPTY
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return EMPTY
-  return date.toLocaleDateString(locale, { year: 'numeric', month: 'short', day: 'numeric' })
+  return date.toLocaleDateString(locale, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    ...(timeZone ? { timeZone } : {}),
+  })
 }
 
 /** Locale date + 24h time: Nov 5, 2026, 14:32 / 5 thg 11, 2026 14:32. */
-export function formatDateTime(value: Nullable<string>, locale: Locale = 'en-US'): string {
+export function formatDateTime(
+  value: Nullable<string>,
+  locale: Locale = 'en-US',
+  timeZone?: string,
+): string {
   if (!value) return EMPTY
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return EMPTY
-  return `${formatDate(value, locale)} ${date.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false })}`
+  return `${formatDate(value, locale, timeZone)} ${date.toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    ...(timeZone ? { timeZone } : {}),
+  })}`
+}
+
+/** Relative time from now: "2 minutes ago" / "2 phút trước". */
+export function formatRelativeTime(value: Nullable<string>, locale: Locale = 'en-US'): string {
+  if (!value) return EMPTY
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return EMPTY
+  const diffMs = date.getTime() - Date.now()
+  const diffSeconds = Math.round(diffMs / 1000)
+  const rtf = new Intl.RelativeTimeFormat(locale, { numeric: 'auto' })
+  const absSeconds = Math.abs(diffSeconds)
+  if (absSeconds < 60) return rtf.format(diffSeconds, 'second')
+  const diffMinutes = Math.round(diffSeconds / 60)
+  if (Math.abs(diffMinutes) < 60) return rtf.format(diffMinutes, 'minute')
+  const diffHours = Math.round(diffMinutes / 60)
+  if (Math.abs(diffHours) < 24) return rtf.format(diffHours, 'hour')
+  const diffDays = Math.round(diffHours / 24)
+  if (Math.abs(diffDays) < 30) return rtf.format(diffDays, 'day')
+  const diffMonths = Math.round(diffDays / 30)
+  if (Math.abs(diffMonths) < 12) return rtf.format(diffMonths, 'month')
+  return rtf.format(Math.round(diffMonths / 12), 'year')
 }
 
 /** Locale-aware exact integer with grouping: 2,468 / 2.468. */
@@ -119,9 +158,11 @@ export type Formatters = {
   date: (value: Nullable<string>) => string
   /** Locale date + 24h time: Nov 5, 2026, 14:32 */
   dateTime: (value: Nullable<string>) => string
+  /** Relative time: "2 minutes ago" / "2 phút trước" */
+  relativeTime: (value: Nullable<string>) => string
 }
 
-export function useFormat(): Formatters {
+export function useFormat(timeZone?: string): Formatters {
   const currency = useDisplayCurrency()
   // Live FX rates replace the bundled snapshot via setFxRates, which bumps fxVersion to
   // re-render this hook; the fresh `rates` object then invalidates the memo below.
@@ -144,8 +185,9 @@ export function useFormat(): Formatters {
       compactNumber: (value) => formatCompactNumber(value, locale),
       number: (value) => formatNumber(value, locale),
       percent: (value, fractionDigits) => formatPercent(value, fractionDigits),
-      date: (value) => formatDate(value, locale),
-      dateTime: (value) => formatDateTime(value, locale),
+      date: (value) => formatDate(value, locale, timeZone),
+      dateTime: (value) => formatDateTime(value, locale, timeZone),
+      relativeTime: (value) => formatRelativeTime(value, locale),
     }
-  }, [currency, locale, rates])
+  }, [currency, locale, rates, timeZone])
 }

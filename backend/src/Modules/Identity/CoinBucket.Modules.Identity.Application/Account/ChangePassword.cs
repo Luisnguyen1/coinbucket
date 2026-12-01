@@ -19,13 +19,14 @@ internal sealed class ChangePasswordValidator : AbstractValidator<ChangePassword
     {
         RuleFor(c => c.UserId).NotEmpty();
         RuleFor(c => c.CurrentPassword).NotEmpty().MaximumLength(128);
-        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(12).MaximumLength(128);
     }
 }
 
 internal sealed class ChangePasswordHandler(
     UserManager<User> userManager,
     IRefreshTokenRepository refreshTokens,
+    ISessionRevocationList revocationList,
     AuthSessionFactory sessions,
     SecurityEventPublisher security,
     TimeProvider timeProvider
@@ -46,9 +47,16 @@ internal sealed class ChangePasswordHandler(
         }
 
         // Every existing session is invalidated; the caller gets a fresh one below so it stays signed in.
-        await refreshTokens.RevokeAllForUserAsync(user.Id, timeProvider.GetUtcNow(), cancellationToken);
-        var (result, _) = sessions.Create(user);
+        var revokedSessionIds = await refreshTokens.RevokeAllForUserAsync(
+            user.Id,
+            timeProvider.GetUtcNow(),
+            RevokedReason.PasswordReset,
+            null,
+            cancellationToken
+        );
+        var (result, _) = await sessions.Create(user, cancellationToken: cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
+        await revocationList.RevokeManyAsync(revokedSessionIds, cancellationToken);
 
         await security.PublishAsync(user.Id, SecurityActions.PasswordChanged, user.Email, null, cancellationToken);
 

@@ -1,7 +1,7 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
-using CoinBucket.Modules.Identity.Contracts;
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.Modules.Ledger.Contracts;
 using CoinBucket.Modules.PublicApi.Application;
 using CoinBucket.Modules.Trading.Contracts;
@@ -33,7 +33,7 @@ internal sealed class V1AccountEndpoint : IEndpoint
             )
             .WithName("V1Account")
             .WithTags(Tags.Account)
-            .RequireAuthorization(ApiKeyScopes.Read)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyRead)
             .Produces<AccountV1Dto>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -89,7 +89,7 @@ internal sealed class V1TickerPriceEndpoint : IEndpoint
             )
             .WithName("V1TickerPrice")
             .WithTags(Tags.Account)
-            .RequireAuthorization(ApiKeyScopes.Read)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyRead)
             .Produces<IReadOnlyList<TickerPriceV1Dto>>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
@@ -118,7 +118,7 @@ internal sealed class V1OpenOrdersEndpoint : IEndpoint
             )
             .WithName("V1OpenOrders")
             .WithTags(Tags.Account)
-            .RequireAuthorization(ApiKeyScopes.Read)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyRead)
             .Produces<IReadOnlyList<OrderV1Dto>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -140,7 +140,7 @@ internal sealed class V1HistoryOrdersEndpoint : IEndpoint
                     int? page,
                     IUserContext user,
                     HttpContext http,
-                    ITradingOrdersApi trading,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ITradingOrdersApi trading,
                     CancellationToken ct
                 ) =>
                 {
@@ -156,7 +156,7 @@ internal sealed class V1HistoryOrdersEndpoint : IEndpoint
             )
             .WithName("V1HistoryOrders")
             .WithTags(Tags.Account)
-            .RequireAuthorization(ApiKeyScopes.Read)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyRead)
             .Produces<IReadOnlyList<OrderV1Dto>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
@@ -179,7 +179,7 @@ internal sealed class V1MyTradesEndpoint : IEndpoint
                     int? page,
                     IUserContext user,
                     HttpContext http,
-                    ITradingOrdersApi trading,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ITradingOrdersApi trading,
                     CancellationToken ct
                 ) =>
                 {
@@ -195,7 +195,7 @@ internal sealed class V1MyTradesEndpoint : IEndpoint
             )
             .WithName("V1MyTrades")
             .WithTags(Tags.Account)
-            .RequireAuthorization(ApiKeyScopes.Read)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyRead)
             .Produces<IReadOnlyList<MyTradeV1Dto>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);

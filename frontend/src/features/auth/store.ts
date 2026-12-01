@@ -19,9 +19,11 @@ type AuthState = {
    * from the server's 409 when the account is actually enabled.
    */
   twoFactorEnabled: boolean | null
+  sessionRevoked: boolean
   setSession: (session: AuthResponse, twoFactorEnabled?: boolean) => void
   setTwoFactorEnabled: (enabled: boolean) => void
-  clearSession: () => void
+  clearSession: (sessionRevoked?: boolean) => void
+  acknowledgeSessionRevoked: () => void
 }
 
 export const useAuthStore = create<AuthState>((set) => ({
@@ -29,30 +31,39 @@ export const useAuthStore = create<AuthState>((set) => ({
   accessToken: null,
   user: null,
   twoFactorEnabled: null,
+  sessionRevoked: false,
   setSession: (session, twoFactorEnabled) =>
     set(
       twoFactorEnabled === undefined
-        ? { status: 'authenticated', accessToken: session.accessToken, user: session.user }
+        ? {
+            status: 'authenticated',
+            accessToken: session.accessToken,
+            user: session.user,
+            sessionRevoked: false,
+          }
         : {
             status: 'authenticated',
             accessToken: session.accessToken,
             user: session.user,
             twoFactorEnabled,
+            sessionRevoked: false,
           },
     ),
   setTwoFactorEnabled: (enabled) => set({ twoFactorEnabled: enabled }),
-  clearSession: () =>
-    set({ status: 'anonymous', accessToken: null, user: null, twoFactorEnabled: null }),
+  clearSession: (sessionRevoked = false) =>
+    set({ status: 'anonymous', accessToken: null, user: null, twoFactorEnabled: null, sessionRevoked }),
+  acknowledgeSessionRevoked: () => set({ sessionRevoked: false }),
 }))
 
 /** Refresh using the httpOnly cookie; updates the store either way. */
 export async function tryRefresh(): Promise<string | null> {
+  const wasAuthenticated = useAuthStore.getState().status === 'authenticated'
   const session = await refreshSession()
   if (session) {
     useAuthStore.getState().setSession(session)
     return session.accessToken
   }
-  useAuthStore.getState().clearSession()
+  useAuthStore.getState().clearSession(wasAuthenticated)
   return null
 }
 

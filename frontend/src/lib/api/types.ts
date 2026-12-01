@@ -33,10 +33,17 @@ export type User = Schemas['UserDto']
 export type RegisterRequest = Schemas['RegisterRequest']
 export type LoginRequest = Schemas['LoginRequest']
 export type AuthResponse = Schemas['AuthResponse']
-export type TwoFactorChallenge = { twoFactorRequired: true; ticket: string; expiresAt: string }
+export type LoginResponse = Schemas['LoginResponse']
+export type TwoFactorChallengeDto = Schemas['TwoFactorChallengeDto']
+export type TwoFactorLoginResponse = Schemas['TwoFactorLoginResponse']
+/** Step 2 request: exactly one of `code` (TOTP) or `recoveryCode` is set; the legacy `ticket` is null. */
 export type TwoFactorLoginRequest = Schemas['TwoFactorLoginRequest']
-/** Login step 1 returns either a full session or a 2FA challenge ticket. */
-export type LoginResult = AuthResponse | TwoFactorChallenge
+/** Login step 1 returns either a full session or a short-lived 2FA challenge. */
+export type LoginResult = LoginResponse
+export type TwoFactorChallenge = LoginResponse & {
+  requiresTwoFactor: true
+  challenge: TwoFactorChallengeDto
+}
 
 /** Email verification, password recovery and external sign-in. */
 export type VerifyEmailRequest = Schemas['VerifyEmailRequest']
@@ -58,12 +65,15 @@ export type AdminUserDetail = Schemas['AdminUserDetailDto']
 /** Account area (security settings, KYC, notifications, privacy). */
 export type Session = Schemas['SessionDto']
 export type LoginAttempt = Schemas['LoginAttemptDto']
+export type SecuritySummary = Schemas['SecuritySummaryDto']
 export type TwoFactorSetupResponse = Schemas['TwoFactorSetupResponse']
 export type TwoFactorEnabledResponse = Schemas['TwoFactorEnabledResponse']
 export type ApiKey = Schemas['ApiKeyDto']
+export type Passkey = Schemas['PasskeyDto']
 export type ApiKeyCreated = Schemas['ApiKeyCreatedDto']
 export type ApiKeyCreateRequest = Schemas['ApiKeyCreateRequest']
-/** Allowed `scopes` values of POST /api/auth/api-keys (see docs/api-keys.md). */
+export type ApiKeyUpdateRequest = Schemas['ApiKeyUpdateRequest']
+/** Allowed scopes for /api/account/api-keys. */
 export type ApiKeyScope = 'read' | 'trade' | 'withdraw'
 export type KycProfile = Schemas['KycProfileDto']
 /** KYC status wire form (`KycOutcomeProcessor.ToWireForm` in the backend). */
@@ -78,7 +88,7 @@ export type UserDataExport = Schemas['UserDataExportDto']
 export type ClosedAccountResponse = Schemas['ClosedAccountResponse']
 
 export function isTwoFactorChallenge(result: LoginResult): result is TwoFactorChallenge {
-  return (result as TwoFactorChallenge).twoFactorRequired === true
+  return result.requiresTwoFactor === true && result.challenge != null
 }
 /**
  * Validation problems extend ProblemDetails with field errors; the backend also stamps a

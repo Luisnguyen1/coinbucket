@@ -23,7 +23,7 @@ internal sealed class GetPriceAlertsEndpoint : IEndpoint
                 async (
                     string? status,
                     IUserContext user,
-                    IQueryHandler<GetPriceAlertsQuery, IReadOnlyList<PriceAlertDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetPriceAlertsQuery, IReadOnlyList<PriceAlertDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -46,9 +46,9 @@ internal sealed class CreatePriceAlertEndpoint : IEndpoint
         app.MapPost(
                 "api/market/alerts",
                 async (
-                    CreatePriceAlertRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CreatePriceAlertRequest request,
                     IUserContext user,
-                    ICommandHandler<CreatePriceAlertCommand, PriceAlertDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreatePriceAlertCommand, PriceAlertDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -83,7 +83,7 @@ internal sealed class DeletePriceAlertEndpoint : IEndpoint
                 async (
                     Guid id,
                     IUserContext user,
-                    ICommandHandler<DeletePriceAlertCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<DeletePriceAlertCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

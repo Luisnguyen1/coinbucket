@@ -1,241 +1,193 @@
-using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.Modules.Identity.Application.Abstractions;
-using CoinBucket.Modules.Identity.Contracts;
-using CoinBucket.Modules.Identity.Domain.Users;
+using CoinBucket.Modules.Identity.Domain.ApiKeys;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Identity;
-using Microsoft.Extensions.DependencyInjection;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
 namespace CoinBucket.Modules.Identity.Infrastructure.Authentication;
 
-/// <summary>Configuration for API-key authentication (SEC-005), bound from "Identity:ApiKeys".</summary>
-public sealed class ApiKeyOptions : AuthenticationSchemeOptions
-{
-    public const string SectionName = "Identity:ApiKeys";
-
-    /// <summary>How far the X-TIMESTAMP header may drift from server time, in milliseconds. Default 5000.</summary>
-    public int RecvWindowMilliseconds { get; init; } = 5000;
-}
-
-/// <summary>
-/// Validates HMAC-signed API-key requests (SEC-005).
-///
-/// Canonical string that is signed (UTF-8, exact order):
-/// <code>
-/// {timestamp} + "\n" + {METHOD} + "\n" + {pathAndQuery} + "\n" + {sha256Hex(body)}
-/// </code>
-/// - timestamp: the exact value of the X-TIMESTAMP header (milliseconds since Unix epoch)
-/// - METHOD: HTTP method, uppercase
-/// - pathAndQuery: path plus query string, e.g. "/api/market/coins?page=1"
-/// - sha256Hex(body): lowercase hex SHA-256 of the raw request body; empty body = SHA-256 of ""
-///
-/// X-SIGNATURE = lowercase hex HMAC-SHA256(secret, canonicalString).
-/// On success the principal carries the user id (NameIdentifier), one "scope" claim per granted
-/// scope (api_read / api_trade / api_withdraw) and a keyId claim.
-/// </summary>
 internal sealed partial class ApiKeyAuthenticationHandler(
-    IOptionsMonitor<ApiKeyOptions> options,
+    IOptionsMonitor<ApiKeyAuthenticationOptions> options,
     ILoggerFactory loggerFactory,
-    UrlEncoder urlEncoder,
-    IServiceProvider serviceProvider
-) : AuthenticationHandler<ApiKeyOptions>(options, loggerFactory, urlEncoder)
+    UrlEncoder encoder,
+    IApiKeyLookup lookup,
+    IApiKeyReplayGuard replayGuard,
+    IApiKeyLastUsedThrottle lastUsedThrottle,
+    IApiKeyRepository repository,
+    TimeProvider timeProvider
+) : AuthenticationHandler<ApiKeyAuthenticationOptions>(options, loggerFactory, encoder)
 {
-    public const string KeyIdClaimType = "keyId";
-
     protected override async Task<AuthenticateResult> HandleAuthenticateAsync()
     {
-        // The scheme is opt-in: requests without the key header are simply not authenticated here.
-        var keyId = Request.Headers[ApiKeyAuthDefaults.KeyHeader].ToString();
-        if (keyId.Length == 0)
+        var keyId = Request.Headers[ApiKeyDefaults.ApiKeyHeader].ToString();
+        if (string.IsNullOrWhiteSpace(keyId))
         {
             return AuthenticateResult.NoResult();
         }
 
-        var timestamp = Request.Headers[ApiKeyAuthDefaults.TimestampHeader].ToString();
-        var signature = Request.Headers[ApiKeyAuthDefaults.SignatureHeader].ToString();
-        if (timestamp.Length == 0 || signature.Length == 0)
+        var timestampRaw = Request.Headers[ApiKeyDefaults.TimestampHeader].ToString();
+        var recvWindowRaw = Request.Headers[ApiKeyDefaults.RecvWindowHeader].ToString();
+        var signature = Request.Headers[ApiKeyDefaults.SignatureHeader].ToString();
+
+        if (!long.TryParse(timestampRaw, out var timestampMs))
         {
-            return Reject("Missing timestamp or signature header.");
+            return Fail("Identity.ApiKeyTimestampOutOfWindow", "Invalid API key timestamp.");
         }
 
-        if (!long.TryParse(timestamp, out var timestampMs))
+        var recvWindow = ApiKeyDefaults.DefaultRecvWindowMilliseconds;
+        if (!string.IsNullOrWhiteSpace(recvWindowRaw))
         {
-            return Reject("Malformed timestamp header.");
+            if (!int.TryParse(recvWindowRaw, out recvWindow) || recvWindow <= 0 || recvWindow > ApiKeyDefaults.MaxRecvWindowMilliseconds)
+            {
+                return Fail("Identity.ApiKeyTimestampOutOfWindow", "Invalid API key recv window.");
+            }
         }
 
-        var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        if (Math.Abs(nowMs - timestampMs) > Options.RecvWindowMilliseconds)
+        var now = timeProvider.GetUtcNow().ToUnixTimeMilliseconds();
+        if (timestampMs > now + 1000 || Math.Abs(now - timestampMs) > recvWindow)
         {
-            return Reject("Timestamp outside the receive window.");
+            return Fail("Identity.ApiKeyTimestampOutOfWindow", "API key timestamp is outside recv window.");
         }
 
-        var (key, secret) = await LoadKeyAsync(keyId);
-        if (key is null || secret is null)
+        var entry = await lookup.GetAsync(keyId, Context.RequestAborted);
+        var key = entry?.ApiKey;
+        if (key is null || key.RevokedAt is not null || key.IsExpired(timeProvider.GetUtcNow()))
         {
-            return Reject("Unknown or revoked API key.");
+            return Fail("Identity.InvalidApiKey", "Invalid API key.");
         }
 
-        if (!key.IsIpAllowed(Context.Connection.RemoteIpAddress?.ToString()))
+        var remoteIp = Context.Connection.RemoteIpAddress?.ToString();
+        if (!ApiKeyIpWhitelist.IsAllowed(key.IpWhitelist, remoteIp))
         {
-            return Reject("Remote IP is not whitelisted for this API key.");
+            return ForbidFail("Identity.ApiKeyIpNotAllowed", "API key IP is not allowed.");
         }
 
-        if (key.Requires2Fa && !await IsTwoFactorEnabledAsync(key.UserId))
+        var bodyResult = await TryReadBodyAsync();
+        if (!bodyResult.Ok)
         {
-            return Reject("The API key requires two-factor authentication on the account.");
+            return Fail("Identity.InvalidApiKeySignature", "Invalid API key request body.");
         }
 
-        var canonical = await BuildCanonicalStringAsync(timestamp);
-        var expected = ComputeHmacHex(secret, canonical);
-        if (!FixedEqualsHex(expected, signature))
+        var canonical = ApiKeySignature.BuildCanonicalString(timestampRaw, Request.Method, Request.Path.Value ?? "/", Request.QueryString.Value, bodyResult.Body);
+        var expected = ApiKeySignature.ComputeHex(entry!.SecretPlaintext, canonical);
+        if (!ApiKeySignature.FixedEqualsHex(expected, signature))
         {
-            return Reject("Invalid request signature.");
+            return Fail("Identity.InvalidApiKeySignature", "Invalid API key signature.");
         }
 
-        try
+        if (!await replayGuard.TryReserveAsync(key.KeyId, signature.ToLowerInvariant(), recvWindow, Context.RequestAborted))
         {
-            await MarkUsedAsync(key, nowMs);
-        }
-        catch (Exception exception)
-        {
-            // Best-effort telemetry: never fail a valid request because of bookkeeping.
-            Logger.MarkUsedFailed(exception);
+            return Fail("Identity.ApiKeyReplay", "API key signature replay detected.");
         }
 
-        return Success(key);
+        await TryMarkLastUsedAsync(key, remoteIp);
+
+        var principal = ApiKeyPrincipalFactory.Create(key, Scheme.Name);
+        return AuthenticateResult.Success(new AuthenticationTicket(principal, Scheme.Name));
     }
 
-    private async Task<(ApiKey? Key, string? Secret)> LoadKeyAsync(string keyId)
-    {
-        await using var scope = serviceProvider.CreateAsyncScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IApiKeyRepository>();
-        var key = await repository.GetByKeyIdAsync(keyId, Context.RequestAborted);
-        if (key is null || key.IsRevoked)
-        {
-            return (null, null);
-        }
-
-        var protector = scope.ServiceProvider.GetRequiredKeyedService<ISecretProtector>(SecretPurposes.ApiKey);
-        var secret = protector.TryUnprotect(key.SecretCipher);
-        return secret is null ? (null, null) : (key, secret);
-    }
-
-    private async Task<bool> IsTwoFactorEnabledAsync(Guid userId)
-    {
-        await using var scope = serviceProvider.CreateAsyncScope();
-        var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
-        var user = await userManager.FindByIdAsync(userId.ToString());
-        return user?.TwoFactorEnabled ?? false;
-    }
-
-    private async Task MarkUsedAsync(ApiKey key, long nowMs)
-    {
-        await using var scope = serviceProvider.CreateAsyncScope();
-        var repository = scope.ServiceProvider.GetRequiredService<IApiKeyRepository>();
-        var fresh = await repository.GetByKeyIdAsync(key.KeyId, Context.RequestAborted);
-        if (fresh is not null && !fresh.IsRevoked)
-        {
-            fresh.MarkUsed(DateTimeOffset.FromUnixTimeMilliseconds(nowMs));
-            await repository.SaveChangesAsync(Context.RequestAborted);
-        }
-    }
-
-    private async Task<string> BuildCanonicalStringAsync(string timestamp)
+    private async Task<(bool Ok, string Body)> TryReadBodyAsync()
     {
         Request.EnableBuffering();
-        string body;
-        using (
-            var reader = new StreamReader(
-                Request.Body,
-                Encoding.UTF8,
-                detectEncodingFromByteOrderMarks: false,
-                bufferSize: 4096,
-                leaveOpen: true
-            )
-        )
+        using var reader = new StreamReader(Request.Body, Encoding.UTF8, false, 4096, leaveOpen: true);
+        var chars = new char[4096];
+        var total = 0;
+        var sb = new StringBuilder();
+        int read;
+        while ((read = await reader.ReadAsync(chars.AsMemory(), Context.RequestAborted)) > 0)
         {
-            body = await reader.ReadToEndAsync(Context.RequestAborted);
+            total += Encoding.UTF8.GetByteCount(chars, 0, read);
+            if (total > 1024 * 1024)
+            {
+                Request.Body.Position = 0;
+                return (false, string.Empty);
+            }
+
+            sb.Append(chars, 0, read);
         }
 
         Request.Body.Position = 0;
-
-        var pathAndQuery = Request.Path.Value ?? "/";
-        if (Request.QueryString.HasValue)
-        {
-            pathAndQuery += Request.QueryString.Value;
-        }
-
-        var bodyHash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(body))).ToLowerInvariant();
-        return $"{timestamp}\n{Request.Method.ToUpperInvariant()}\n{pathAndQuery}\n{bodyHash}";
+        return (true, sb.ToString());
     }
 
-    private static string ComputeHmacHex(string secret, string canonical)
+    private AuthenticateResult Fail(string code, string message)
     {
-        using var hmac = new HMACSHA256(Encoding.UTF8.GetBytes(secret));
-        return Convert.ToHexString(hmac.ComputeHash(Encoding.UTF8.GetBytes(canonical))).ToLowerInvariant();
+        Context.Items["ApiKeyAuthError"] = new ProblemDetails
+        {
+            Status = StatusCodes.Status401Unauthorized,
+            Title = "Unauthorized",
+            Detail = message,
+            Extensions = { ["code"] = code },
+        };
+        return AuthenticateResult.Fail(message);
     }
 
-    private static bool FixedEqualsHex(string expectedHex, string receivedHex)
+    private AuthenticateResult ForbidFail(string code, string message)
     {
-        if (receivedHex.Length != expectedHex.Length)
+        Context.Items["ApiKeyAuthError"] = new ProblemDetails
         {
-            return false;
+            Status = StatusCodes.Status403Forbidden,
+            Title = "Forbidden",
+            Detail = message,
+            Extensions = { ["code"] = code },
+        };
+        return AuthenticateResult.Fail(message);
+    }
+
+    protected override Task HandleChallengeAsync(AuthenticationProperties properties)
+    {
+        if (Context.Items["ApiKeyAuthError"] is ProblemDetails problem)
+        {
+            Response.StatusCode = problem.Status ?? StatusCodes.Status401Unauthorized;
+            return Response.WriteAsJsonAsync(problem);
         }
 
-        return CryptographicOperations.FixedTimeEquals(
-            Convert.FromHexString(expectedHex),
-            Convert.FromHexString(receivedHex)
+        Response.StatusCode = StatusCodes.Status401Unauthorized;
+        return Response.WriteAsJsonAsync(
+            new ProblemDetails
+            {
+                Status = StatusCodes.Status401Unauthorized,
+                Title = "Unauthorized",
+                Detail = "API key authentication required.",
+                Extensions = { ["code"] = "Identity.InvalidApiKey" },
+            }
         );
     }
 
-    private AuthenticateResult Success(ApiKey key)
+    protected override Task HandleForbiddenAsync(AuthenticationProperties properties)
     {
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, key.UserId.ToString()),
-            new(KeyIdClaimType, key.KeyId),
-        };
-
-        if (key.CanRead)
-        {
-            claims.Add(new Claim(ApiKeyScopes.ClaimType, ApiKeyScopes.Read));
-        }
-
-        if (key.CanTrade)
-        {
-            claims.Add(new Claim(ApiKeyScopes.ClaimType, ApiKeyScopes.Trade));
-        }
-
-        if (key.CanWithdraw)
-        {
-            claims.Add(new Claim(ApiKeyScopes.ClaimType, ApiKeyScopes.Withdraw));
-        }
-
-        var identity = new ClaimsIdentity(claims, Scheme.Name);
-        var ticket = new AuthenticationTicket(new ClaimsPrincipal(identity), Scheme.Name);
-        return AuthenticateResult.Success(ticket);
+        Response.StatusCode = StatusCodes.Status403Forbidden;
+        return Response.WriteAsJsonAsync(
+            new ProblemDetails
+            {
+                Status = StatusCodes.Status403Forbidden,
+                Title = "Forbidden",
+                Detail = "API key does not have required scope.",
+                Extensions = { ["code"] = "Identity.ApiKeyForbidden" },
+            }
+        );
     }
 
-    private AuthenticateResult Reject(string message)
+    private async Task TryMarkLastUsedAsync(ApiKey key, string? remoteIp)
     {
-        // The auth middleware turns a failed result into 401; the message is generic so it does not
-        // leak whether the key exists, which scope failed, etc.
-        Logger.ApiKeyRejected(message);
-        return AuthenticateResult.Fail(message);
+        if (!await lastUsedThrottle.TryMarkAsync(key.Id, Context.RequestAborted))
+        {
+            return;
+        }
+
+        var dbKey = await repository.GetAsync(key.Id, key.UserId, Context.RequestAborted);
+        if (dbKey is null)
+        {
+            return;
+        }
+
+        dbKey.MarkUsed(timeProvider.GetUtcNow(), remoteIp);
+        await repository.SaveChangesAsync(Context.RequestAborted);
     }
-}
-
-internal static partial class ApiKeyAuthenticationLog
-{
-    [LoggerMessage(EventId = 2201, Level = LogLevel.Warning, Message = "API key authentication rejected: {Reason}")]
-    public static partial void ApiKeyRejected(this ILogger logger, string reason);
-
-    [LoggerMessage(EventId = 2202, Level = LogLevel.Warning, Message = "Failed to record API key last-use timestamp")]
-    public static partial void MarkUsedFailed(this ILogger logger, Exception exception);
 }

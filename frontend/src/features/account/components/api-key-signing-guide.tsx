@@ -49,7 +49,11 @@ export function ApiKeySigningGuide() {
             {example}
           </pre>
         </div>
-        <p className="text-xs text-muted-foreground">{t('account.apiKeys.signing.reference')}</p>
+        <p className="text-xs text-muted-foreground">
+          <a href="/docs/api-keys.md" target="_blank" rel="noreferrer" className="underline underline-offset-4">
+            {t('account.apiKeys.signing.docsLink')}
+          </a>
+        </p>
       </div>
     </details>
   )

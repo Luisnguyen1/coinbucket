@@ -20,4 +20,11 @@ public static class ClaimsPrincipalExtensions
         var value = principal.FindFirstValue(ClaimTypes.NameIdentifier) ?? principal.FindFirstValue("sub");
         return Guid.TryParse(value, out var id) ? id : null;
     }
+
+    /// <summary>Reads the "sid" claim added to access tokens for the active sign-in session (SEC-002).</summary>
+    public static Guid? GetSessionId(this ClaimsPrincipal principal)
+    {
+        var value = principal.FindFirstValue("sid");
+        return Guid.TryParse(value, out var id) ? id : null;
+    }
 }

@@ -64,12 +64,12 @@ public sealed class PublicApiSignedTests(ApiFactory api)
     }
 
     [Fact]
-    public async Task Key_without_the_read_scope_is_forbidden_on_reads()
+    public async Task Trade_scope_implies_read_scope()
     {
-        var traderOnly = await ApiKeyUser.CreateAsync(api, "trade");
+        var trader = await ApiKeyUser.CreateAsync(api, "trade");
 
-        var read = await traderOnly.GetAsync("/api/v1/account");
-        read.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        var read = await trader.GetAsync("/api/v1/account");
+        read.StatusCode.ShouldBe(HttpStatusCode.OK);
     }
 
     [Fact]

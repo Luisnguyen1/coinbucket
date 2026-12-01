@@ -1,104 +1,145 @@
+using System.Security.Cryptography;
+using System.Text;
 using CoinBucket.BuildingBlocks.Domain;
 
 namespace CoinBucket.Modules.Identity.Domain.Users;
 
 /// <summary>
-/// One sign-in attempt against an account (SEC-003), successful or not, kept for at least 90 days
-/// so users can audit their login history. Failure reasons use the stable constants in
-/// <see cref="LoginFailureReasons"/> so the frontend can localize them.
+/// One sign-in attempt (SEC-003), successful or not, kept for 90 days.
+/// Raw email is never stored; only a normalized-email hash is persisted.
 /// </summary>
 public sealed class LoginAttempt : Entity<Guid>
 {
+    public const int EmailHashMaxLength = 64;
+    public const int FailureReasonMaxLength = 32;
+    public const int MethodMaxLength = 16;
+    public const int IpAddressMaxLength = 45;
+    public const int UserAgentMaxLength = 512;
+    public const int DeviceNameMaxLength = 256;
+    public const int CountryMaxLength = 2;
+    public const int CityMaxLength = 100;
+
     // Required by EF Core.
     private LoginAttempt() { }
 
     private LoginAttempt(
         Guid id,
-        Guid userId,
-        string email,
-        string? ip,
-        DeviceMetadata? device,
-        string? userAgent,
-        bool success,
+        Guid? userId,
+        string emailHash,
+        bool succeeded,
         string? failureReason,
-        DateTimeOffset at
+        string method,
+        string? ipAddress,
+        string? userAgent,
+        string? deviceName,
+        string? country,
+        string? city,
+        Guid? sessionId,
+        DateTimeOffset occurredAt
     )
         : base(id)
     {
         UserId = userId;
-        Email = email;
-        Ip = ip;
-        DeviceName = device?.DeviceName;
-        Browser = device?.Browser;
-        Os = device?.Os;
-        UserAgentFingerprint = device?.UserAgentFingerprint;
-        UserAgent = userAgent;
-        Success = success;
+        EmailHash = emailHash;
+        Succeeded = succeeded;
         FailureReason = failureReason;
-        At = at;
+        Method = method;
+        IpAddress = Trim(ipAddress, IpAddressMaxLength);
+        UserAgent = Trim(userAgent, UserAgentMaxLength);
+        DeviceName = Trim(deviceName, DeviceNameMaxLength);
+        Country = Trim(country, CountryMaxLength)?.ToUpperInvariant();
+        City = Trim(city, CityMaxLength);
+        SessionId = sessionId;
+        OccurredAt = occurredAt;
     }
 
-    public Guid UserId { get; private set; }
+    public Guid? UserId { get; private set; }
 
-    public string Email { get; private set; } = string.Empty;
+    /// <summary>SHA-256 of normalized email. Raw email is never stored.</summary>
+    public string EmailHash { get; private set; } = string.Empty;
 
-    public string? Ip { get; private set; }
-
-    public string? DeviceName { get; private set; }
-
-    public string? Browser { get; private set; }
-
-    public string? Os { get; private set; }
-
-    public string? UserAgentFingerprint { get; private set; }
-
-    /// <summary>Raw (truncated) User-Agent string, kept for auditing.</summary>
-    public string? UserAgent { get; private set; }
-
-    public bool Success { get; private set; }
+    public bool Succeeded { get; private set; }
 
     public string? FailureReason { get; private set; }
 
-    public DateTimeOffset At { get; private set; }
+    /// <summary>Password | Google | Passkey.</summary>
+    public string Method { get; private set; } = string.Empty;
 
-    public static LoginAttempt Record(
-        Guid userId,
+    public string? IpAddress { get; private set; }
+
+    public string? UserAgent { get; private set; }
+
+    public string? DeviceName { get; private set; }
+
+    public string? Country { get; private set; }
+
+    public string? City { get; private set; }
+
+    public Guid? SessionId { get; private set; }
+
+    public DateTimeOffset OccurredAt { get; private set; }
+
+    public static LoginAttempt Create(
+        Guid? userId,
         string email,
-        string? ip,
-        DeviceMetadata? device,
-        string? userAgent,
-        bool success,
+        bool succeeded,
         string? failureReason,
-        DateTimeOffset at
+        string method,
+        string? ipAddress,
+        string? userAgent,
+        string? deviceName,
+        string? country,
+        string? city,
+        Guid? sessionId,
+        DateTimeOffset occurredAt
     ) =>
         new(
             Guid.CreateVersion7(),
             userId,
-            email,
-            ip,
-            device,
-            Truncate(userAgent, UserAgentMaxLength),
-            success,
+            HashEmail(email),
+            succeeded,
             failureReason,
-            at
+            method,
+            ipAddress,
+            userAgent,
+            deviceName,
+            country,
+            city,
+            sessionId,
+            occurredAt
         );
 
-    public const int UserAgentMaxLength = 256;
-    public const int EmailMaxLength = 256;
+    public static string HashEmail(string email)
+    {
+        var normalized = email.Trim().ToLowerInvariant();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(normalized))).ToLowerInvariant();
+    }
 
-    private static string? Truncate(string? value, int maxLength) =>
-        value is null ? null
-        : value.Length <= maxLength ? value
-        : value[..maxLength];
+    private static string? Trim(string? value, int maxLength)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        var trimmed = value.Trim();
+        return trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength];
+    }
 }
 
-/// <summary>Stable failure-reason codes stored on <see cref="LoginAttempt"/> rows.</summary>
+/// <summary>Stable failure reasons stored on login attempts (SEC-003).</summary>
 public static class LoginFailureReasons
 {
-    public const string InvalidCredentials = "invalid_credentials";
-    public const string LockedOut = "locked_out";
-    public const string TwoFactorPending = "two_factor_pending";
-    public const string InvalidTwoFactorCode = "invalid_two_factor_code";
-    public const string InvalidPasskeyAssertion = "invalid_passkey_assertion";
-    public const string PasskeyCloneSuspected = "passkey_clone_suspected";
+    public const string InvalidPassword = "InvalidPassword";
+    public const string LockedOut = "LockedOut";
+    public const string TwoFactorFailed = "TwoFactorFailed";
+    public const string Throttled = "Throttled";
+    public const string UnknownUser = "UnknownUser";
+}
+
+public static class LoginMethods
+{
+    public const string Password = "Password";
+    public const string Google = "Google";
+    public const string Passkey = "Passkey";
 }

@@ -25,10 +25,10 @@ internal sealed class CreateAdjustmentEndpoint : IEndpoint
         app.MapPost(
                 "api/ledger/admin/adjustments",
                 async (
-                    CreateAdjustmentRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] CreateAdjustmentRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<CreateAdjustmentCommand, AdjustmentDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CreateAdjustmentCommand, AdjustmentDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -53,7 +53,6 @@ internal sealed class CreateAdjustmentEndpoint : IEndpoint
             .RequireAuthorization(LedgerAuthorizationPolicies.Admin)
             .Produces<AdjustmentDto>(StatusCodes.Status201Created)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -68,7 +67,7 @@ internal sealed class GetAdjustmentsEndpoint : IEndpoint
                     string? status,
                     int? page,
                     int? pageSize,
-                    IQueryHandler<GetAdjustmentsQuery, PagedResult<AdjustmentDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetAdjustmentsQuery, PagedResult<AdjustmentDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -97,7 +96,7 @@ internal sealed class ApproveAdjustmentEndpoint : IEndpoint
                     Guid adjustmentId,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<ApproveAdjustmentCommand, AdjustmentDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ApproveAdjustmentCommand, AdjustmentDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -117,7 +116,6 @@ internal sealed class ApproveAdjustmentEndpoint : IEndpoint
             .WithTags(Tags.LedgerAdmin)
             .RequireAuthorization(LedgerAuthorizationPolicies.Admin)
             .Produces<AdjustmentDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -133,7 +131,7 @@ internal sealed class RejectAdjustmentEndpoint : IEndpoint
                     Guid adjustmentId,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<RejectAdjustmentCommand, AdjustmentDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RejectAdjustmentCommand, AdjustmentDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -153,7 +151,6 @@ internal sealed class RejectAdjustmentEndpoint : IEndpoint
             .WithTags(Tags.LedgerAdmin)
             .RequireAuthorization(LedgerAuthorizationPolicies.Admin)
             .Produces<AdjustmentDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -167,7 +164,7 @@ internal sealed class GetIntegrityEndpoint : IEndpoint
         app.MapGet(
                 "api/ledger/admin/integrity",
                 async (
-                    IQueryHandler<GetIntegrityQuery, IntegrityCheckDto?> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetIntegrityQuery, IntegrityCheckDto?> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

@@ -32,7 +32,7 @@ internal sealed class SearchAuditEntriesEndpoint : IEndpoint
                     DateTimeOffset? to,
                     int? page,
                     int? pageSize,
-                    IQueryHandler<SearchAuditEntriesQuery, PagedResult<AuditEntryDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<SearchAuditEntriesQuery, PagedResult<AuditEntryDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -90,7 +90,7 @@ internal sealed class ExportAuditEntriesEndpoint : IEndpoint
                     DateTimeOffset? from,
                     DateTimeOffset? to,
                     int? maxRows,
-                    IQueryHandler<ExportAuditEntriesQuery, IReadOnlyList<AuditEntryDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<ExportAuditEntriesQuery, IReadOnlyList<AuditEntryDto>> handler,
                     HttpResponse response,
                     CancellationToken cancellationToken
                 ) =>

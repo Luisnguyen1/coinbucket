@@ -21,7 +21,7 @@ internal sealed class GetWithdrawalQueueEndpoint : IEndpoint
                     string? status,
                     int? page,
                     int? pageSize,
-                    IQueryHandler<GetWithdrawalQueueQuery, PagedResult<WithdrawalDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetWithdrawalQueueQuery, PagedResult<WithdrawalDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -36,7 +36,6 @@ internal sealed class GetWithdrawalQueueEndpoint : IEndpoint
             .WithTags(Tags.WalletAdmin)
             .RequireAuthorization(WalletAuthorizationPolicies.Admin)
             .Produces<PagedResult<WithdrawalDto>>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 }
@@ -50,7 +49,7 @@ internal sealed class ApproveWithdrawalEndpoint : IEndpoint
                     Guid withdrawalId,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<ApproveWithdrawalCommand, WithdrawalDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ApproveWithdrawalCommand, WithdrawalDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -70,7 +69,6 @@ internal sealed class ApproveWithdrawalEndpoint : IEndpoint
             .WithTags(Tags.WalletAdmin)
             .RequireAuthorization(WalletAuthorizationPolicies.Admin)
             .Produces<WithdrawalDto>()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -86,10 +84,10 @@ internal sealed class RejectWithdrawalEndpoint : IEndpoint
                 "api/wallet/admin/withdrawals/{withdrawalId:guid}/reject",
                 async (
                     Guid withdrawalId,
-                    RejectWithdrawalRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] RejectWithdrawalRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<RejectWithdrawalCommand, WithdrawalDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RejectWithdrawalCommand, WithdrawalDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -111,7 +109,6 @@ internal sealed class RejectWithdrawalEndpoint : IEndpoint
             .RequireAuthorization(WalletAuthorizationPolicies.Admin)
             .Produces<WithdrawalDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -125,7 +122,7 @@ internal sealed class GetReconciliationEndpoint : IEndpoint
         app.MapGet(
                 "api/wallet/admin/reconciliation",
                 async (
-                    IQueryHandler<GetReconciliationQuery, ReconciliationReportDto?> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetReconciliationQuery, ReconciliationReportDto?> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

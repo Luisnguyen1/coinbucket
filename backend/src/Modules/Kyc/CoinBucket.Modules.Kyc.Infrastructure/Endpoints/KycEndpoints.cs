@@ -30,7 +30,7 @@ internal sealed class GetMyKycProfileEndpoint : IEndpoint
                 "api/kyc/me",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetMyKycProfileQuery, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetMyKycProfileQuery, KycProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -53,10 +53,10 @@ internal sealed class SubmitKycEndpoint : IEndpoint
         app.MapPost(
                 "api/kyc/submit",
                 async (
-                    SubmitKycRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] SubmitKycRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<SubmitKycCommand, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SubmitKycCommand, KycProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -93,14 +93,13 @@ internal sealed class KycWebhookEndpoint : IEndpoint
             .WithTags(Tags.Kyc)
             .AllowAnonymous()
             .Produces(StatusCodes.Status200OK)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
     private static async Task<IResult> HandleAsync(
         HttpContext http,
-        IOptions<KycOptions> options,
-        ICommandHandler<HandleKycWebhookCommand> handler,
+        [Microsoft.AspNetCore.Mvc.FromServices] IOptions<KycOptions> options,
+        [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<HandleKycWebhookCommand> handler,
         CancellationToken cancellationToken
     )
     {
@@ -156,11 +155,11 @@ internal sealed class SimulateKycDecisionEndpoint : IEndpoint
         app.MapPost(
                 "api/kyc/simulate/decision",
                 async (
-                    SimulateKycDecisionRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] SimulateKycDecisionRequest request,
                     IUserContext user,
-                    IOptions<KycOptions> options,
-                    SimulatedKycProvider provider,
-                    ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IOptions<KycOptions> options,
+                    [Microsoft.AspNetCore.Mvc.FromServices] SimulatedKycProvider provider,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -193,7 +192,6 @@ internal sealed class SimulateKycDecisionEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<KycProfileDto>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);

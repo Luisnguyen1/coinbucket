@@ -1,8 +1,10 @@
 import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
 import type {
   ApiKey,
   ApiKeyCreated,
   ApiKeyCreateRequest,
+  ApiKeyUpdateRequest,
   AppNotification,
   AuthResponse,
   ChangePasswordRequest,
@@ -11,16 +13,20 @@ import type {
   ExternalLogin,
   KycProfile,
   LoginAttempt,
+  Passkey,
   NotificationPreferences,
   NotificationPreferenceItem,
   PagedResult,
   Session,
+  SecuritySummary,
   TwoFactorEnabledResponse,
   TwoFactorSetupResponse,
   UserProfile,
   UpdateProfileRequest,
   UserDataExport,
 } from '@/lib/api/types'
+
+type Schemas = components['schemas']
 
 /**
  * Account area API. All endpoints live under /api/auth, /api/kyc, /api/notifications and
@@ -31,10 +37,13 @@ import type {
 export const accountKeys = {
   all: ['account'] as const,
   profile: () => [...accountKeys.all, 'profile'] as const,
+  twoFactor: () => [...accountKeys.all, '2fa'] as const,
   sessions: () => [...accountKeys.all, 'sessions'] as const,
+  security: () => [...accountKeys.all, 'security'] as const,
   loginHistory: (page: number, pageSize: number) =>
     [...accountKeys.all, 'login-history', page, pageSize] as const,
   apiKeys: () => [...accountKeys.all, 'api-keys'] as const,
+  passkeys: () => [...accountKeys.all, 'passkeys'] as const,
   kyc: () => [...accountKeys.all, 'kyc'] as const,
   notifications: {
     all: () => [...accountKeys.all, 'notifications'] as const,
@@ -46,37 +55,68 @@ export const accountKeys = {
 }
 
 export const twoFactorApi = {
+  status: () =>
+    unwrap(api.GET('/api/account/2fa')) as Promise<{ enabled: boolean; recoveryCodesLeft: number }>,
   setup: (password: string) =>
     unwrap(
-      api.POST('/api/auth/2fa/setup', { body: { password } }),
+      api.POST('/api/account/2fa/setup', { body: { password } }),
     ) as Promise<TwoFactorSetupResponse>,
-  enable: (password: string, code: string) =>
+  enable: (code: string) =>
     unwrap(
-      api.POST('/api/auth/2fa/enable', { body: { password, code } }),
+      api.POST('/api/account/2fa/enable', { body: { code } }),
     ) as Promise<TwoFactorEnabledResponse>,
   disable: (password: string, code: string) =>
-    unwrap(api.POST('/api/auth/2fa/disable', { body: { password, code } })),
+    unwrap(api.POST('/api/account/2fa/disable', { body: { password, code } })),
+  regenerateRecoveryCodes: (password: string, code: string) =>
+    unwrap(
+      api.POST('/api/account/2fa/recovery-codes', { body: { password, code } }),
+    ) as Promise<TwoFactorEnabledResponse>,
 }
 
 export const securityApi = {
-  sessions: () => unwrap(api.GET('/api/auth/sessions')) as Promise<Session[]>,
+  sessions: () => unwrap(api.GET('/api/account/sessions')) as Promise<Session[]>,
   revokeSession: (id: string) =>
-    unwrap(api.DELETE('/api/auth/sessions/{id}', { params: { path: { id } } })),
-  revokeAllSessions: () => unwrap(api.DELETE('/api/auth/sessions')),
+    unwrap(api.DELETE('/api/account/sessions/{sessionId}', { params: { path: { sessionId: id } } })),
+  revokeAllSessions: (includeCurrent: boolean) =>
+    unwrap(
+      api.POST('/api/account/sessions/revoke-all', { body: { includeCurrent } }),
+    ),
   loginHistory: (page: number, pageSize: number) =>
     unwrap(
-      api.GET('/api/auth/login-history', { params: { query: { page, pageSize } } }),
+      api.GET('/api/account/login-history', { params: { query: { page, pageSize } } }),
     ) as Promise<PagedResult<LoginAttempt>>,
-  setAntiPhishingCode: (code: string, password: string) =>
-    unwrap(api.PUT('/api/auth/anti-phishing', { body: { code, password } })),
+  reportUnrecognizedLogin: (token: string) =>
+    unwrap(api.POST('/api/auth/not-me', { body: { token } })),
+  securitySummary: () =>
+    unwrap(api.GET('/api/account/security')) as Promise<SecuritySummary>,
+  setAntiPhishingCode: (code: string, password: string, twoFactorCode?: string) =>
+    unwrap(api.PUT('/api/account/security/anti-phishing-code', { body: { code, password, twoFactorCode } })),
+  removeAntiPhishingCode: (password: string, twoFactorCode?: string) =>
+    unwrap(api.DELETE('/api/account/security/anti-phishing-code', { body: { password, twoFactorCode } })),
 }
 
 export const apiKeysApi = {
-  list: () => unwrap(api.GET('/api/auth/api-keys')) as Promise<ApiKey[]>,
+  list: () => unwrap(api.GET('/api/account/api-keys')) as Promise<ApiKey[]>,
   create: (body: ApiKeyCreateRequest) =>
-    unwrap(api.POST('/api/auth/api-keys', { body })) as Promise<ApiKeyCreated>,
+    unwrap(api.POST('/api/account/api-keys', { body })) as Promise<ApiKeyCreated>,
+  update: (id: string, body: ApiKeyUpdateRequest) =>
+    unwrap(api.PATCH('/api/account/api-keys/{id}', { params: { path: { id } }, body })) as Promise<ApiKey>,
   revoke: (id: string) =>
-    unwrap(api.DELETE('/api/auth/api-keys/{id}', { params: { path: { id } } })),
+    unwrap(api.DELETE('/api/account/api-keys/{id}', { params: { path: { id } } })),
+}
+
+export const passkeysApi = {
+  list: () => unwrap(api.GET('/api/auth/passkeys')) as Promise<Passkey[]>,
+  createOptions: (label?: string) =>
+    unwrap(
+      api.POST('/api/auth/passkeys/register/options', { body: { label: label ?? null } }),
+    ) as Promise<Schemas['PasskeyCreationOptionsDto']>,
+  verify: (attestationResponse: unknown) =>
+    unwrap(
+      api.POST('/api/auth/passkeys/register/verify', { body: { attestationResponse: attestationResponse as any } }),
+    ) as Promise<Schemas['PasskeyRegisteredDto']>,
+  remove: (id: string) =>
+    unwrap(api.DELETE('/api/auth/passkeys/{id}', { params: { path: { id } } })),
 }
 
 export const kycApi = {
@@ -130,6 +170,8 @@ export const accountApi = {
     unwrap(api.POST('/api/account/password', { body })) as Promise<AuthResponse>,
   externalLogins: () => unwrap(api.GET('/api/account/external-logins')) as Promise<ExternalLogin[]>,
   createLinkTicket: () =>
-    unwrap(api.POST('/api/account/external-logins/google/link-ticket')) as Promise<ExternalLinkTicket>,
+    unwrap(
+      api.POST('/api/account/external-logins/google/link-ticket'),
+    ) as Promise<ExternalLinkTicket>,
   removeExternalLogin: () => unwrap(api.DELETE('/api/account/external-logins/google')),
 }

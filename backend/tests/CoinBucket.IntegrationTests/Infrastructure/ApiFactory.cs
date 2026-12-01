@@ -58,6 +58,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("MarketData:Provider", "Simulated");
         builder.UseSetting("MarketData:EnableSync", "false");
         builder.UseSetting("Email:Provider", "InMemory");
+        builder.UseSetting("Email:Smtp:Host", _mailpit.Hostname);
+        builder.UseSetting("Email:Smtp:Port", _mailpit.GetMappedPublicPort(1025).ToString());
         builder.UseSetting("RateLimiting:AuthPermitsPerMinute", "1000");
         builder.UseSetting("RateLimiting:AuthMailPermitsPerMinute", "1000");
         builder.UseSetting("RateLimiting:Auth:Login:PermitLimit", "1000");

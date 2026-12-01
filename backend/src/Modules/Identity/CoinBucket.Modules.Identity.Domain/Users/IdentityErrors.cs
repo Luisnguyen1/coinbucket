@@ -62,7 +62,7 @@ public static class IdentityErrors
 
     public static readonly Error PasswordBreached = Error.Failure(
         "Identity.PasswordBreached",
-        "This password appears in a public data breach. Please choose a different one."
+        "This password has appeared in a data breach. Please choose a different one."
     );
 
     public static readonly Error TwoFactorAlreadyEnabled = Error.Conflict(
@@ -70,7 +70,7 @@ public static class IdentityErrors
         "Two-factor authentication is already enabled."
     );
 
-    public static readonly Error TwoFactorNotEnabled = Error.Failure(
+    public static readonly Error TwoFactorNotEnabled = Error.Conflict(
         "Identity.TwoFactorNotEnabled",
         "Two-factor authentication is not enabled for this account."
     );
@@ -80,14 +80,14 @@ public static class IdentityErrors
         "Two-factor setup has not been started. Call the setup endpoint first."
     );
 
-    public static readonly Error InvalidTwoFactorCode = Error.Unauthorized(
+    public static readonly Error InvalidTwoFactorCode = Error.Failure(
         "Identity.InvalidTwoFactorCode",
         "The two-factor code is invalid or has expired."
     );
 
-    public static readonly Error InvalidTwoFactorTicket = Error.Unauthorized(
-        "Identity.InvalidTwoFactorTicket",
-        "The two-factor sign-in ticket is invalid or has expired. Please sign in again."
+    public static readonly Error InvalidTwoFactorChallenge = Error.Unauthorized(
+        "Identity.InvalidTwoFactorChallenge",
+        "The two-factor challenge is invalid or has expired. Please sign in again."
     );
 
     public static readonly Error SessionNotFound = Error.NotFound(
@@ -100,15 +100,30 @@ public static class IdentityErrors
         "The API key was not found."
     );
 
+    public static readonly Error ApiKeyLimitReached = Error.Conflict(
+        "Identity.ApiKeyLimitReached",
+        "The maximum number of active API keys has been reached."
+    );
+
+    public static readonly Error WithdrawScopeRequiresIpWhitelist = Error.Failure(
+        "Identity.WithdrawScopeRequiresIpWhitelist",
+        "Withdraw scope requires a non-empty IP whitelist."
+    );
+
+    public static readonly Error InvalidIpWhitelist = Error.Failure(
+        "Identity.InvalidIpWhitelist",
+        "One or more IP whitelist entries are invalid."
+    );
+
+    public static readonly Error TwoFactorRequired = Error.Forbidden(
+        "Identity.TwoFactorRequired",
+        "Two-factor authentication is required for this action."
+    );
+
     /// <summary>Admin tried to freeze their own account, which would lock them out of the console (ADM-002).</summary>
     public static readonly Error CannotFreezeSelf = Error.Conflict(
         "Identity.CannotFreezeSelf",
         "Administrators cannot freeze their own account."
-    );
-
-    public static readonly Error ApiKeyTwoFactorRequired = Error.Failure(
-        "Identity.ApiKeyTwoFactorRequired",
-        "Enable two-factor authentication on your account before creating a key that requires it."
     );
 
     /// <summary>Unknown, expired, already-consumed or malformed passkey challenge. Deliberately generic.</summary>
@@ -164,6 +179,11 @@ public static class IdentityErrors
     public static readonly Error ExternalLoginAlreadyLinked = Error.Conflict(
         "Identity.ExternalLoginAlreadyLinked",
         "This Google account is already linked to another CoinBucket account."
+    );
+
+    public static readonly Error EmailNotVerified = Error.Forbidden(
+        "Identity.EmailNotVerified",
+        "Verify your email address before using this feature."
     );
 
     public static readonly Error ExternalEmailNotVerified = Error.Failure(

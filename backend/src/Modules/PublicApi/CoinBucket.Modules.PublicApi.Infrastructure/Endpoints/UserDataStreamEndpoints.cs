@@ -1,7 +1,7 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
-using CoinBucket.Modules.Identity.Contracts;
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.Modules.PublicApi.Application.ListenKeys;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -26,7 +26,7 @@ internal sealed class V1UserDataStreamEndpoints(IListenKeyService listenKeys) : 
             )
             .WithName("V1CreateListenKey")
             .WithTags(Tags.UserDataStream)
-            .RequireAuthorization(ApiKeyAuthDefaults.Policy)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyRead)
             .Produces<ListenKeyDto>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 

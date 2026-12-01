@@ -7,6 +7,7 @@ using CoinBucket.Modules.Identity.Application.Auth;
 using CoinBucket.Modules.Identity.Application.Auth.ForgotPassword;
 using CoinBucket.Modules.Identity.Application.Auth.Login;
 using CoinBucket.Modules.Identity.Application.Auth.Logout;
+using CoinBucket.Modules.Identity.Application.Auth.NotMe;
 using CoinBucket.Modules.Identity.Application.Auth.Refresh;
 using CoinBucket.Modules.Identity.Application.Auth.Register;
 using CoinBucket.Modules.Identity.Application.Auth.ResendVerification;
@@ -67,8 +68,8 @@ internal sealed class RegisterEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/register",
                 async (
-                    RegisterRequest request,
-                    ICommandHandler<RegisterUserCommand, RegisterResponse> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] RegisterRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RegisterUserCommand, RegisterResponse> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -87,11 +88,30 @@ internal sealed class RegisterEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
 }
 
+/// <summary>The methods the account can use to complete the second factor.</summary>
+public sealed record TwoFactorChallengeDto(
+    string ChallengeToken,
+    DateTimeOffset ExpiresAt,
+    IReadOnlyList<string> Methods
+);
+
 /// <summary>
-/// Returned by login when the account has 2FA enabled: no tokens are issued, instead a short-lived
-/// ticket must be redeemed at POST /api/auth/login-2fa with a TOTP or recovery code.
+/// Step 1 of sign-in. When <see cref="RequiresTwoFactor"/> is true no tokens are issued and the client
+/// must redeem <see cref="Challenge"/> at POST /api/auth/login/2fa. The legacy <see cref="TwoFactorRequired"/>
+/// and <see cref="Ticket"/> aliases keep pre-SEC-001-BE2 clients working during the rollout.
 /// </summary>
-public sealed record TwoFactorChallengeResponse(bool TwoFactorRequired, string Ticket, DateTimeOffset ExpiresAt);
+public sealed record LoginResponse(
+    bool RequiresTwoFactor,
+    string? AccessToken,
+    DateTimeOffset? ExpiresAt,
+    UserDto? User,
+    TwoFactorChallengeDto? Challenge
+)
+{
+    public bool TwoFactorRequired => RequiresTwoFactor;
+
+    public string? Ticket => Challenge?.ChallengeToken;
+}
 
 internal sealed class LoginEndpoint : IEndpoint
 {
@@ -101,8 +121,8 @@ internal sealed class LoginEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/login",
                 async (
-                    LoginRequest request,
-                    ICommandHandler<LoginCommand, LoginOutcome> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] LoginRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<LoginCommand, LoginOutcome> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
@@ -118,27 +138,41 @@ internal sealed class LoginEndpoint : IEndpoint
                     );
                     return result.Match(outcome =>
                     {
-                        if (outcome.TwoFactor is not null)
+                        if (outcome.TwoFactor is { } challenge)
                         {
                             return Results.Ok(
-                                new TwoFactorChallengeResponse(
+                                new LoginResponse(
                                     true,
-                                    outcome.TwoFactor.Ticket,
-                                    outcome.TwoFactor.ExpiresAt
+                                    null,
+                                    null,
+                                    null,
+                                    new TwoFactorChallengeDto(
+                                        challenge.ChallengeToken,
+                                        challenge.ExpiresAt,
+                                        challenge.Methods
+                                    )
                                 )
                             );
                         }
 
-                        RefreshTokenCookie.Append(http, outcome.Session!);
-                        return Results.Ok(AuthResponse.From(outcome.Session!));
+                        var session = outcome.Session!;
+                        RefreshTokenCookie.Append(http, session);
+                        return Results.Ok(
+                            new LoginResponse(
+                                false,
+                                session.AccessToken,
+                                session.AccessTokenExpiresAt,
+                                session.User,
+                                null
+                            )
+                        );
                     });
                 }
             )
             .WithName("Login")
             .WithTags(Tags.Auth)
             .RequireRateLimiting(RateLimitPolicies.AuthLogin)
-            .Produces<AuthResponse>()
-            .Produces<TwoFactorChallengeResponse>()
+            .Produces<LoginResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
@@ -151,7 +185,7 @@ internal sealed class RefreshEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/refresh",
                 async (
-                    ICommandHandler<RefreshSessionCommand, AuthResult> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RefreshSessionCommand, AuthResult> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>
@@ -207,7 +241,7 @@ internal sealed class MeEndpoint : IEndpoint
                 "api/auth/me",
                 async (
                     HttpContext http,
-                    IQueryHandler<GetCurrentUserQuery, UserDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetCurrentUserQuery, UserDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -239,8 +273,8 @@ internal sealed class VerifyEmailEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/verify-email",
                 async (
-                    VerifyEmailRequest request,
-                    ICommandHandler<VerifyEmailCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] VerifyEmailRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<VerifyEmailCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -267,8 +301,8 @@ internal sealed class ResendVerificationEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/resend-verification",
                 async (
-                    ResendVerificationRequest request,
-                    ICommandHandler<ResendVerificationCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ResendVerificationRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ResendVerificationCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -298,8 +332,8 @@ internal sealed class ForgotPasswordEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/forgot-password",
                 async (
-                    ForgotPasswordRequest request,
-                    ICommandHandler<ForgotPasswordCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ForgotPasswordRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ForgotPasswordCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -322,6 +356,30 @@ internal sealed class ForgotPasswordEndpoint : IEndpoint
             .ProducesValidationProblem();
 }
 
+internal sealed class ReportUnrecognizedLoginEndpoint : IEndpoint
+{
+    public sealed record NotMeRequest(string Token);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/auth/not-me",
+                async (
+                    [Microsoft.AspNetCore.Mvc.FromBody] NotMeRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ReportUnrecognizedLoginCommand> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    await handler.Handle(new ReportUnrecognizedLoginCommand(request.Token), cancellationToken);
+                    return Results.NoContent();
+                }
+            )
+            .WithName("ReportUnrecognizedLogin")
+            .WithTags(Tags.Auth)
+            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+}
+
 internal sealed class ResetPasswordEndpoint : IEndpoint
 {
     public sealed record ResetPasswordRequest(Guid UserId, string Token, string NewPassword);
@@ -330,8 +388,8 @@ internal sealed class ResetPasswordEndpoint : IEndpoint
         app.MapPost(
                 "api/auth/reset-password",
                 async (
-                    ResetPasswordRequest request,
-                    ICommandHandler<ResetPasswordCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] ResetPasswordRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<ResetPasswordCommand> handler,
                     HttpContext http,
                     CancellationToken cancellationToken
                 ) =>

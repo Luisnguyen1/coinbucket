@@ -84,6 +84,7 @@ describe('ResetPasswordForm', () => {
         email: 'alice@example.com',
         displayName: 'Alice',
         emailConfirmed: true,
+        twoFactorEnabled: false,
       },
     })
 

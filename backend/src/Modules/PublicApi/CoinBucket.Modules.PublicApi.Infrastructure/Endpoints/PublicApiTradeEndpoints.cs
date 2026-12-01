@@ -2,7 +2,7 @@ using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
-using CoinBucket.Modules.Identity.Contracts;
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.Modules.PublicApi.Application;
 using CoinBucket.Modules.Trading.Contracts;
 using Microsoft.AspNetCore.Builder;
@@ -54,7 +54,7 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost(
                 "api/v1/order",
-                async (PlaceOrderRequest request, IUserContext user, ITradingOrdersApi trading, CancellationToken ct) =>
+                async ([Microsoft.AspNetCore.Mvc.FromBody] PlaceOrderRequest request, IUserContext user, ITradingOrdersApi trading, CancellationToken ct) =>
                 {
                     var command = Map(user.UserId, request);
                     if (command is null)
@@ -89,17 +89,16 @@ internal sealed class V1PlaceOrderEndpoint : IEndpoint
             )
             .WithName("V1PlaceOrder")
             .WithTags(Tags.Trading)
-            .RequireAuthorization(ApiKeyScopes.Trade)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyTrade)
             .Produces<PlacedOrderV1Dto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 
     /// <summary>Translates the Binance-convention names onto Trading's wire names (buy/limit/gtc/stopLimit).
     /// Returns null when a v1-only field is invalid (side/type/timeInForce spelling) so the endpoint
     /// answers 400 instead of silently dropping the value.</summary>
-    internal static PlaceOrderRequestDto? Map(Guid userId, PlaceOrderRequest request)
+    internal static PlaceOrderRequestDto? Map(Guid userId, [Microsoft.AspNetCore.Mvc.FromBody] PlaceOrderRequest request)
     {
         var side = request.Side?.Trim().ToUpperInvariant() switch
         {
@@ -174,7 +173,7 @@ internal sealed class V1CancelOrderEndpoint : IEndpoint
                     Guid? orderId,
                     string? symbol,
                     IUserContext user,
-                    ITradingOrdersApi trading,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ITradingOrdersApi trading,
                     CancellationToken ct
                 ) =>
                 {
@@ -203,9 +202,8 @@ internal sealed class V1CancelOrderEndpoint : IEndpoint
             )
             .WithName("V1CancelOrder")
             .WithTags(Tags.Trading)
-            .RequireAuthorization(ApiKeyScopes.Trade)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyTrade)
             .Produces<CanceledOrderV1Dto>(StatusCodes.Status202Accepted)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -228,7 +226,7 @@ internal sealed class V1CancelAllOrdersEndpoint : IEndpoint
             )
             .WithName("V1CancelAllOrders")
             .WithTags(Tags.Trading)
-            .RequireAuthorization(ApiKeyScopes.Trade)
+            .RequireAuthorization(AuthorizationPolicies.ApiKeyTrade)
             .Produces<CancelAllResultDto>(StatusCodes.Status202Accepted)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden);

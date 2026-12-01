@@ -32,10 +32,10 @@ internal sealed class PlaceOrderEndpoint : IEndpoint
         app.MapPost(
                 "api/trading/orders",
                 async (
-                    PlaceOrderRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] PlaceOrderRequest request,
                     IUserContext user,
                     HttpContext http,
-                    ICommandHandler<PlaceOrderCommand, PlacedOrderDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<PlaceOrderCommand, PlacedOrderDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -67,7 +67,6 @@ internal sealed class PlaceOrderEndpoint : IEndpoint
             .AddEndpointFilter<IdempotencyKeyFilter>()
             .Produces<PlacedOrderDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -80,7 +79,7 @@ internal sealed class CancelOrderEndpoint : IEndpoint
                 async (
                     Guid orderId,
                     IUserContext user,
-                    ICommandHandler<CancelOrderCommand, OrderActionDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CancelOrderCommand, OrderActionDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -93,7 +92,6 @@ internal sealed class CancelOrderEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<OrderActionDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -109,7 +107,7 @@ internal sealed class CancelAllOrdersEndpoint : IEndpoint
                     string? pair,
                     string? side,
                     IUserContext user,
-                    ICommandHandler<CancelAllOrdersCommand, CancelAllResultDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CancelAllOrdersCommand, CancelAllResultDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -125,7 +123,6 @@ internal sealed class CancelAllOrdersEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<CancelAllResultDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -139,9 +136,9 @@ internal sealed class AmendOrderEndpoint : IEndpoint
                 "api/trading/orders/{orderId:guid}",
                 async (
                     Guid orderId,
-                    AmendOrderRequest request,
+                    [Microsoft.AspNetCore.Mvc.FromBody] AmendOrderRequest request,
                     IUserContext user,
-                    ICommandHandler<AmendOrderCommand, OrderActionDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<AmendOrderCommand, OrderActionDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -157,7 +154,6 @@ internal sealed class AmendOrderEndpoint : IEndpoint
             .RequireAuthorization()
             .Produces<OrderActionDto>(StatusCodes.Status202Accepted)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
@@ -171,7 +167,7 @@ internal sealed class GetOpenOrdersEndpoint : IEndpoint
                 async (
                     string? pair,
                     IUserContext user,
-                    IQueryHandler<GetOpenOrdersQuery, IReadOnlyList<OrderDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetOpenOrdersQuery, IReadOnlyList<OrderDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -196,7 +192,7 @@ internal sealed class GetOrderHistoryEndpoint : IEndpoint
                     int? page,
                     int? pageSize,
                     IUserContext user,
-                    IQueryHandler<GetOrderHistoryQuery, PagedResult<OrderDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetOrderHistoryQuery, PagedResult<OrderDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -223,7 +219,7 @@ internal sealed class GetOrderByClientOrderIdEndpoint : IEndpoint
                 async (
                     string clientOrderId,
                     IUserContext user,
-                    IQueryHandler<GetOrderByClientOrderIdQuery, OrderDto?> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetOrderByClientOrderIdQuery, OrderDto?> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

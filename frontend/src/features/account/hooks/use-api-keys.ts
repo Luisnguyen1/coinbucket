@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import type { ApiKeyCreateRequest } from '@/lib/api/types'
+import type { ApiKeyCreateRequest, ApiKeyUpdateRequest } from '@/lib/api/types'
 
 import { accountKeys, apiKeysApi } from '../api/account-api'
 
@@ -12,6 +12,14 @@ export function useCreateApiKey() {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: (body: ApiKeyCreateRequest) => apiKeysApi.create(body),
+    onSuccess: () => void queryClient.invalidateQueries({ queryKey: accountKeys.apiKeys() }),
+  })
+}
+
+export function useUpdateApiKey() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({ id, body }: { id: string; body: ApiKeyUpdateRequest }) => apiKeysApi.update(id, body),
     onSuccess: () => void queryClient.invalidateQueries({ queryKey: accountKeys.apiKeys() }),
   })
 }

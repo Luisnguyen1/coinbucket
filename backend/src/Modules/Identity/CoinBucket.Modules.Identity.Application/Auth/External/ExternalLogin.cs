@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
@@ -31,8 +32,16 @@ public sealed record ExternalLoginCommand(
     string? Ticket = null
 ) : ICommand<ExternalLoginResult>;
 
-/// <summary><see cref="Session"/> is null for a link, because the user already has one.</summary>
-public sealed record ExternalLoginResult(AuthResult? Session, Guid UserId, bool Linked);
+/// <summary>
+/// <see cref="Session"/> is null for a link, because the user already has one, and for a sign-in that
+/// still owes a second factor (<see cref="Challenge"/>).
+/// </summary>
+public sealed record ExternalLoginResult(
+    AuthResult? Session,
+    Guid UserId,
+    bool Linked,
+    TwoFactorChallenge? Challenge = null
+);
 
 internal sealed class ExternalLoginValidator : AbstractValidator<ExternalLoginCommand>
 {
@@ -49,8 +58,13 @@ internal sealed class ExternalLoginHandler(
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
     IExternalLinkTicketStore tickets,
+    ITwoFactorChallengeStore twoFactorChallenges,
+    IPasskeyCredentialRepository passkeyCredentials,
     IEventBus eventBus,
     SecurityEventPublisher security,
+    ILoginAuditor loginAuditor,
+    IClientContext clientContext,
+    IGeoIpLocator geoIpLocator,
     TimeProvider timeProvider
 ) : ICommandHandler<ExternalLoginCommand, ExternalLoginResult>
 {
@@ -67,14 +81,40 @@ internal sealed class ExternalLoginHandler(
         var user = await userManager.FindByLoginAsync(command.Provider, command.ProviderKey);
         if (user is not null)
         {
+            var audit = Audit(user.Email ?? command.Email ?? string.Empty, null);
             if (await userManager.IsLockedOutAsync(user))
             {
+                await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Google, LoginFailureReasons.LockedOut, cancellationToken);
                 return IdentityErrors.LockedOut;
+            }
+
+            if (user.TwoFactorEnabled)
+            {
+                // A provider login is still only step 1 for a 2FA account: issue a challenge and let the
+                // browser complete it on the same second-factor screen as a password sign-in.
+                var challenge = await TwoFactorChallengeFactory.CreateAsync(
+                    twoFactorChallenges,
+                    passkeyCredentials,
+                    user.Id,
+                    cancellationToken
+                );
+
+                await loginAuditor.RecordFailureAsync(user.Id, user.Email!, audit, LoginMethods.Google, LoginFailureReasons.TwoFactorFailed, cancellationToken);
+                await security.PublishAsync(
+                    user.Id,
+                    SecurityActions.LoginTwoFactorRequired,
+                    user.Email,
+                    new Dictionary<string, string> { ["provider"] = command.Provider },
+                    cancellationToken
+                );
+
+                return new ExternalLoginResult(null, user.Id, false, challenge);
             }
 
             await userManager.ResetAccessFailedCountAsync(user);
 
-            var (session, _) = sessions.Create(user);
+            var (session, refreshToken) = await sessions.Create(user, cancellationToken: cancellationToken);
+            await loginAuditor.RecordSuccessAsync(user, audit with { SessionId = refreshToken.SessionId }, LoginMethods.Google, cancellationToken);
             await refreshTokens.SaveChangesAsync(cancellationToken);
             await security.PublishAsync(
                 user.Id,
@@ -124,7 +164,8 @@ internal sealed class ExternalLoginHandler(
             cancellationToken
         );
 
-        var (newSession, _) = sessions.Create(created);
+        var (newSession, newRefresh) = await sessions.Create(created, cancellationToken: cancellationToken);
+        await loginAuditor.RecordSuccessAsync(created, Audit(email, newRefresh.SessionId), LoginMethods.Google, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);
         await security.PublishAsync(
             created.Id,
@@ -184,6 +225,13 @@ internal sealed class ExternalLoginHandler(
         );
 
         return new ExternalLoginResult(null, user.Id, true);
+    }
+
+    private LoginAuditContext Audit(string email, Guid? sessionId)
+    {
+        var ip = clientContext.IpAddress;
+        var location = geoIpLocator.Locate(ip);
+        return new LoginAuditContext(email, ip, clientContext.UserAgent, location?.Country, location?.City, sessionId);
     }
 
     /// <summary>Provider names are free text; keep them printable and inside the profile limit.</summary>

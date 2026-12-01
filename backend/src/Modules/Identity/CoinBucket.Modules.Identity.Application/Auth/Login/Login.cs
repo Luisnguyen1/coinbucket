@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Identity.Application.Abstractions;
@@ -37,14 +38,14 @@ internal sealed class LoginHandler(
     UserManager<User> userManager,
     AuthSessionFactory sessions,
     IRefreshTokenRepository refreshTokens,
-    ILoginAttemptRepository loginAttempts,
-    ITokenService tokenService,
-    NewDeviceLoginAlerter newDeviceAlerter,
+    ITwoFactorChallengeStore twoFactorChallenges,
+    IPasskeyCredentialRepository passkeyCredentials,
     IAuthThrottle throttle,
     AccountEmailSender emails,
     SecurityEventPublisher security,
+    ILoginAuditor loginAuditor,
+    IGeoIpLocator geoIpLocator,
     IPasswordHasher<User> passwordHasher,
-    TimeProvider timeProvider,
     ILogger<LoginHandler> logger
 ) : ICommandHandler<LoginCommand, LoginOutcome>
 {
@@ -61,6 +62,14 @@ internal sealed class LoginHandler(
         // Per-account throttle, independent of the caller's IP (ACC-005).
         if (!(await throttle.HitAsync("login", email, cancellationToken)).IsAllowed)
         {
+            await loginAuditor.RecordFailureAsync(
+                null,
+                email,
+                AuditContext(command, null),
+                LoginMethods.Password,
+                LoginFailureReasons.Throttled,
+                cancellationToken
+            );
             return IdentityErrors.TooManyAttempts;
         }
 
@@ -74,6 +83,14 @@ internal sealed class LoginHandler(
 
         if (user is null)
         {
+            await loginAuditor.RecordFailureAsync(
+                null,
+                email,
+                AuditContext(command, null),
+                LoginMethods.Password,
+                LoginFailureReasons.UnknownUser,
+                cancellationToken
+            );
             return IdentityErrors.InvalidCredentials;
         }
 
@@ -86,7 +103,14 @@ internal sealed class LoginHandler(
         if (await userManager.IsLockedOutAsync(user))
         {
             logger.AccountLockedOut(user.Id, command.RemoteIp);
-            await RecordAsync(user, device, command, success: false, LoginFailureReasons.LockedOut, cancellationToken);
+            await loginAuditor.RecordFailureAsync(
+                user.Id,
+                user.Email!,
+                AuditContext(command, null),
+                LoginMethods.Password,
+                LoginFailureReasons.LockedOut,
+                cancellationToken
+            );
             return IdentityErrors.LockedOut;
         }
 
@@ -100,93 +124,83 @@ internal sealed class LoginHandler(
                 logger.AccountLockedOut(user.Id, command.RemoteIp);
                 await emails.SendAccountLockedEmailAsync(user, cancellationToken);
                 await security.PublishAsync(user.Id, SecurityActions.AccountLockedOut, email, null, cancellationToken);
-                await RecordAsync(
-                    user,
-                    device,
-                    command,
-                    success: false,
+                await loginAuditor.RecordFailureAsync(
+                    user.Id,
+                    user.Email!,
+                    AuditContext(command, null),
+                    LoginMethods.Password,
                     LoginFailureReasons.LockedOut,
                     cancellationToken
                 );
                 return IdentityErrors.InvalidCredentials;
             }
 
-            await RecordAsync(
-                user,
-                device,
-                command,
-                success: false,
-                LoginFailureReasons.InvalidCredentials,
+            await loginAuditor.RecordFailureAsync(
+                user.Id,
+                user.Email!,
+                AuditContext(command, null),
+                LoginMethods.Password,
+                LoginFailureReasons.InvalidPassword,
                 cancellationToken
             );
             return IdentityErrors.InvalidCredentials;
         }
 
-        await userManager.ResetAccessFailedCountAsync(user);
-
         if (user.TwoFactorEnabled)
         {
-            var ticket = tokenService.CreateTwoFactorTicket(user);
-            await RecordAsync(
-                user,
-                device,
-                command,
-                success: false,
-                LoginFailureReasons.TwoFactorPending,
+            // Do not reset the failure counter yet: the second factor still has to pass. A wrong code
+            // in step 2 counts toward the same lockout as a wrong password.
+            var challenge = await TwoFactorChallengeFactory.CreateAsync(
+                twoFactorChallenges,
+                passkeyCredentials,
+                user.Id,
                 cancellationToken
             );
-            return LoginOutcome.Challenge(new TwoFactorChallenge(ticket.Token, ticket.ExpiresAt));
+
+            await loginAuditor.RecordFailureAsync(
+                user.Id,
+                user.Email!,
+                AuditContext(command, null),
+                LoginMethods.Password,
+                LoginFailureReasons.TwoFactorFailed,
+                cancellationToken
+            );
+            await security.PublishAsync(
+                user.Id,
+                SecurityActions.LoginTwoFactorRequired,
+                email,
+                null,
+                cancellationToken
+            );
+            return LoginOutcome.Challenge(challenge);
         }
 
-        var (result, _) = sessions.Create(user, device);
-        await AlertNewDeviceAsync(user, device, cancellationToken);
-        await RecordAsync(user, device, command, success: true, null, cancellationToken);
+        await userManager.ResetAccessFailedCountAsync(user);
+
+        var (result, refreshToken) = await sessions.Create(user, device, cancellationToken);
+        await loginAuditor.RecordSuccessAsync(
+            user,
+            AuditContext(command, refreshToken.SessionId),
+            LoginMethods.Password,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
         await security.PublishAsync(user.Id, SecurityActions.LoginSucceeded, email, null, cancellationToken);
 
         return LoginOutcome.Complete(result);
     }
 
-    private async Task AlertNewDeviceAsync(User user, DeviceMetadata device, CancellationToken cancellationToken)
+    private LoginAuditContext AuditContext(LoginCommand command, Guid? sessionId)
     {
-        if (device.UserAgentFingerprint is null)
-        {
-            return;
-        }
-
-        var seen = await loginAttempts.HasSuccessfulLoginFromDeviceAsync(
-            user.Id,
-            device.UserAgentFingerprint,
-            cancellationToken
+        var location = geoIpLocator.Locate(command.RemoteIp);
+        return new LoginAuditContext(
+            command.Email.Trim(),
+            command.RemoteIp,
+            command.UserAgent,
+            location?.Country,
+            location?.City,
+            sessionId
         );
-        if (!seen)
-        {
-            await newDeviceAlerter.AlertAsync(user, device, cancellationToken);
-        }
-    }
-
-    private async Task RecordAsync(
-        User user,
-        DeviceMetadata device,
-        LoginCommand command,
-        bool success,
-        string? failureReason,
-        CancellationToken cancellationToken
-    )
-    {
-        loginAttempts.Add(
-            LoginAttempt.Record(
-                user.Id,
-                user.Email!,
-                command.RemoteIp,
-                device,
-                command.UserAgent,
-                success,
-                failureReason,
-                timeProvider.GetUtcNow()
-            )
-        );
-        await loginAttempts.SaveChangesAsync(cancellationToken);
     }
 
     internal static DeviceMetadata DescribeDevice(string? userAgent, string? remoteIp)

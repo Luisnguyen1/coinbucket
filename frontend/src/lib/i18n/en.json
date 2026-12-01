@@ -568,7 +568,8 @@
       "forgotPassword": "Forgot password?",
       "lockedOut": "This account is temporarily locked after too many failed attempts. It unlocks in 15 minutes.",
       "retryIn": "Try again in {{seconds}}s",
-      "passwordReset": "Your password has been reset. Please log in with your new password."
+      "passwordReset": "Your password has been reset. Please log in with your new password.",
+      "sessionRevoked": "Your session was revoked. Please sign in again."
     },
     "register": {
       "title": "Create account",
@@ -593,7 +594,8 @@
       "displayNameMax": "At most 50 characters",
       "passwordMin": "At least 8 characters",
       "passwordsNoMatch": "Passwords do not match",
-      "network": "Network error. Please try again."
+      "network": "Network error. Please try again.",
+      "generic": "Something went wrong. Please try again."
     },
     "twoFactor": {
       "title": "Two-factor authentication",
@@ -602,9 +604,24 @@
       "submit": "Verify",
       "back": "Back",
       "invalidCode": "The code is invalid or expired.",
-      "codeInvalid": "Invalid code"
+      "codeInvalid": "Invalid code",
+      "expiresIn": "Code expires in {{seconds}}s",
+      "challengeExpired": "The sign-in code expired. Please enter your password again.",
+      "useRecoveryCode": "Use a recovery code",
+      "useTotp": "Use the authenticator app instead",
+      "recoveryCodeLabel": "Recovery code",
+      "lowRecoveryCodes": "Only {{count}} recovery codes left.",
+      "securitySettingsLink": "Security settings"
     },
-    "account": "Your account"
+    "account": "Your account",
+    "notMe": {
+      "title": "Wasn't you?",
+      "description": "If you did not sign in, secure your account now.",
+      "warning": "This will sign out every session, reset your security stamp, and email you a password reset link.",
+      "confirm": "Lock all sessions and reset password",
+      "done": "If the link is valid, we secured the account. Check your email for password reset instructions.",
+      "error": "We could not process that request. The link may be invalid or expired, but your account remains protected."
+    }
   },
   "account": {
     "title": "Account",
@@ -639,7 +656,8 @@
       "pageOf": "Page {{page}} of {{total}}",
       "prevPage": "Prev",
       "nextPage": "Next",
-      "copyLabel": "Copy {{label}}"
+      "copyLabel": "Copy {{label}}",
+      "done": "Done"
     },
     "verifyEmail": {
       "title": "Verify your email",
@@ -677,7 +695,19 @@
         "alreadyEnabled": "2FA is already enabled on this account.",
         "invalidCode": "The code is invalid or expired.",
         "disableTitle": "Disable two-factor authentication?",
-        "disableDescription": "Enter your password and a current code to turn 2FA off. Your account will be protected by password only."
+        "disableDescription": "Enter your password and a current code to turn 2FA off. Your account will be protected by password only.",
+        "setupIntro": "Confirm your password to start setting up an authenticator app.",
+        "verifyHelp": "Enter the 6-digit code from your authenticator app.",
+        "recoveryIntro": "Save your recovery codes now — they will not be shown again.",
+        "emailNotVerifiedTitle": "Verify your email first",
+        "emailNotVerified": "You must verify your email address before changing two-factor authentication. Use the banner above to resend the verification email.",
+        "regenerateAction": "Regenerate codes",
+        "regenerateTitle": "Generate new recovery codes?",
+        "regenerateDescription": "Your current recovery codes will stop working. Confirm with your password and a current code.",
+        "recoveryCodesLeft": "{{count}} recovery codes left.",
+        "lowCodesTitle": "Recovery codes running low",
+        "lowCodes": "Generate a new set before you run out. Each code works only once.",
+        "codeOrRecoveryLabel": "Authenticator code or recovery code"
       },
       "sessions": {
         "title": "Active sessions",
@@ -689,7 +719,13 @@
         "unknownDevice": "Unknown device",
         "revoke": "Sign out",
         "revokeOne": "Sign out {{device}}",
-        "revokeAll": "Sign out all",
+        "revokeOneTitle": "Sign out this device?",
+        "revokeOneDescription": "{{device}} will be signed out. If it is this device, you will return to login.",
+        "revokeOthers": "Sign out other devices",
+        "revokeOthersTitle": "Sign out other devices?",
+        "revokeOthersDescription": "Every other session will end. This device stays signed in.",
+        "othersRevokedToast": "Other devices signed out.",
+        "revokeAll": "Sign out all devices",
         "revokeAllTitle": "Sign out all devices?",
         "revokeAllDescription": "Every session — including the one you're using now — will end and you will be signed out of the site.",
         "revokedToast": "Device signed out.",
@@ -707,7 +743,28 @@
         "result": "Result",
         "success": "Success",
         "failure": "Failed",
-        "empty": "No sign-ins recorded yet."
+        "empty": "No sign-ins recorded yet.",
+        "location": "Location",
+        "failureReasons": {
+          "unknown": "Unknown reason",
+          "InvalidCredentials": "Incorrect password",
+          "InvalidPassword": "Incorrect password",
+          "LockedOut": "Account locked",
+          "AccountLocked": "Account locked",
+          "Throttled": "Too many attempts, try again later",
+          "UnknownUser": "Incorrect email or password",
+          "TwoFactorFailed": "Two-factor verification failed",
+          "PasskeyFailed": "Passkey verification failed",
+          "ExternalLoginFailed": "External sign-in failed",
+          "AccountDeactivated": "Account deactivated",
+          "EmailNotVerified": "Email not verified"
+        },
+        "methods": {
+          "Password": "Password",
+          "Google": "Google",
+          "Passkey": "Passkey",
+          "TwoFactor": "Two-factor"
+        }
       },
       "antiPhishing": {
         "title": "Anti-phishing code",
@@ -716,7 +773,21 @@
         "save": "Save code",
         "savedToast": "Anti-phishing code saved. It will appear in future emails.",
         "lengthHint": "{{min}} to {{max}} characters.",
-        "codeLength": "The code must be {{min}} to {{max}} characters."
+        "codeLength": "The code must be {{min}} to {{max}} characters.",
+        "statusLabel": "Status:",
+        "set": "Set",
+        "notSet": "Not set",
+        "change": "Change code",
+        "remove": "Remove code",
+        "removedToast": "Anti-phishing code removed.",
+        "dialogTitle": "Set anti-phishing code",
+        "dialogDescription": "Enter a code you will recognize in every CoinBucket email. Password required; 2FA code required when 2FA is enabled.",
+        "removeTitle": "Remove anti-phishing code?",
+        "removeDescription": "CoinBucket emails will no longer include your anti-phishing code.",
+        "codeFormat": "Use 4-20 characters: letters, digits, _ or -.",
+        "twoFactorCode": "Two-factor code",
+        "invalidPassword": "Incorrect password.",
+        "invalidTwoFactorCode": "Invalid two-factor code."
       }
     },
     "apiKeys": {
@@ -739,7 +810,9 @@
         "scopes": "Scopes",
         "created": "Created",
         "lastUsed": "Last used",
-        "status": "Status"
+        "status": "Status",
+        "ipWhitelist": "IP whitelist",
+        "expires": "Expires"
       },
       "scopes": {
         "read": "Read — market and account data",
@@ -759,7 +832,13 @@
         "ipLabel": "IP whitelist (one per line)",
         "ipHint": "Leave empty to allow any IP. For the withdraw scope, add at least 1 IP.",
         "requires2FaLabel": "Require 2FA when using this key",
-        "submit": "Create key"
+        "submit": "Create key",
+        "twoFactorCode": "2FA code",
+        "twoFactorCodeHint": "Enter the 6-digit code from your authenticator app.",
+        "ipInvalid": "Enter one valid IPv4, IPv6, or CIDR per line.",
+        "withdrawLocked": "Add at least one IP/CIDR to the whitelist before enabling Withdraw.",
+        "withdrawRisk": "Withdraw allows asset movement. Use a strict IP whitelist and protect your secret.",
+        "readAlwaysOn": "Read is always enabled."
       },
       "secret": {
         "title": "Save your secret now",
@@ -779,7 +858,31 @@
         "description": "Send three headers: X-API-KEY (the key id), X-TIMESTAMP (milliseconds) and X-SIGNATURE (lowercase hex of the HMAC-SHA256 over the canonical string below).",
         "canonical": "Canonical string",
         "example": "Example (GET, empty body)",
-        "reference": "Full details live in the project's docs/api-keys.md."
+        "reference": "Full details live in the project's docs/api-keys.md.",
+        "docsLink": "Read API key signing docs"
+      },
+      "twoFactorRequiredTitle": "Two-factor authentication required",
+      "twoFactorRequiredBody": "Enable 2FA before creating API keys. This protects key creation, edits, and withdrawals.",
+      "enableTwoFactor": "Enable 2FA",
+      "neverExpires": "No expiry",
+      "expiresSoon": "Expires in {{days}} days",
+      "expired": "Expired",
+      "edit": "Edit",
+      "copyApiKey": "Copy API key",
+      "copied": "Copied",
+      "editDialog": {
+        "title": "Edit API key",
+        "description": "Changes apply immediately. Confirm with your 2FA code.",
+        "submit": "Save changes",
+        "savedToast": "API key updated.",
+        "saveFailed": "Could not update the API key. Please try again."
+      },
+      "errors": {
+        "withdrawNeedsIp": "Withdraw scope requires at least one whitelisted IP/CIDR.",
+        "invalidIpWhitelist": "One or more whitelist entries are invalid. Use IPv4, IPv6, or CIDR.",
+        "limitReached": "You have reached the maximum number of active API keys.",
+        "twoFactorRequired": "Two-factor authentication is required for this action.",
+        "generic": "Could not complete the request. Please try again."
       }
     },
     "kyc": {
@@ -1094,6 +1197,33 @@
         "self": "You cannot freeze your own account.",
         "fallback": "The action failed: {{message}}"
       }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "sidebarHint": "Manage your profile and sign-in sessions.",
+    "profile": {
+      "nav": "Profile",
+      "title": "Profile",
+      "description": "Your name and the preferences every device uses after sign-in.",
+      "loadError": "Could not load your profile: {{message}}",
+      "accountTitle": "Account",
+      "accountDescription": "Your display name is shown in the header and on shared pages.",
+      "preferencesTitle": "Preferences",
+      "preferencesDescription": "Currency, theme and time zone are stored on your account and applied on every login.",
+      "passwordTitle": "Password",
+      "passwordDescription": "Changing your password signs you out on every other device."
+    },
+    "sessions": {
+      "nav": "Sign-in sessions",
+      "title": "Sign-in sessions",
+      "description": "Review devices signed in to your account and revoke access.",
+      "loginHistoryLink": "View login history"
+    },
+    "loginHistory": {
+      "nav": "Login history",
+      "title": "Login history",
+      "description": "Recent sign-in attempts on your account in the last 90 days."
     }
   }
 }

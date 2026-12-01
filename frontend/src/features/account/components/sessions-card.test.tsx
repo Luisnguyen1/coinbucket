@@ -27,23 +27,23 @@ const sessions: Session[] = [
   {
     id: '11111111-1111-1111-1111-111111111111',
     deviceName: 'MacBook Pro',
-    browser: 'Firefox',
-    os: 'macOS',
-    ip: '203.0.113.10',
+    deviceType: 'Desktop',
+    ipAddress: '203.0.113.10',
+    country: 'US',
+    city: 'San Francisco',
     createdAt: '2026-11-01T08:00:00Z',
-    lastUsedAt: '2026-11-10T09:30:00Z',
-    expiresAt: '2026-12-01T08:00:00Z',
+    lastSeenAt: '2026-11-10T09:30:00Z',
     isCurrent: true,
   },
   {
     id: '22222222-2222-2222-2222-222222222222',
     deviceName: 'iPhone 15',
-    browser: 'Safari',
-    os: 'iOS',
-    ip: '198.51.100.7',
+    deviceType: 'Mobile',
+    ipAddress: '198.51.100.7',
+    country: 'VN',
+    city: 'Hanoi',
     createdAt: '2026-10-20T10:00:00Z',
-    lastUsedAt: '2026-11-09T18:00:00Z',
-    expiresAt: '2026-11-20T10:00:00Z',
+    lastSeenAt: '2026-11-09T18:00:00Z',
     isCurrent: false,
   },
 ]
@@ -90,7 +90,7 @@ describe('SessionsCard', () => {
     expect(within(dialog).getByText('Sign out all devices?')).toBeInTheDocument()
 
     await user.click(within(dialog).getByRole('button', { name: 'Sign out all' }))
-    await vi.waitFor(() => expect(securityApi.revokeAllSessions).toHaveBeenCalledTimes(1))
+    await vi.waitFor(() => expect(securityApi.revokeAllSessions).toHaveBeenCalledWith(true))
   })
 
   it('shows an empty state when there are no sessions', async () => {

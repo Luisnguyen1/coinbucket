@@ -19,6 +19,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WalletRouteImport } from './routes/wallet'
 import { Route as WatchlistRouteImport } from './routes/watchlist'
@@ -35,6 +36,12 @@ import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
 import { Route as AuthCallbackRouteImport } from './routes/auth.callback'
 import { Route as CoinsSlugRouteImport } from './routes/coins.$slug'
+import { Route as SecurityNotMeRouteImport } from './routes/security.not-me'
+import { Route as SettingsIndexRouteImport } from './routes/settings.index'
+import { Route as SettingsApiKeysRouteImport } from './routes/settings.api-keys'
+import { Route as SettingsLoginHistoryRouteImport } from './routes/settings.login-history'
+import { Route as SettingsProfileRouteImport } from './routes/settings.profile'
+import { Route as SettingsSessionsRouteImport } from './routes/settings.sessions'
 import { Route as TradeIndexRouteImport } from './routes/trade/index'
 import { Route as TradePairRouteImport } from './routes/trade/$pair'
 import { Route as AdminKycIndexRouteImport } from './routes/admin/kyc/index'
@@ -88,6 +95,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsRoute = SettingsRouteImport.update({
+  id: '/settings',
+  path: '/settings',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyEmailRoute = VerifyEmailRouteImport.update({
@@ -170,6 +182,36 @@ const CoinsSlugRoute = CoinsSlugRouteImport.update({
   path: '/coins/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SecurityNotMeRoute = SecurityNotMeRouteImport.update({
+  id: '/security/not-me',
+  path: '/security/not-me',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SettingsIndexRoute = SettingsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsApiKeysRoute = SettingsApiKeysRouteImport.update({
+  id: '/api-keys',
+  path: '/api-keys',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsLoginHistoryRoute = SettingsLoginHistoryRouteImport.update({
+  id: '/login-history',
+  path: '/login-history',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsProfileRoute = SettingsProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => SettingsRoute,
+} as any)
+const SettingsSessionsRoute = SettingsSessionsRouteImport.update({
+  id: '/sessions',
+  path: '/sessions',
+  getParentRoute: () => SettingsRoute,
+} as any)
 const TradeIndexRoute = TradeIndexRouteImport.update({
   id: '/trade/',
   path: '/trade/',
@@ -202,6 +244,7 @@ export interface FileRoutesByFullPath {
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
@@ -216,9 +259,15 @@ export interface FileRoutesByFullPath {
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/api-keys': typeof SettingsApiKeysRoute
+  '/settings/login-history': typeof SettingsLoginHistoryRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/settings/sessions': typeof SettingsSessionsRoute
   '/trade/$pair': typeof TradePairRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/trade/': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
@@ -246,9 +295,15 @@ export interface FileRoutesByTo {
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/api-keys': typeof SettingsApiKeysRoute
+  '/settings/login-history': typeof SettingsLoginHistoryRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/settings/sessions': typeof SettingsSessionsRoute
   '/trade/$pair': typeof TradePairRoute
   '/account': typeof AccountIndexRoute
   '/admin': typeof AdminIndexRoute
+  '/settings': typeof SettingsIndexRoute
   '/trade': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc': typeof AdminKycIndexRoute
@@ -265,6 +320,7 @@ export interface FileRoutesById {
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/settings': typeof SettingsRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
@@ -279,9 +335,15 @@ export interface FileRoutesById {
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/coins/$slug': typeof CoinsSlugRoute
+  '/security/not-me': typeof SecurityNotMeRoute
+  '/settings/api-keys': typeof SettingsApiKeysRoute
+  '/settings/login-history': typeof SettingsLoginHistoryRoute
+  '/settings/profile': typeof SettingsProfileRoute
+  '/settings/sessions': typeof SettingsSessionsRoute
   '/trade/$pair': typeof TradePairRoute
   '/account/': typeof AccountIndexRoute
   '/admin/': typeof AdminIndexRoute
+  '/settings/': typeof SettingsIndexRoute
   '/trade/': typeof TradeIndexRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
@@ -299,6 +361,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/register'
     | '/reset-password'
+    | '/settings'
     | '/verify-email'
     | '/wallet'
     | '/watchlist'
@@ -313,9 +376,15 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/coins/$slug'
+    | '/security/not-me'
+    | '/settings/api-keys'
+    | '/settings/login-history'
+    | '/settings/profile'
+    | '/settings/sessions'
     | '/trade/$pair'
     | '/account/'
     | '/admin/'
+    | '/settings/'
     | '/trade/'
     | '/admin/kyc/limits'
     | '/admin/kyc/'
@@ -343,9 +412,15 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/coins/$slug'
+    | '/security/not-me'
+    | '/settings/api-keys'
+    | '/settings/login-history'
+    | '/settings/profile'
+    | '/settings/sessions'
     | '/trade/$pair'
     | '/account'
     | '/admin'
+    | '/settings'
     | '/trade'
     | '/admin/kyc/limits'
     | '/admin/kyc'
@@ -361,6 +436,7 @@ export interface FileRouteTypes {
     | '/portfolio'
     | '/register'
     | '/reset-password'
+    | '/settings'
     | '/verify-email'
     | '/wallet'
     | '/watchlist'
@@ -375,9 +451,15 @@ export interface FileRouteTypes {
     | '/admin/users'
     | '/auth/callback'
     | '/coins/$slug'
+    | '/security/not-me'
+    | '/settings/api-keys'
+    | '/settings/login-history'
+    | '/settings/profile'
+    | '/settings/sessions'
     | '/trade/$pair'
     | '/account/'
     | '/admin/'
+    | '/settings/'
     | '/trade/'
     | '/admin/kyc/limits'
     | '/admin/kyc/'
@@ -394,11 +476,13 @@ export interface RootRouteChildren {
   PortfolioRoute: typeof PortfolioRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SettingsRoute: typeof SettingsRouteWithChildren
   VerifyEmailRoute: typeof VerifyEmailRoute
   WalletRoute: typeof WalletRoute
   WatchlistRoute: typeof WatchlistRoute
   AuthCallbackRoute: typeof AuthCallbackRoute
   CoinsSlugRoute: typeof CoinsSlugRoute
+  SecurityNotMeRoute: typeof SecurityNotMeRoute
   TradePairRoute: typeof TradePairRoute
   TradeIndexRoute: typeof TradeIndexRoute
 }
@@ -473,6 +557,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings': {
+      id: '/settings'
+      path: '/settings'
+      fullPath: '/settings'
+      preLoaderRoute: typeof SettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify-email': {
@@ -587,6 +678,48 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof CoinsSlugRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/security/not-me': {
+      id: '/security/not-me'
+      path: '/security/not-me'
+      fullPath: '/security/not-me'
+      preLoaderRoute: typeof SecurityNotMeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/settings/': {
+      id: '/settings/'
+      path: '/'
+      fullPath: '/settings/'
+      preLoaderRoute: typeof SettingsIndexRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/api-keys': {
+      id: '/settings/api-keys'
+      path: '/api-keys'
+      fullPath: '/settings/api-keys'
+      preLoaderRoute: typeof SettingsApiKeysRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/login-history': {
+      id: '/settings/login-history'
+      path: '/login-history'
+      fullPath: '/settings/login-history'
+      preLoaderRoute: typeof SettingsLoginHistoryRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/profile': {
+      id: '/settings/profile'
+      path: '/profile'
+      fullPath: '/settings/profile'
+      preLoaderRoute: typeof SettingsProfileRouteImport
+      parentRoute: typeof SettingsRoute
+    }
+    '/settings/sessions': {
+      id: '/settings/sessions'
+      path: '/sessions'
+      fullPath: '/settings/sessions'
+      preLoaderRoute: typeof SettingsSessionsRouteImport
+      parentRoute: typeof SettingsRoute
+    }
     '/trade/': {
       id: '/trade/'
       path: '/trade'
@@ -662,6 +795,26 @@ const AdminRouteChildren: AdminRouteChildren = {
 
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
+interface SettingsRouteChildren {
+  SettingsApiKeysRoute: typeof SettingsApiKeysRoute
+  SettingsLoginHistoryRoute: typeof SettingsLoginHistoryRoute
+  SettingsProfileRoute: typeof SettingsProfileRoute
+  SettingsSessionsRoute: typeof SettingsSessionsRoute
+  SettingsIndexRoute: typeof SettingsIndexRoute
+}
+
+const SettingsRouteChildren: SettingsRouteChildren = {
+  SettingsApiKeysRoute: SettingsApiKeysRoute,
+  SettingsLoginHistoryRoute: SettingsLoginHistoryRoute,
+  SettingsProfileRoute: SettingsProfileRoute,
+  SettingsSessionsRoute: SettingsSessionsRoute,
+  SettingsIndexRoute: SettingsIndexRoute,
+}
+
+const SettingsRouteWithChildren = SettingsRoute._addFileChildren(
+  SettingsRouteChildren,
+)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRouteRoute: AccountRouteRouteWithChildren,
@@ -673,11 +826,13 @@ const rootRouteChildren: RootRouteChildren = {
   PortfolioRoute: PortfolioRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SettingsRoute: SettingsRouteWithChildren,
   VerifyEmailRoute: VerifyEmailRoute,
   WalletRoute: WalletRoute,
   WatchlistRoute: WatchlistRoute,
   AuthCallbackRoute: AuthCallbackRoute,
   CoinsSlugRoute: CoinsSlugRoute,
+  SecurityNotMeRoute: SecurityNotMeRoute,
   TradePairRoute: TradePairRoute,
   TradeIndexRoute: TradeIndexRoute,
 }

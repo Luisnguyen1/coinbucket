@@ -15,7 +15,7 @@ internal sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordCo
     {
         RuleFor(c => c.UserId).NotEmpty();
         RuleFor(c => c.Token).NotEmpty().MaximumLength(4096);
-        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(8).MaximumLength(128);
+        RuleFor(c => c.NewPassword).NotEmpty().MinimumLength(12).MaximumLength(128);
     }
 }
 
@@ -27,6 +27,7 @@ internal sealed class ResetPasswordValidator : AbstractValidator<ResetPasswordCo
 internal sealed class ResetPasswordHandler(
     UserManager<User> userManager,
     IRefreshTokenRepository refreshTokens,
+    ISessionRevocationList revocationList,
     IBreachedPasswordChecker breachedPasswords,
     TimeProvider timeProvider
 ) : ICommandHandler<ResetPasswordCommand>
@@ -59,8 +60,15 @@ internal sealed class ResetPasswordHandler(
 
         // A reset means the old credential may be compromised: kill every session.
         var now = timeProvider.GetUtcNow();
-        await refreshTokens.RevokeAllForUserAsync(user.Id, now, cancellationToken);
+        var revokedSessionIds = await refreshTokens.RevokeAllForUserAsync(
+            user.Id,
+            now,
+            RevokedReason.PasswordReset,
+            null,
+            cancellationToken
+        );
         await refreshTokens.SaveChangesAsync(cancellationToken);
+        await revocationList.RevokeManyAsync(revokedSessionIds, cancellationToken);
 
         return Result.Success();
     }

@@ -1,96 +1,147 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Infrastructure;
-using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using CoinBucket.Modules.Identity.Application.Account.TwoFactor;
 using CoinBucket.Modules.Identity.Application.Auth;
-using CoinBucket.Modules.Identity.Application.Auth.Login2Fa;
-using CoinBucket.Modules.Identity.Application.Auth.TwoFactor;
+using CoinBucket.Modules.Identity.Application.Auth.LoginTwoFactor;
+using CoinBucket.Modules.Identity.Domain.Users;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Routing;
-using QRCoder;
 
 namespace CoinBucket.Modules.Identity.Infrastructure.Endpoints;
 
-/// <summary>Setup response: the otpauth URI for manual entry plus a ready-to-render QR code PNG (base64).</summary>
-public sealed record TwoFactorSetupResponse(string OtpauthUri, string QrCodePngBase64)
-{
-    public static TwoFactorSetupResponse From(TwoFactorSetupDto setup) =>
-        new(setup.OtpauthUri, Convert.ToBase64String(RenderQrPng(setup.OtpauthUri)));
+public sealed record TwoFactorStatusResponse(bool Enabled, int RecoveryCodesLeft);
 
-    private static byte[] RenderQrPng(string content)
-    {
-        using var generator = new QRCodeGenerator();
-        using var data = generator.CreateQrCode(content, QRCodeGenerator.ECCLevel.M);
-        using var qr = new PngByteQRCode(data);
-        return qr.GetGraphic(pixelsPerModule: 4);
-    }
+public sealed record TwoFactorSetupRequest(string Password);
+
+public sealed record TwoFactorSetupResponse(string SharedKey, string AuthenticatorUri);
+
+public sealed record TwoFactorEnableRequest(string Code);
+
+public sealed record TwoFactorEnabledResponse(IReadOnlyList<string> RecoveryCodes);
+
+public sealed record TwoFactorDisableRequest(string Password, string Code);
+
+public sealed record RegenerateRecoveryCodesRequest(string Password, string Code);
+
+internal sealed class GetTwoFactorStatusEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapGet(
+                "api/account/2fa",
+                async (
+                    IUserContext userContext,
+                    UserManager<User> userManager,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetTwoFactorStatusQuery, TwoFactorStatusDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
+                    {
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
+                    }
+
+                    var result = await handler.Handle(
+                        new GetTwoFactorStatusQuery(userContext.UserId),
+                        cancellationToken
+                    );
+                    return result.Match(status =>
+                        Results.Ok(new TwoFactorStatusResponse(status.Enabled, status.RecoveryCodesLeft))
+                    );
+                }
+            )
+            .WithName("GetTwoFactorStatus")
+            .WithTags(Tags.Auth)
+            .RequireAuthorization(IdentityAuthorizationPolicies.EmailVerified)
+            .RequireRateLimiting(RateLimitPolicies.Sensitive)
+            .Produces<TwoFactorStatusResponse>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden);
 }
 
 internal sealed class TwoFactorSetupEndpoint : IEndpoint
 {
-    public sealed record TwoFactorSetupRequest(string Password);
-
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost(
-                "api/auth/2fa/setup",
+                "api/account/2fa/setup",
                 async (
-                    TwoFactorSetupRequest request,
-                    HttpContext http,
-                    ICommandHandler<SetupTwoFactorCommand, TwoFactorSetupDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorSetupRequest request,
+                    IUserContext userContext,
+                    UserManager<User> userManager,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<BeginTwoFactorSetupCommand, TwoFactorSetupDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var userId = http.User.GetUserId();
-                    if (userId is null)
+                    if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Unauthorized();
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
-                        new SetupTwoFactorCommand(userId.Value, request.Password),
+                        new BeginTwoFactorSetupCommand(userContext.UserId, request.Password),
                         cancellationToken
                     );
-                    return result.Match(setup => Results.Ok(TwoFactorSetupResponse.From(setup)));
+                    return result.Match(setup =>
+                        Results.Ok(new TwoFactorSetupResponse(setup.SharedKey, setup.AuthenticatorUri))
+                    );
                 }
             )
             .WithName("SetupTwoFactor")
             .WithTags(Tags.Auth)
-            .RequireAuthorization()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .RequireAuthorization(IdentityAuthorizationPolicies.EmailVerified)
+            .RequireRateLimiting(RateLimitPolicies.Sensitive)
             .Produces<TwoFactorSetupResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
 
-/// <summary>Enable response: the ten recovery codes in plain text, shown exactly once.</summary>
-public sealed record TwoFactorEnabledResponse(IReadOnlyList<string> RecoveryCodes);
-
 internal sealed class TwoFactorEnableEndpoint : IEndpoint
 {
-    public sealed record TwoFactorEnableRequest(string Password, string Code);
-
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost(
-                "api/auth/2fa/enable",
+                "api/account/2fa/enable",
                 async (
-                    TwoFactorEnableRequest request,
-                    HttpContext http,
-                    ICommandHandler<EnableTwoFactorCommand, TwoFactorEnabledDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorEnableRequest request,
+                    IUserContext userContext,
+                    UserManager<User> userManager,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<EnableTwoFactorCommand, TwoFactorEnabledDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var userId = http.User.GetUserId();
-                    if (userId is null)
+                    if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Unauthorized();
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
-                        new EnableTwoFactorCommand(userId.Value, request.Password, request.Code),
+                        new EnableTwoFactorCommand(userContext.UserId, request.Code),
                         cancellationToken
                     );
                     return result.Match(enabled => Results.Ok(new TwoFactorEnabledResponse(enabled.RecoveryCodes)));
@@ -98,37 +149,42 @@ internal sealed class TwoFactorEnableEndpoint : IEndpoint
             )
             .WithName("EnableTwoFactor")
             .WithTags(Tags.Auth)
-            .RequireAuthorization()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .RequireAuthorization(IdentityAuthorizationPolicies.EmailVerified)
+            .RequireRateLimiting(RateLimitPolicies.Sensitive)
             .Produces<TwoFactorEnabledResponse>()
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status409Conflict);
 }
 
 internal sealed class TwoFactorDisableEndpoint : IEndpoint
 {
-    public sealed record TwoFactorDisableRequest(string Password, string Code);
-
     public void MapEndpoint(IEndpointRouteBuilder app) =>
         app.MapPost(
-                "api/auth/2fa/disable",
+                "api/account/2fa/disable",
                 async (
-                    TwoFactorDisableRequest request,
-                    HttpContext http,
-                    ICommandHandler<DisableTwoFactorCommand> handler,
+                    [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorDisableRequest request,
+                    IUserContext userContext,
+                    UserManager<User> userManager,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<DisableTwoFactorCommand> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var userId = http.User.GetUserId();
-                    if (userId is null)
+                    if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
                     {
-                        return Results.Unauthorized();
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
                     }
 
                     var result = await handler.Handle(
-                        new DisableTwoFactorCommand(userId.Value, request.Password, request.Code),
+                        new DisableTwoFactorCommand(userContext.UserId, request.Password, request.Code),
                         cancellationToken
                     );
                     return result.Match(Results.NoContent);
@@ -136,71 +192,151 @@ internal sealed class TwoFactorDisableEndpoint : IEndpoint
             )
             .WithName("DisableTwoFactor")
             .WithTags(Tags.Auth)
-            .RequireAuthorization()
-            .RequireRateLimiting(RateLimitPolicies.Auth)
+            .RequireAuthorization(IdentityAuthorizationPolicies.EmailVerified)
+            .RequireRateLimiting(RateLimitPolicies.Sensitive)
             .Produces(StatusCodes.Status204NoContent)
             .ProducesValidationProblem()
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 }
+
+internal sealed class RegenerateRecoveryCodesEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/account/2fa/recovery-codes",
+                async (
+                    [Microsoft.AspNetCore.Mvc.FromBody] RegenerateRecoveryCodesRequest request,
+                    IUserContext userContext,
+                    UserManager<User> userManager,
+                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<RegenerateRecoveryCodesCommand, TwoFactorEnabledDto> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    if (!await TwoFactorEndpointHelpers.IsEmailVerifiedAsync(userManager, userContext.UserId))
+                    {
+                        return Results.Problem(
+                            statusCode: 403,
+                            title: IdentityErrors.EmailNotVerified.Description,
+                            extensions: new Dictionary<string, object?>
+                            {
+                                ["code"] = IdentityErrors.EmailNotVerified.Code,
+                            }
+                        );
+                    }
+
+                    var result = await handler.Handle(
+                        new RegenerateRecoveryCodesCommand(userContext.UserId, request.Password, request.Code),
+                        cancellationToken
+                    );
+                    return result.Match(enabled => Results.Ok(new TwoFactorEnabledResponse(enabled.RecoveryCodes)));
+                }
+            )
+            .WithName("RegenerateRecoveryCodes")
+            .WithTags(Tags.Auth)
+            .RequireAuthorization(IdentityAuthorizationPolicies.EmailVerified)
+            .RequireRateLimiting(RateLimitPolicies.Sensitive)
+            .Produces<TwoFactorEnabledResponse>()
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+}
+
+internal static class TwoFactorEndpointHelpers
+{
+    internal static async Task<bool> IsEmailVerifiedAsync(UserManager<User> userManager, Guid userId)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        return user?.EmailConfirmed == true;
+    }
+}
+
+/// <summary>Full session returned by step 2 of sign-in; <see cref="RecoveryCodesLeft"/> is set when a recovery code was used.</summary>
+public sealed record TwoFactorLoginResponse(
+    string AccessToken,
+    DateTimeOffset ExpiresAt,
+    UserDto User,
+    int? RecoveryCodesLeft
+);
 
 internal sealed class TwoFactorLoginEndpoint : IEndpoint
 {
-    public sealed record TwoFactorLoginRequest(string Ticket, string Code);
+    /// <summary>
+    /// Accepts both the current <c>challengeToken</c> and the legacy <c>ticket</c> field, and a TOTP code
+    /// or a recovery code in either <c>code</c> (legacy clients) or <c>recoveryCode</c>.
+    /// </summary>
+    public sealed record TwoFactorLoginRequest(
+        string? ChallengeToken,
+        string? Ticket,
+        string? Code,
+        string? RecoveryCode
+    )
+    {
+        public string Token => ChallengeToken ?? Ticket ?? string.Empty;
+    }
 
-    public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapPost(
-                "api/auth/login-2fa",
-                async (
-                    TwoFactorLoginRequest request,
-                    ICommandHandler<Login2FaCommand, AuthResult> handler,
-                    HttpContext http,
-                    CancellationToken cancellationToken
-                ) =>
-                {
-                    var result = await handler.Handle(
-                        new Login2FaCommand(
-                            request.Ticket,
-                            request.Code,
-                            http.Connection.RemoteIpAddress?.ToString(),
-                            http.Request.Headers.UserAgent.ToString()
-                        ),
-                        cancellationToken
-                    );
-                    return result.Match(auth =>
-                    {
-                        RefreshTokenCookie.Append(http, auth);
-                        return Results.Ok(AuthResponse.From(auth));
-                    });
-                }
-            )
-            .WithName("LoginTwoFactor")
+    public void MapEndpoint(IEndpointRouteBuilder app)
+    {
+        Map(app, "api/auth/login/2fa", "LoginTwoFactor");
+        Map(app, "api/auth/login-2fa", "LoginTwoFactorLegacy");
+    }
+
+    private static void Map(IEndpointRouteBuilder app, string path, string name) =>
+        app.MapPost(path, HandleAsync)
+            .WithName(name)
             .WithTags(Tags.Auth)
-            .RequireRateLimiting(RateLimitPolicies.Auth)
-            .Produces<AuthResponse>()
+            .RequireRateLimiting(RateLimitPolicies.AuthLogin)
+            .Produces<TwoFactorLoginResponse>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status401Unauthorized)
-            .ProducesProblem(StatusCodes.Status403Forbidden);
-}
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
-internal sealed class GetTwoFactorStatusEndpoint : IEndpoint
-{
-    public void MapEndpoint(IEndpointRouteBuilder app) =>
-        app.MapGet(
-                "api/auth/2fa/status",
-                async (
-                    IUserContext user,
-                    IQueryHandler<GetTwoFactorStatusQuery, TwoFactorStatusDto> handler,
-                    CancellationToken cancellationToken
-                ) =>
-                {
-                    var result = await handler.Handle(new GetTwoFactorStatusQuery(user.UserId), cancellationToken);
-                    return result.Match(Results.Ok);
-                }
-            )
-            .WithName("GetTwoFactorStatus")
-            .WithTags(Tags.Auth)
-            .RequireAuthorization()
-            .Produces<TwoFactorStatusDto>()
-            .ProducesProblem(StatusCodes.Status401Unauthorized);
+    private static async Task<IResult> HandleAsync(
+        [Microsoft.AspNetCore.Mvc.FromBody] TwoFactorLoginRequest request,
+        [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<CompleteTwoFactorLoginCommand, TwoFactorLoginResult> handler,
+        HttpContext http,
+        CancellationToken cancellationToken
+    )
+    {
+        // A legacy client sends either kind of code in `code`; anything that is not a 6-digit TOTP value
+        // after removing spaces/dashes is treated as a recovery code.
+        var code = request.Code;
+        var recoveryCode = request.RecoveryCode;
+        if (recoveryCode is null && code is not null)
+        {
+            var compact = code.Replace(" ", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal);
+            if (compact.Length != 6 || !compact.All(char.IsDigit))
+            {
+                recoveryCode = code;
+                code = null;
+            }
+        }
+
+        var result = await handler.Handle(
+            new CompleteTwoFactorLoginCommand(
+                request.Token,
+                code,
+                recoveryCode,
+                http.Connection.RemoteIpAddress?.ToString(),
+                http.Request.Headers.UserAgent.ToString()
+            ),
+            cancellationToken
+        );
+
+        return result.Match(login =>
+        {
+            RefreshTokenCookie.Append(http, login.Session);
+            return Results.Ok(
+                new TwoFactorLoginResponse(
+                    login.Session.AccessToken,
+                    login.Session.AccessTokenExpiresAt,
+                    login.Session.User,
+                    login.RecoveryCodesLeft
+                )
+            );
+        });
+    }
 }

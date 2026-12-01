@@ -1,3 +1,4 @@
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Application;
@@ -12,6 +13,7 @@ using CoinBucket.Modules.Identity.Infrastructure.Database;
 using CoinBucket.Modules.Identity.Infrastructure.Email;
 using CoinBucket.Modules.Identity.Infrastructure.Endpoints;
 using CoinBucket.Modules.Identity.Infrastructure.Security;
+using CoinBucket.Modules.Identity.Infrastructure.Workers;
 using Fido2NetLib;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -35,6 +37,9 @@ public static class IdentityAuthorizationPolicies
 {
     /// <summary>Admin user management console: search, freeze/unfreeze, force logout (ADM-002).</summary>
     public const string UsersAdmin = "users-admin";
+
+    /// <summary>Requires an authenticated user with a verified email (ACC-003 / SEC-001).</summary>
+    public const string EmailVerified = "email-verified";
 }
 
 public static class IdentityModule
@@ -47,18 +52,24 @@ public static class IdentityModule
             .AddIdentityCore<User>(options =>
             {
                 options.User.RequireUniqueEmail = true;
-                options.Password.RequiredLength = 8;
-                options.Password.RequireDigit = true;
-                options.Password.RequireLowercase = true;
-                options.Password.RequireUppercase = true;
+                options.Password.RequiredLength = 12;
+                options.Password.RequireDigit = false;
+                options.Password.RequireLowercase = false;
+                options.Password.RequireUppercase = false;
                 options.Password.RequireNonAlphanumeric = false;
+                options.Password.RequiredUniqueChars = 4;
                 options.Lockout.MaxFailedAccessAttempts = 5;
                 options.Lockout.DefaultLockoutTimeSpan = TimeSpan.FromMinutes(15);
                 options.Lockout.AllowedForNewUsers = true;
             })
             .AddRoles<IdentityRole<Guid>>()
             .AddEntityFrameworkStores<IdentityModuleDbContext>()
-            .AddDefaultTokenProviders();
+            .AddDefaultTokenProviders()
+            .AddPasswordValidator<PwnedPasswordValidator>()
+            .AddPasswordValidator<UserInfoPasswordValidator>();
+
+        // SEC-001: encrypted authenticator keys + hashed recovery codes.
+        services.AddScoped<IUserStore<User>, CoinBucketUserStore>();
 
         // Email confirmation and password reset tokens are single-use and expire after 30 minutes (ACC-003/004).
         services.Configure<DataProtectionTokenProviderOptions>(options =>
@@ -94,7 +105,7 @@ public static class IdentityModule
         services
             .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
             .AddJwtBearer()
-            .AddScheme<ApiKeyOptions, ApiKeyAuthenticationHandler>(ApiKeyAuthDefaults.Scheme, _ => { });
+            .AddScheme<ApiKeyAuthenticationOptions, ApiKeyAuthenticationHandler>(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme, _ => { });
         services
             .AddOptions<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme)
             .Configure<IOptions<JwtOptions>>(
@@ -126,6 +137,23 @@ public static class IdentityModule
                             }
 
                             return Task.CompletedTask;
+                        },
+                        OnTokenValidated = async context =>
+                        {
+                            var sessionId = context.Principal?.GetSessionId();
+                            if (sessionId is null)
+                            {
+                                return;
+                            }
+
+                            var revocationList =
+                                context.HttpContext.RequestServices.GetRequiredService<ISessionRevocationList>();
+                            if (
+                                await revocationList.IsRevokedAsync(sessionId.Value, context.HttpContext.RequestAborted)
+                            )
+                            {
+                                context.Fail("session_revoked");
+                            }
                         },
                     };
                 }
@@ -170,51 +198,50 @@ public static class IdentityModule
 
         services.AddAuthorization(options =>
         {
-            // API-key access (SEC-005). The public trading API in a later wave reuses these policies.
             options.AddPolicy(
-                ApiKeyAuthDefaults.Policy,
-                policy => policy.AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme).RequireAuthenticatedUser()
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyRead,
+                p => p.AddAuthenticationSchemes(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireClaim(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ScopeClaimType, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ReadScope)
             );
             options.AddPolicy(
-                ApiKeyScopes.Read,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
-                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Read)
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyTrade,
+                p => p.AddAuthenticationSchemes(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireClaim(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ScopeClaimType, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.TradeScope)
             );
             options.AddPolicy(
-                ApiKeyScopes.Trade,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
-                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Trade)
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.ApiKeyWithdraw,
+                p => p.AddAuthenticationSchemes(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireClaim(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ScopeClaimType, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.WithdrawScope)
             );
             options.AddPolicy(
-                ApiKeyScopes.Withdraw,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(ApiKeyAuthDefaults.Scheme)
-                        .RequireClaim(ApiKeyScopes.ClaimType, ApiKeyScopes.Withdraw)
-            );
-            options.AddPolicy(
-                ApiKeyPolicyNames.UserOrApiKey,
-                policy =>
-                    policy
-                        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, ApiKeyAuthDefaults.Scheme)
-                        .RequireAuthenticatedUser()
-                        .AddRequirements(new ApiKeyReadScopeRequirement())
+                CoinBucket.BuildingBlocks.Infrastructure.Authentication.AuthorizationPolicies.UserOrApiKeyRead,
+                p => p.AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme, CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.Scheme)
+                    .RequireAuthenticatedUser()
+                    .AddRequirements(new UserOrApiKeyReadRequirement())
             );
             // Admin user management (ADM-002); the role is seeded by AdminRoleSeeder.
             options.AddPolicy(
                 IdentityAuthorizationPolicies.UsersAdmin,
                 policy => policy.RequireRole(IdentityAuthorizationPolicies.UsersAdmin)
             );
+            options.AddPolicy(
+                IdentityAuthorizationPolicies.EmailVerified,
+                policy =>
+                    policy
+                        .AddAuthenticationSchemes(JwtBearerDefaults.AuthenticationScheme)
+                        .RequireAuthenticatedUser()
+                        .AddRequirements(new EmailVerifiedRequirement())
+            );
         });
 
-        services.AddSingleton<IAuthorizationHandler, ApiKeyReadScopeAuthorizationHandler>();
+        services.AddSingleton<IAuthorizationHandler, UserOrApiKeyReadAuthorizationHandler>();
+        services.AddScoped<IAuthorizationHandler, EmailVerifiedAuthorizationHandler>();
 
-        services.Configure<ApiKeyOptions>(configuration.GetSection(ApiKeyOptions.SectionName));
-        services.AddOptions<HibpOptions>().Bind(configuration.GetSection(HibpOptions.SectionName));
+        services.Configure<ApiKeyAuthenticationOptions>(configuration.GetSection(ApiKeyAuthenticationOptions.SectionName));
+        services
+            .AddOptions<HibpOptions>()
+            .Bind(configuration.GetSection(HibpOptions.SectionName))
+            .Bind(configuration.GetSection("PasswordPolicy"));
 
         // Recoverable secrets are encrypted per purpose with Data Protection (AES-GCM).
         services.AddKeyedScoped<ISecretProtector>(
@@ -244,6 +271,8 @@ public static class IdentityModule
                     var hibp = sp.GetRequiredService<IOptions<HibpOptions>>().Value;
                     client.BaseAddress = new Uri(hibp.BaseUrl);
                     client.DefaultRequestHeaders.Add("Accept", "text/plain");
+                    client.DefaultRequestHeaders.Add("Add-Padding", "true");
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket");
                 }
             )
             .AddStandardResilienceHandler(options =>
@@ -251,20 +280,33 @@ public static class IdentityModule
                 // Minimum allowed retry count is 1; the 3s total timeout still caps worst-case latency.
                 options.Retry.MaxRetryAttempts = 1;
                 options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(2);
-                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(3);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(5);
             });
 
         services.AddScoped<ITokenService, JwtTokenService>();
         services.AddScoped<IRefreshTokenRepository, RefreshTokenRepository>();
+        services.AddScoped<IUserSessionRepository, UserSessionRepository>();
+        services.AddScoped<ISessionRevocationList, RedisSessionRevocationList>();
+        services.AddSingleton<IUserAgentParser, UaParserUserAgentParser>();
         services.AddScoped<IRecoveryCodeRepository, RecoveryCodeRepository>();
         services.AddScoped<ILoginAttemptRepository, LoginAttemptRepository>();
+        services.AddScoped<IKnownDeviceRepository, KnownDeviceRepository>();
         services.AddScoped<IApiKeyRepository, ApiKeyRepository>();
+        services.AddScoped<IApiKeySecretProtector, DataProtectionApiKeySecretProtector>();
+        services.AddScoped<IApiKeySecurityNotifier, ApiKeySecurityNotifier>();
+        services.AddScoped<IApiKeyLookup, ApiKeyLookup>();
+        services.AddSingleton<IApiKeyReplayGuard, RedisApiKeyReplayGuard>();
+        services.AddSingleton<IApiKeyLastUsedThrottle, RedisApiKeyLastUsedThrottle>();
         services.AddScoped<IPasskeyCredentialRepository, PasskeyCredentialRepository>();
         services.AddScoped<AuthSessionFactory>();
         services.AddScoped<IEmailSender, QueuedEmailSender>();
         services.AddSingleton<IAuthThrottle, RedisAuthThrottle>();
         services.AddScoped<IExternalLinkTicketStore, RedisExternalLinkTicketStore>();
         services.AddScoped<SecurityEventPublisher>();
+        services.AddScoped<ILoginAuditor, LoginAuditor>();
+        services.AddScoped<INotMeService, NotMeService>();
+        services.AddScoped<ITotpReplayGuard, RedisTotpReplayGuard>();
+        services.AddScoped<ITwoFactorChallengeStore, RedisTwoFactorChallengeStore>();
 
         // Passkeys (SEC-007): WebAuthn relying party config from Identity:Passkeys (dev defaults:
         // localhost + Vite origin); challenges are single-use entries in Redis for a few minutes.
@@ -296,6 +338,7 @@ public static class IdentityModule
         // Role claims are enriched per request (fresh revocation) and staff roles are seeded at startup.
         services.AddScoped<Microsoft.AspNetCore.Authentication.IClaimsTransformation, RolesClaimsTransformation>();
         services.AddHostedService<AdminRoleSeeder>();
+        services.AddHostedService<IdentityCleanupWorker>();
 
         services.AddIdentityApplication();
         services.AddEndpoints(typeof(IdentityModule).Assembly);

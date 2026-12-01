@@ -8,17 +8,11 @@ import { isProblemCode } from '@/lib/api/client'
 import { applyServerErrors } from '@/lib/forms'
 
 import { FormField } from '@/features/auth/components/form-field'
+import { passwordHint, passwordSchema } from '@/features/auth/lib/password'
 
 import { useChangePassword } from '../hooks/use-account'
 
-// Mirrors the backend Identity password policy.
-const password = z
-  .string()
-  .min(8, 'At least 8 characters')
-  .max(128, 'At most 128 characters')
-  .regex(/[0-9]/, 'Must contain a digit')
-  .regex(/[a-z]/, 'Must contain a lowercase letter')
-  .regex(/[A-Z]/, 'Must contain an uppercase letter')
+const password = passwordSchema
 
 const schema = z
   .object({
@@ -41,6 +35,7 @@ export function ChangePasswordForm() {
     handleSubmit,
     setError,
     reset,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<ChangePasswordValues>({ resolver: zodResolver(schema) })
 
@@ -77,6 +72,13 @@ export function ChangePasswordForm() {
         error={errors.newPassword?.message}
         {...register('newPassword')}
       />
+      <p className="text-xs text-muted-foreground">{passwordHint}</p>
+      <div aria-hidden className="h-1 w-full overflow-hidden rounded bg-muted">
+        <div
+          className="h-full bg-primary transition-all"
+          style={{ width: `${Math.min(100, ((watch('newPassword')?.length ?? 0) / 128) * 100)}%` }}
+        />
+      </div>
       <FormField
         id="confirmPassword"
         label="Confirm new password"

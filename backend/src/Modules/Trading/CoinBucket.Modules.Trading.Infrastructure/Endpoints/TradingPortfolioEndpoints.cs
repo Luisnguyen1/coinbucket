@@ -22,7 +22,7 @@ internal sealed class GetPortfolioEndpoint : IEndpoint
                 "api/trading/portfolio",
                 async (
                     IUserContext user,
-                    IQueryHandler<GetPortfolioQuery, PortfolioDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetPortfolioQuery, PortfolioDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
@@ -45,7 +45,7 @@ internal sealed class GetPortfolioHistoryEndpoint : IEndpoint
                 async (
                     int? days,
                     IUserContext user,
-                    IQueryHandler<GetPortfolioHistoryQuery, IReadOnlyList<PortfolioHistoryPointDto>> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetPortfolioHistoryQuery, IReadOnlyList<PortfolioHistoryPointDto>> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
