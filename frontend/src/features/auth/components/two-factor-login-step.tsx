@@ -7,6 +7,9 @@ import { Button } from '@/components/ui/button'
 import { InputOTP, InputOTPGroup, InputOTPSlot } from '@/components/ui/input-otp'
 import { isProblemCode } from '@/lib/api/client'
 import type { TwoFactorChallengeDto, TwoFactorLoginResponse } from '@/lib/api/types'
+import { authApi } from '../api/auth-api'
+import { useAuthStore } from '../store'
+import { browserSupportsWebAuthn, authenticatePasskey } from '../lib/webauthn'
 
 import { useCompleteTwoFactorLogin } from '../hooks/use-auth'
 
@@ -22,6 +25,8 @@ type Props = {
 export function TwoFactorLoginStep({ challenge, onBack, onSuccess }: Props) {
   const { t } = useTranslation()
   const complete = useCompleteTwoFactorLogin()
+  const setSession = useAuthStore((s) => s.setSession)
+  const passkeySupported = browserSupportsWebAuthn() && challenge.methods.includes('passkey')
   const [recoveryMode, setRecoveryMode] = useState(false)
   const [code, setCode] = useState('')
   const [recoveryCode, setRecoveryCode] = useState('')
@@ -127,6 +132,28 @@ export function TwoFactorLoginStep({ challenge, onBack, onSuccess }: Props) {
         </form>
       ) : (
         <div className="grid gap-4">
+          {passkeySupported && (
+            <Button
+              type="button"
+              size="lg"
+              variant="outline"
+              disabled={pending}
+              onClick={async () => {
+                try {
+                  const options = await authApi.passkeyLoginOptions(challenge.challengeToken)
+                  const assertion = await authenticatePasskey(options)
+                  if (!assertion) return
+                  const result = (await authApi.passkeyLoginVerify(challenge.challengeToken, assertion)) as TwoFactorLoginResponse
+                  setSession(result, true)
+                  onSuccess(result)
+                } catch (error) {
+                  setError(error instanceof Error ? error.message : t('auth.errors.network'))
+                }
+              }}
+            >
+              Use passkey
+            </Button>
+          )}
           <p id="two-factor-otp-label" className="text-sm font-medium">
             {t('auth.twoFactor.codeLabel')}
           </p>

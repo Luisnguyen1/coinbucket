@@ -15,6 +15,9 @@ import type { TwoFactorChallengeDto, TwoFactorLoginResponse } from '@/lib/api/ty
 import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
 
 import { useGoogleEnabled, useLogin } from '../hooks/use-auth'
+import { browserSupportsWebAuthn } from '../lib/webauthn'
+import { authApi } from '../api/auth-api'
+import { useAuthStore } from '../store'
 import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { FormField } from './form-field'
 import { GoogleButton } from './google-button'
@@ -44,8 +47,10 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
     register,
     handleSubmit,
     setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<LoginValues>({ resolver: zodResolver(schema) })
+  const setSession = useAuthStore((s) => s.setSession)
 
   const onSubmit = handleSubmit(async (values) => {
     setRateLimited(null)
@@ -135,7 +140,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           id="email"
           label={t('auth.fields.email')}
           type="email"
-          autoComplete="email"
+          autoComplete={browserSupportsWebAuthn() ? 'username webauthn' : 'email'}
           error={errors.email?.message}
           {...register('email')}
         />
@@ -186,6 +191,30 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
           </Link>
         </p>
       </form>
+      {browserSupportsWebAuthn() && (
+        <Button
+          type="button"
+          size="lg"
+          variant="outline"
+          className="w-full"
+          onClick={async () => {
+            try {
+              const { authenticatePasskey } = await import('../lib/webauthn')
+              const email = getValues('email')
+              const options = await authApi.passkeyPasswordlessOptions(email || null)
+              const assertion = await authenticatePasskey(options)
+              if (!assertion) return
+              const result = (await authApi.passkeyPasswordlessVerify(assertion)) as TwoFactorLoginResponse
+              setSession(result as any, true)
+              await navigate({ to: redirectTo ?? '/' })
+            } catch (error) {
+              toast.error(error instanceof Error ? error.message : t('auth.errors.network'))
+            }
+          }}
+        >
+          Sign in with passkey
+        </Button>
+      )}
     </div>
   )
 }

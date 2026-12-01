@@ -26,6 +26,14 @@ export const authApi = {
     unwrap(api.POST('/api/auth/forgot-password', { body })),
   resetPassword: (body: ResetPasswordRequest) =>
     unwrap(api.POST('/api/auth/reset-password', { body })),
+  passkeyPasswordlessOptions: (email?: string | null) =>
+    unwrap(api.POST('/api/auth/passkeys/passwordless/options', { body: { email: email ?? null } })),
+  passkeyPasswordlessVerify: (assertionResponse: unknown) =>
+    unwrap(api.POST('/api/auth/passkeys/passwordless/verify', { body: { assertionResponse: assertionResponse as any } })),
+  passkeyLoginOptions: (ticket: string) =>
+    unwrap(api.POST('/api/auth/passkeys/login/options', { body: { ticket } })),
+  passkeyLoginVerify: (ticket: string, assertionResponse: unknown) =>
+    unwrap(api.POST('/api/auth/passkeys/login/verify', { body: { ticket, assertionResponse: assertionResponse as any } })),
 }
 
 /**

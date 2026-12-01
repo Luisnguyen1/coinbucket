@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next'
 
 import { AntiPhishingCard } from '@/features/account/components/anti-phishing-card'
 import { LoginHistoryCard } from '@/features/account/components/login-history-card'
+import { PasskeysCard } from '@/features/account/components/passkeys-card'
 import { SessionsCard } from '@/features/account/components/sessions-card'
 import { TwoFactorCard } from '@/features/account/components/two-factor-card'
 
@@ -23,6 +24,7 @@ function SecurityPage() {
       <SessionsCard />
       <LoginHistoryCard />
       <AntiPhishingCard />
+      <PasskeysCard />
     </div>
   )
 }
