@@ -1,4 +1,5 @@
 import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
 import type {
   ApiKey,
   ApiKeyCreated,
@@ -12,6 +13,7 @@ import type {
   ExternalLogin,
   KycProfile,
   LoginAttempt,
+  Passkey,
   NotificationPreferences,
   NotificationPreferenceItem,
   PagedResult,
@@ -23,6 +25,8 @@ import type {
   UpdateProfileRequest,
   UserDataExport,
 } from '@/lib/api/types'
+
+type Schemas = components['schemas']
 
 /**
  * Account area API. All endpoints live under /api/auth, /api/kyc, /api/notifications and
@@ -39,6 +43,7 @@ export const accountKeys = {
   loginHistory: (page: number, pageSize: number) =>
     [...accountKeys.all, 'login-history', page, pageSize] as const,
   apiKeys: () => [...accountKeys.all, 'api-keys'] as const,
+  passkeys: () => [...accountKeys.all, 'passkeys'] as const,
   kyc: () => [...accountKeys.all, 'kyc'] as const,
   notifications: {
     all: () => [...accountKeys.all, 'notifications'] as const,
@@ -98,6 +103,20 @@ export const apiKeysApi = {
     unwrap(api.PATCH('/api/account/api-keys/{id}', { params: { path: { id } }, body })) as Promise<ApiKey>,
   revoke: (id: string) =>
     unwrap(api.DELETE('/api/account/api-keys/{id}', { params: { path: { id } } })),
+}
+
+export const passkeysApi = {
+  list: () => unwrap(api.GET('/api/auth/passkeys')) as Promise<Passkey[]>,
+  createOptions: (label?: string) =>
+    unwrap(
+      api.POST('/api/auth/passkeys/register/options', { body: { label: label ?? null } }),
+    ) as Promise<Schemas['PasskeyCreationOptionsDto']>,
+  verify: (attestationResponse: unknown) =>
+    unwrap(
+      api.POST('/api/auth/passkeys/register/verify', { body: { attestationResponse: attestationResponse as any } }),
+    ) as Promise<Schemas['PasskeyRegisteredDto']>,
+  remove: (id: string) =>
+    unwrap(api.DELETE('/api/auth/passkeys/{id}', { params: { path: { id } } })),
 }
 
 export const kycApi = {
