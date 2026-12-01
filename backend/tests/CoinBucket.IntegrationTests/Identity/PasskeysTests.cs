@@ -3,6 +3,9 @@ using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text.Json;
 using CoinBucket.IntegrationTests.Infrastructure;
+using CoinBucket.Modules.Identity.Domain.Users;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace CoinBucket.IntegrationTests.Identity;
 
@@ -242,7 +245,17 @@ public class PasskeysTests(ApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
+
+        // Verify the email so security flows that require a verified address (2FA setup) work.
+        using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var userManager = scope.ServiceProvider.GetRequiredService<UserManager<User>>();
+            var user = await userManager.FindByEmailAsync(email);
+            var token = await userManager.GenerateEmailConfirmationTokenAsync(user!);
+            await client.PostAsJsonAsync("/api/auth/verify-email", new { userId = user!.Id, token }, Ct);
+        }
+
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);
         var body = await login.Content.ReadFromJsonAsync<LoginOutcomeBody>(Ct);
         return (body!.AccessToken!, email);
@@ -250,13 +263,16 @@ public class PasskeysTests(ApiFactory factory)
 
     private async Task EnableTwoFactorAsync(HttpClient client, string token)
     {
-        var setup = await PostAsync(client, token, "/api/auth/2fa/setup", new { password = Password });
-        var setupBody = await setup.Content.ReadFromJsonAsync<TwoFactorSetupBody>(Ct);
-        var secret = TestTotp.SecretFromOtpauthUri(setupBody!.OtpauthUri);
+        var setup = await PostAsync(client, token, "/api/account/2fa/setup", new { password = Password });
+        var raw = await setup.Content.ReadAsStringAsync(Ct);
+        if (!setup.IsSuccessStatusCode) { throw new Exception($"setup failed {setup.StatusCode}: {raw}"); }
+        using var doc = System.Text.Json.JsonDocument.Parse(raw);
+        var uri = doc.RootElement.GetProperty("authenticatorUri").GetString()!;
+        var secret = TestTotp.SecretFromOtpauthUri(uri);
         var enable = await PostAsync(
             client,
             token,
-            "/api/auth/2fa/enable",
+            "/api/account/2fa/enable",
             new { password = Password, code = TestTotp.Compute(secret) }
         );
         enable.StatusCode.ShouldBe(HttpStatusCode.OK);
@@ -333,7 +349,7 @@ public class PasskeysTests(ApiFactory factory)
         return doc.RootElement.TryGetProperty("code", out var code) ? code.GetString() : null;
     }
 
-    private sealed record TwoFactorSetupBody(string OtpauthUri, string QrCodePngBase64);
+    private sealed record TwoFactorSetupBody(string sharedKey, string authenticatorUri);
 
     private sealed record LoginOutcomeBody(
         string? AccessToken,
