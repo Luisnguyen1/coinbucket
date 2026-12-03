@@ -22,6 +22,7 @@ internal sealed class SumsubWebhookEndpoint : IEndpoint
             .WithName("SumsubWebhook")
             .WithTags(Tags.Kyc)
             .AllowAnonymous()
+            .ExcludeFromDescription()
             .DisableAntiforgery()
             .Produces(StatusCodes.Status200OK)
             .ProducesProblem(StatusCodes.Status401Unauthorized)

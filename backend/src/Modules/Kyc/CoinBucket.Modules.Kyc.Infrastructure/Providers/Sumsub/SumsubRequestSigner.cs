@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Options;
+using InfraSumsubOptions = CoinBucket.Modules.Kyc.Infrastructure.SumsubOptions;
 
 namespace CoinBucket.Modules.Kyc.Infrastructure.Providers.Sumsub;
 
@@ -10,9 +11,9 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Providers.Sumsub;
 /// </summary>
 internal sealed class SumsubRequestSigner : DelegatingHandler
 {
-    private readonly SumsubOptions _options;
+    private readonly InfraSumsubOptions _options;
 
-    public SumsubRequestSigner(IOptions<SumsubOptions> options)
+    public SumsubRequestSigner(IOptions<InfraSumsubOptions> options)
     {
         _options = options.Value;
     }
@@ -41,22 +42,4 @@ internal sealed class SumsubRequestSigner : DelegatingHandler
         var hash = HMACSHA256.HashData(keyBytes, payloadBytes);
         return Convert.ToHexStringLower(hash);
     }
-}
-
-/// <summary>Configuration for the Sumsub HTTP client (bound from Kyc:Sumsub).</summary>
-public sealed class SumsubOptions
-{
-    public string BaseUrl { get; init; } = "https://api.sumsub.com";
-    public string AppToken { get; init; } = string.Empty;
-    public string SecretKey { get; init; } = string.Empty;
-    public string WebhookSecretKey { get; init; } = string.Empty;
-    public int AccessTokenTtlSeconds { get; init; } = 600;
-    public SumsubLevels Levels { get; init; } = new();
-    public bool AllowSha1Webhooks { get; init; } = false;
-}
-
-public sealed class SumsubLevels
-{
-    public string Tier1 { get; init; } = "basic-kyc-level";
-    public string Tier2 { get; init; } = "advanced-kyc-level";
 }

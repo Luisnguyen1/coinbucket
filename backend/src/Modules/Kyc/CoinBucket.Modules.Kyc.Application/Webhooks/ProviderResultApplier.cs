@@ -75,6 +75,13 @@ public sealed partial class ProviderResultApplier(
         var transitionResult = await ApplyTransitionAsync(verification, webhookEvent, actor, now, cancellationToken);
         if (transitionResult.IsFailure)
         {
+            if (transitionResult.Error.Code == KycErrors.InvalidStatusTransition.Code)
+            {
+                LogIgnoredOutcome(logger, webhookEvent.EventKey, verification.UserId, verification.Status.ToString(), webhookEvent.EventType);
+                await MarkEventProcessedAsync(webhookEvent.EventKey, "Ignored", transitionResult.Error.Code, cancellationToken);
+                return Result.Success();
+            }
+
             await MarkEventProcessedAsync(webhookEvent.EventKey, "Failed", transitionResult.Error.Code, cancellationToken);
             return transitionResult;
         }
@@ -94,6 +101,28 @@ public sealed partial class ProviderResultApplier(
         var eventType = webhookEvent.EventType;
         var reviewAnswer = webhookEvent.ReviewAnswer;
         var rejectType = webhookEvent.RejectType;
+
+        // Ensure we pass through Pending at least once before terminal/review decisions.
+        if (
+            verification.Status is VerificationStatus.Initiated or VerificationStatus.ResubmissionRequested
+            && eventType is "applicantOnHold" or "applicantReviewed"
+        )
+        {
+            var pending = await statusChanger.TransitionAsync(
+                verification,
+                VerificationStatus.Pending,
+                actor,
+                "Submitted to provider",
+                null,
+                null,
+                null,
+                cancellationToken
+            );
+            if (pending.IsFailure && pending.Error.Code != KycErrors.InvalidStatusTransition.Code)
+            {
+                return pending;
+            }
+        }
 
         switch (eventType)
         {

@@ -8,6 +8,7 @@ using CoinBucket.Modules.Kyc.Application.Webhooks;
 using CoinBucket.Modules.Kyc.Domain;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using InfraSumsubOptions = CoinBucket.Modules.Kyc.Infrastructure.SumsubOptions;
 
 namespace CoinBucket.Modules.Kyc.Infrastructure.Providers.Sumsub;
 
@@ -15,10 +16,10 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Providers.Sumsub;
 public sealed partial class SumsubKycProvider : IKycProvider
 {
     private readonly HttpClient _http;
-    private readonly SumsubOptions _options;
+    private readonly InfraSumsubOptions _options;
     private readonly ILogger<SumsubKycProvider> _logger;
 
-    public SumsubKycProvider(HttpClient http, IOptions<SumsubOptions> options, ILogger<SumsubKycProvider> logger)
+    public SumsubKycProvider(HttpClient http, IOptions<InfraSumsubOptions> options, ILogger<SumsubKycProvider> logger)
     {
         _http = http;
         _options = options.Value;
@@ -190,7 +191,11 @@ public sealed partial class SumsubKycProvider : IKycProvider
         {
             payload = JsonSerializer.Deserialize<SumsubWebhookPayload>(
                 rawBody,
-                new JsonSerializerOptions { PropertyNameCaseInsensitive = true }
+                new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true,
+                    Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+                }
             );
         }
         catch (JsonException)

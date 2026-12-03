@@ -242,6 +242,137 @@ public class KycEndpointsTests(ApiFactory factory)
         (await client.GetAsync("/api/kyc/admin/limits", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
+    [Fact]
+    public async Task Sumsub_webhook_with_invalid_signature_returns_401_and_changes_nothing()
+    {
+        var (client, userId) = await AuthenticatedClientAsync();
+        await PublishEmailVerifiedAsync(userId);
+        var submit = await client.PostAsJsonAsync("/api/kyc/verifications", new { targetTier = "Tier1" }, Ct);
+        submit.StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        var payload = """
+            {"type":"applicantReviewed","applicantId":"fake-x","externalUserId":"x","levelName":"basic-kyc-level","reviewResult":{"reviewAnswer":"GREEN"},"correlationId":"c1","createdAtMs":1}
+            """;
+        var request = new HttpRequestMessage(HttpMethod.Post, "/api/kyc/webhooks/sumsub")
+        {
+            Content = new StringContent(payload, System.Text.Encoding.UTF8, "application/json"),
+        };
+        request.Headers.Add("X-Payload-Digest-Alg", "HMAC_SHA256_HEX");
+        request.Headers.Add("X-Payload-Digest", new string('0', 64));
+
+        var response = await factory.CreateHttpsClient().SendAsync(request, Ct);
+        response.StatusCode.ShouldBe(HttpStatusCode.Unauthorized);
+
+        var status = await client.GetFromJsonAsync<KycMeResponse>("/api/kyc/me", Ct);
+        status!.CurrentTier.ShouldBe("Tier0");
+    }
+
+    [Fact]
+    public async Task Sumsub_webhook_is_idempotent_for_duplicate_green_decision()
+    {
+        var (client, userId) = await AuthenticatedClientAsync();
+        await PublishEmailVerifiedAsync(userId);
+        var submit = await client.PostAsJsonAsync("/api/kyc/verifications", new { targetTier = "Tier1" }, Ct);
+        submit.StatusCode.ShouldBe(HttpStatusCode.Created);
+
+        string? providerApplicantId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KycDbContext>();
+            providerApplicantId = (await db.Applicants.SingleAsync(a => a.UserId == userId, Ct)).ProviderApplicantId;
+        }
+        providerApplicantId.ShouldNotBeNullOrWhiteSpace();
+
+        var body = System.Text.Json.JsonSerializer.Serialize(new
+        {
+            type = "applicantReviewed",
+            applicantId = providerApplicantId,
+            externalUserId = userId.ToString("N"),
+            levelName = "basic-kyc-level",
+            reviewResult = new { reviewAnswer = "GREEN", reviewRejectType = (string?)null, rejectLabels = Array.Empty<string>(), clientComment = (string?)null },
+            correlationId = "corr-1",
+            createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+        });
+        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes("test-sumsub-webhook-secret"));
+        var digest = Convert.ToHexStringLower(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(body)));
+
+        async Task<HttpResponseMessage> SendAsync()
+        {
+            var req = new HttpRequestMessage(HttpMethod.Post, "/api/kyc/webhooks/sumsub")
+            {
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+            };
+            req.Headers.Add("X-Payload-Digest-Alg", "HMAC_SHA256_HEX");
+            req.Headers.Add("X-Payload-Digest", digest);
+            return await factory.CreateHttpsClient().SendAsync(req, Ct);
+        }
+
+        var r1 = await SendAsync(); var b1 = await r1.Content.ReadAsStringAsync(Ct);
+        r1.StatusCode.ShouldBe(HttpStatusCode.OK, b1);
+        var r2 = await SendAsync(); var b2 = await r2.Content.ReadAsStringAsync(Ct);
+        r2.StatusCode.ShouldBe(HttpStatusCode.OK, b2);
+
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var audit = scope.ServiceProvider.GetRequiredService<AuditDbContext>();
+            var tierChanges = await audit.AuditEntries.AsNoTracking().CountAsync(e => e.SubjectId == userId && e.Action == "kyc.tier.changed", Ct);
+            tierChanges.ShouldBe(1);
+        }
+
+        var status = await client.GetFromJsonAsync<KycMeResponse>("/api/kyc/me", Ct);
+        status!.CurrentTier.ShouldBe("Tier1");
+    }
+
+    [Fact]
+    public async Task Sumsub_red_retry_then_resubmit_changes_status_as_expected()
+    {
+        var (client, userId) = await AuthenticatedClientAsync();
+        await PublishEmailVerifiedAsync(userId);
+        await client.PostAsJsonAsync("/api/kyc/verifications", new { targetTier = "Tier1" }, Ct);
+
+        string? providerApplicantId;
+        await using (var scope = factory.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<KycDbContext>();
+            providerApplicantId = (await db.Applicants.SingleAsync(a => a.UserId == userId, Ct)).ProviderApplicantId;
+        }
+
+        async Task SendDecisionAsync(string rejectType)
+        {
+            var body = System.Text.Json.JsonSerializer.Serialize(new
+            {
+                type = "applicantReviewed",
+                applicantId = providerApplicantId,
+                externalUserId = userId.ToString("N"),
+                levelName = "basic-kyc-level",
+                reviewResult = new { reviewAnswer = "RED", reviewRejectType = rejectType, rejectLabels = new[] { "DOC_BAD" }, clientComment = "bad doc" },
+                correlationId = Guid.NewGuid().ToString("N"),
+                createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            });
+            using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes("test-sumsub-webhook-secret"));
+            var digest = Convert.ToHexStringLower(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(body)));
+            var req = new HttpRequestMessage(HttpMethod.Post, "/api/kyc/webhooks/sumsub")
+            {
+                Content = new StringContent(body, System.Text.Encoding.UTF8, "application/json"),
+            };
+            req.Headers.Add("X-Payload-Digest-Alg", "HMAC_SHA256_HEX");
+            req.Headers.Add("X-Payload-Digest", digest);
+            (await factory.CreateHttpsClient().SendAsync(req, Ct)).StatusCode.ShouldBe(HttpStatusCode.OK);
+        }
+
+        await SendDecisionAsync("RETRY");
+        var afterRetry = await client.GetFromJsonAsync<KycMeResponse>("/api/kyc/me", Ct);
+        afterRetry!.Verifications.First().Status.ShouldBe("ResubmissionRequested");
+
+        var restart = await client.PostAsJsonAsync("/api/kyc/verifications", new { targetTier = "Tier1" }, Ct);
+        restart.StatusCode.ShouldBe(HttpStatusCode.OK);
+
+        await SendDecisionAsync("FINAL");
+        var afterFinal = await client.GetFromJsonAsync<KycMeResponse>("/api/kyc/me", Ct);
+        afterFinal!.CurrentTier.ShouldBe("Tier0");
+        afterFinal.Verifications.ShouldContain(v => v.Status == "Rejected");
+    }
+
     private async Task PublishEmailVerifiedAsync(Guid userId)
     {
         await using var scope = factory.Services.CreateAsyncScope();

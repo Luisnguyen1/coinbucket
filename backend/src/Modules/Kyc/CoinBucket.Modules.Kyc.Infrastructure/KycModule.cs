@@ -35,6 +35,8 @@ public static class KycModule
             .ValidateDataAnnotations()
             .ValidateOnStart();
 
+        services.AddOptions<SumsubOptions>().Bind(configuration.GetSection($"{KycOptions.SectionName}:Sumsub"));
+
         services.AddModuleDbContext<KycDbContext>(configuration, KycDbContext.Schema);
         services.AddScoped<IKycDbContext>(sp => sp.GetRequiredService<KycDbContext>());
 
@@ -52,25 +54,26 @@ public static class KycModule
         );
         services.AddSingleton(levels);
 
+        // Always register Sumsub provider for webhook parsing (KYC-002-BE2) and as active provider when selected.
+        services.AddTransient<SumsubRequestSigner>();
+        services.AddHttpClient<SumsubKycProvider>(client =>
+        {
+            var sumsub = configuration.GetSection($"{KycOptions.SectionName}:Sumsub").Get<SumsubOptions>() ?? new SumsubOptions();
+            client.BaseAddress = new Uri(sumsub.BaseUrl);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
+        })
+        .AddHttpMessageHandler<SumsubRequestSigner>()
+        .AddStandardResilienceHandler(options =>
+        {
+            options.Retry.MaxRetryAttempts = 2;
+            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+        });
+
         // Register provider based on configuration
         switch (providerKind)
         {
             case KycProviderKind.Sumsub:
-                services.AddHttpClient<SumsubKycProvider>(client =>
-                {
-                    var sumsub = configuration.GetSection($"{KycOptions.SectionName}:Sumsub").Get<SumsubOptions>() ?? new SumsubOptions();
-                    client.BaseAddress = new Uri(sumsub.BaseUrl);
-                    client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
-                })
-                .AddHttpMessageHandler<SumsubRequestSigner>()
-                .AddStandardResilienceHandler(options =>
-                {
-                    options.Retry.MaxRetryAttempts = 2;
-                    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
-                    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
-                });
-
-                services.AddTransient<SumsubRequestSigner>();
                 services.AddSingleton<IKycProvider>(sp => sp.GetRequiredService<SumsubKycProvider>());
                 break;
 
