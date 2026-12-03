@@ -3,13 +3,17 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Kyc.Application;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Application.Profiles;
+using CoinBucket.Modules.Kyc.Application.Verifications;
 using CoinBucket.Modules.Kyc.Infrastructure.Database;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers;
+using CoinBucket.Modules.Kyc.Infrastructure.Providers.Fake;
+using CoinBucket.Modules.Kyc.Infrastructure.Providers.Sumsub;
 using CoinBucket.Modules.Kyc.Infrastructure.Workers;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Http.Resilience;
 using StackExchange.Redis;
 
 namespace CoinBucket.Modules.Kyc.Infrastructure;
@@ -34,13 +38,53 @@ public static class KycModule
         services.AddModuleDbContext<KycDbContext>(configuration, KycDbContext.Schema);
         services.AddScoped<IKycDbContext>(sp => sp.GetRequiredService<KycDbContext>());
 
-        // Plain singleton bound from config; handlers inject it directly (Application avoids Options types).
-        var recheck =
-            configuration.GetSection($"{KycOptions.SectionName}:Recheck").Get<RecheckOptions>() ?? new RecheckOptions();
+        // Recheck options for expiry worker (KYC-005)
+        var recheck = configuration.GetSection($"{KycOptions.SectionName}:Recheck").Get<RecheckOptions>() ?? new RecheckOptions();
         services.AddSingleton(new KycRecheckOptions { Validity = TimeSpan.FromDays(recheck.ValidityMonths) });
 
-        services.AddSingleton<SimulatedKycProvider>();
-        services.AddSingleton<IKycProvider>(sp => sp.GetRequiredService<SimulatedKycProvider>());
+        // Provider abstraction (KYC-002)
+        var providerKind = configuration.GetValue($"{KycOptions.SectionName}:Provider", KycProviderKind.Simulated);
+
+        // Provider levels mapping (tier -> levelName)
+        var levels = new KycProviderLevels(
+            configuration.GetValue($"{KycOptions.SectionName}:Sumsub:Levels:Tier1", "basic-kyc-level"),
+            configuration.GetValue($"{KycOptions.SectionName}:Sumsub:Levels:Tier2", "advanced-kyc-level")
+        );
+        services.AddSingleton(levels);
+
+        // Register provider based on configuration
+        switch (providerKind)
+        {
+            case KycProviderKind.Sumsub:
+                services.AddHttpClient<SumsubKycProvider>(client =>
+                {
+                    var sumsub = configuration.GetSection($"{KycOptions.SectionName}:Sumsub").Get<SumsubOptions>() ?? new SumsubOptions();
+                    client.BaseAddress = new Uri(sumsub.BaseUrl);
+                    client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
+                })
+                .AddHttpMessageHandler<SumsubRequestSigner>()
+                .AddStandardResilienceHandler(options =>
+                {
+                    options.Retry.MaxRetryAttempts = 2;
+                    options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+                    options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+                });
+
+                services.AddTransient<SumsubRequestSigner>();
+                services.AddSingleton<IKycProvider>(sp => sp.GetRequiredService<SumsubKycProvider>());
+                break;
+
+            case KycProviderKind.Fake:
+                services.AddSingleton<FakeKycProvider>();
+                services.AddSingleton<IKycProvider>(sp => sp.GetRequiredService<FakeKycProvider>());
+                break;
+
+            case KycProviderKind.Simulated:
+            default:
+                services.AddSingleton<SimulatedKycProvider>();
+                services.AddSingleton<IKycProvider>(sp => sp.GetRequiredService<SimulatedKycProvider>());
+                break;
+        }
 
         // Redis lease for the recheck worker; reuses the multiplexer registered by the API when present.
         services.TryAddSingleton<IConnectionMultiplexer>(sp =>
@@ -53,6 +97,14 @@ public static class KycModule
             )
         );
         services.AddHostedService<KycReverificationWorker>();
+
+        // Reconciliation worker (KYC-002-BE2)
+        var reconciliation = configuration.GetSection($"{KycOptions.SectionName}:Reconciliation").Get<ReconciliationOptions>() ?? new ReconciliationOptions();
+        if (reconciliation.IntervalMinutes > 0)
+        {
+            services.AddSingleton(reconciliation);
+            services.AddHostedService<KycStatusReconciliationWorker>();
+        }
 
         services
             .AddAuthorizationBuilder()

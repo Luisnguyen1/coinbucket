@@ -135,7 +135,7 @@ public static class ApiDefaults
                 configuration.GetValue("RateLimiting:Auth:Reset:PermitLimit", 5),
                 configuration.GetValue("RateLimiting:Auth:Reset:WindowMinutes", 15)
             );
-            // Sensitive account-security operations: 10 per minute keyed by the signed-in user (fallback IP).
+            // Sensitive account-security and KYC operations: 20 per minute keyed by the signed-in user (fallback IP).
             options.AddPolicy(
                 RateLimitPolicies.Sensitive,
                 http =>
@@ -146,7 +146,7 @@ public static class ApiDefaults
                         ?? "unknown";
                     return RateLimitPartition.GetFixedWindowLimiter(
                         key,
-                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 10, Window = TimeSpan.FromMinutes(1) }
+                        _ => new FixedWindowRateLimiterOptions { PermitLimit = 20, Window = TimeSpan.FromMinutes(1) }
                     );
                 }
             );

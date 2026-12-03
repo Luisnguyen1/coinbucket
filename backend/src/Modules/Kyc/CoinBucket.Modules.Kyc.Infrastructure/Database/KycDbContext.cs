@@ -92,11 +92,14 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
 
         modelBuilder.Entity<KycWebhookEvent>(webhook =>
         {
-            webhook.ToTable("kyc_webhook_events");
+            webhook.ToTable("provider_webhook_events");
             webhook.HasKey(w => w.Id);
-            webhook.Property(w => w.Id).HasMaxLength(128);
-            webhook.Property(w => w.ProviderReference).HasMaxLength(128).IsRequired();
-            webhook.Property(w => w.PayloadJson).HasColumnType("jsonb");
+            webhook.Property(w => w.Id).HasMaxLength(64);
+            webhook.Property(w => w.Provider).HasMaxLength(KycWebhookEvent.ProviderMaxLength).IsRequired();
+            webhook.Property(w => w.EventType).HasMaxLength(KycWebhookEvent.EventTypeMaxLength).IsRequired();
+            webhook.Property(w => w.ProviderApplicantId).HasMaxLength(128);
+            webhook.Property(w => w.Status).HasMaxLength(KycWebhookEvent.StatusMaxLength).IsRequired();
+            webhook.Property(w => w.Error).HasMaxLength(KycWebhookEvent.ErrorMaxLength);
         });
     }
 }

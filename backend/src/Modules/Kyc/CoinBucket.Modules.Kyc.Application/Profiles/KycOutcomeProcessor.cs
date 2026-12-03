@@ -6,6 +6,7 @@ using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
 using CoinBucket.Modules.Kyc.Domain.Verifications;
 using CoinBucket.Modules.Kyc.Domain.Webhooks;
+using DomainKycWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
@@ -156,7 +157,7 @@ public sealed partial class KycOutcomeProcessor(
             return;
         }
 
-        db.KycWebhookEvents.Add(KycWebhookEvent.Create(eventId, providerReference, null, timeProvider.GetUtcNow()));
+        db.KycWebhookEvents.Add(DomainKycWebhookEvent.Create(eventId, "legacy", "legacy", providerReference, timeProvider.GetUtcNow()));
         try
         {
             await db.SaveChangesAsync(cancellationToken);

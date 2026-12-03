@@ -287,28 +287,50 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent", b =>
                 {
                     b.Property<string>("Id")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
                         .HasColumnName("id");
 
-                    b.Property<string>("PayloadJson")
-                        .HasColumnType("jsonb")
-                        .HasColumnName("payload_json");
+                    b.Property<string>("Error")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("error");
 
-                    b.Property<string>("ProviderReference")
+                    b.Property<string>("EventType")
                         .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)")
+                        .HasColumnName("event_type");
+
+                    b.Property<DateTimeOffset?>("ProcessedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("processed_at");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderApplicantId")
                         .HasMaxLength(128)
                         .HasColumnType("character varying(128)")
-                        .HasColumnName("provider_reference");
+                        .HasColumnName("provider_applicant_id");
 
                     b.Property<DateTimeOffset>("ReceivedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("received_at");
 
-                    b.HasKey("Id")
-                        .HasName("pk_kyc_webhook_events");
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("status");
 
-                    b.ToTable("kyc_webhook_events", "kyc");
+                    b.HasKey("Id")
+                        .HasName("pk_provider_webhook_events");
+
+                    b.ToTable("provider_webhook_events", "kyc");
                 });
 #pragma warning restore 612, 618
         }

@@ -7,8 +7,11 @@ public enum KycProviderKind
     /// <summary>Offline provider for dev/test: applicant references are local ids and decisions are driven by POST /api/kyc/simulate/decision (KYC-002).</summary>
     Simulated,
 
-    /// <summary>Reserved for Sumsub/Onfido; see docs/adr/0008-kyc-provider.md. Falls back to Simulated behavior is NOT implied — registering is an explicit integration task.</summary>
+    /// <summary>Sumsub production provider.</summary>
     Sumsub,
+
+    /// <summary>Fake provider for dev/test with deterministic behaviour.</summary>
+    Fake,
 }
 
 public sealed class KycOptions
@@ -24,9 +27,30 @@ public sealed class KycOptions
     [MinLength(0)]
     public string WebhookSecret { get; init; } = string.Empty;
 
+    public SumsubOptions Sumsub { get; init; } = new();
+
     public RecheckOptions Recheck { get; init; } = new();
 
     public LeadershipOptions Leadership { get; init; } = new();
+
+    public ReconciliationOptions Reconciliation { get; init; } = new();
+}
+
+public sealed class SumsubOptions
+{
+    public string BaseUrl { get; init; } = "https://api.sumsub.com";
+    public string AppToken { get; init; } = string.Empty;
+    public string SecretKey { get; init; } = string.Empty;
+    public string WebhookSecretKey { get; init; } = string.Empty;
+    public int AccessTokenTtlSeconds { get; init; } = 600;
+    public SumsubLevels Levels { get; init; } = new();
+    public bool AllowSha1Webhooks { get; init; } = false;
+}
+
+public sealed class SumsubLevels
+{
+    public string Tier1 { get; init; } = "basic-kyc-level";
+    public string Tier2 { get; init; } = "advanced-kyc-level";
 }
 
 /// <summary>Re-verification settings (KYC-005).</summary>
@@ -49,4 +73,16 @@ public sealed class LeadershipOptions
     /// <summary>Lease covering one scan; scans are short, no renewal needed.</summary>
     [Range(10, 600)]
     public int LeaseSeconds { get; init; } = 60;
+}
+
+/// <summary>Reconciliation worker settings (KYC-002-BE2).</summary>
+public sealed class ReconciliationOptions
+{
+    /// <summary>Interval between reconciliation scans in minutes. 0 disables the worker.</summary>
+    [Range(0, 1440)]
+    public int IntervalMinutes { get; init; } = 15;
+
+    /// <summary>Max age of a pending/in-review verification before reconciliation checks it.</summary>
+    [Range(1, 10080)]
+    public int StaleAfterMinutes { get; init; } = 60;
 }

@@ -73,6 +73,22 @@ public static class KycErrors
         "The webhook signature is invalid."
     );
 
+    /// <summary>Provider webhook signature mismatch (KYC-002-BE2).</summary>
+    public static readonly Error InvalidWebhookSignature = Error.Unauthorized(
+        "Kyc.InvalidWebhookSignature",
+        "The provider webhook signature is invalid."
+    );
+
+    public static readonly Error ProviderUnavailable = Error.Unavailable(
+        "Kyc.ProviderUnavailable",
+        "The KYC provider is temporarily unavailable. Please try again later."
+    );
+
+    public static readonly Error ProviderLevelNotConfigured = Error.Failure(
+        "Kyc.ProviderLevelNotConfigured",
+        "No provider level is configured for this tier."
+    );
+
     public static readonly Error WebhookPayloadInvalid = Error.Failure(
         "Kyc.WebhookPayloadInvalid",
         "The webhook payload is not valid JSON."

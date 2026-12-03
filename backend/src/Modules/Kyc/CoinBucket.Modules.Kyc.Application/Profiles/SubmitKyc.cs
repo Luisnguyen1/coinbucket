@@ -36,6 +36,7 @@ internal sealed class SubmitKycValidator : AbstractValidator<SubmitKycCommand>
 internal sealed class SubmitKycHandler(
     IKycDbContext db,
     IKycProvider provider,
+    KycProviderLevels levels,
     IAuditLog auditLog,
     TimeProvider timeProvider
 ) : ICommandHandler<SubmitKycCommand, KycProfileDto>
@@ -75,14 +76,34 @@ internal sealed class SubmitKycHandler(
             return KycErrors.VerificationAlreadyInProgress;
         }
 
-        var providerReference =
-            applicant.ProviderApplicantId
-            ?? await provider.CreateApplicantAsync(command.UserId, tier, cancellationToken);
-
-        var referenceResult = applicant.SetProviderApplicantId(providerReference, now);
-        if (referenceResult.IsFailure)
+        string levelName;
+        try
         {
-            return referenceResult.Error;
+            levelName = levels.ForTier(tier);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            return KycErrors.ProviderLevelNotConfigured;
+        }
+
+        if (string.IsNullOrWhiteSpace(levelName))
+        {
+            return KycErrors.ProviderLevelNotConfigured;
+        }
+
+        if (applicant.ProviderApplicantId is null)
+        {
+            var created = await provider.CreateApplicantAsync(command.UserId, levelName, cancellationToken);
+            if (created.IsFailure)
+            {
+                return created.Error;
+            }
+
+            var referenceResult = applicant.SetProviderApplicantId(created.Value.Id, now);
+            if (referenceResult.IsFailure)
+            {
+                return referenceResult.Error;
+            }
         }
 
         var verification = KycVerification.Create(
@@ -90,7 +111,7 @@ internal sealed class SubmitKycHandler(
             applicant.UserId,
             tier,
             provider.Name,
-            tier.ToString(),
+            levelName,
             now
         );
         db.Verifications.Add(verification);

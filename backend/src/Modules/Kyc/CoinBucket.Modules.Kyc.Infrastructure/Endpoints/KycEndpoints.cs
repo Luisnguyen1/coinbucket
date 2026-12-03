@@ -11,6 +11,7 @@ using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Application.Webhooks;
 using CoinBucket.Modules.Kyc.Domain;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers;
+using CoinBucket.Modules.Kyc.Infrastructure.Providers.Fake;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -159,23 +160,50 @@ internal sealed class SimulateKycDecisionEndpoint : IEndpoint
                     [Microsoft.AspNetCore.Mvc.FromBody] SimulateKycDecisionRequest request,
                     IUserContext user,
                     [Microsoft.AspNetCore.Mvc.FromServices] IOptions<KycOptions> options,
-                    [Microsoft.AspNetCore.Mvc.FromServices] SimulatedKycProvider provider,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IKycProvider provider,
                     [Microsoft.AspNetCore.Mvc.FromServices]
                         ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    // Gated by configuration: only meaningful (and only safe) with the simulated provider.
-                    if (options.Value.Provider != KycProviderKind.Simulated)
+                    // Gated by configuration: only meaningful with simulated/fake providers.
+                    if (options.Value.Provider is not (KycProviderKind.Simulated or KycProviderKind.Fake))
                     {
                         return KycErrors.ProviderDisabled.ToProblem();
                     }
 
-                    provider.SetOutcome(
-                        request.ProviderReference,
-                        KycWebhookSigner.ParseOutcome(request.Outcome),
-                        request.Reason
-                    );
+                    if (provider is SimulatedKycProvider simulated)
+                    {
+                        simulated.SetOutcome(
+                            request.ProviderReference,
+                            KycWebhookSigner.ParseOutcome(request.Outcome),
+                            request.Reason
+                        );
+                    }
+                    else if (provider is FakeKycProvider fake)
+                    {
+                        var outcome = KycWebhookSigner.ParseOutcome(request.Outcome);
+                        var (answer, rejectType) = outcome switch
+                        {
+                            KycProviderOutcome.Approved => ("GREEN", (string?)null),
+                            KycProviderOutcome.Rejected => ("RED", "FINAL"),
+                            KycProviderOutcome.ReviewNeeded => (null, null),
+                            _ => (null, null),
+                        };
+                        fake.SetReview(
+                            request.ProviderReference,
+                            new ProviderApplicantReview(
+                                outcome == KycProviderOutcome.Init
+                                    ? ProviderReviewStatus.Init
+                                    : ProviderReviewStatus.Completed,
+                                answer,
+                                rejectType,
+                                [],
+                                request.Reason,
+                                null
+                            )
+                        );
+                    }
 
                     var result = await handler.Handle(
                         new SimulateKycDecisionCommand(

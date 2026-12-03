@@ -2,7 +2,7 @@ using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
 using CoinBucket.Modules.Kyc.Domain.Verifications;
-using CoinBucket.Modules.Kyc.Domain.Webhooks;
+using DomainWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoinBucket.Modules.Kyc.Application.Abstractions;
@@ -18,12 +18,12 @@ public interface IKycDbContext
 
     DbSet<KycLimit> KycLimits { get; }
 
-    DbSet<KycWebhookEvent> KycWebhookEvents { get; }
+    DbSet<DomainWebhookEvent> KycWebhookEvents { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
-/// <summary>Outcome vocabulary shared by the provider abstraction and webhook payloads (KYC-002).</summary>
+/// <summary>Outcome vocabulary shared by the result applier and the legacy webhook/simulate paths (KYC-002).</summary>
 public enum KycProviderOutcome
 {
     /// <summary>The provider has not produced a decision yet.</summary>
@@ -35,23 +35,16 @@ public enum KycProviderOutcome
 
     /// <summary>Escalated to the manual review queue (KYC-004).</summary>
     ReviewNeeded = 3,
+
+    /// <summary>The provider asks the user to resubmit (RED + RETRY).</summary>
+    ResubmissionRequested = 4,
+
+    /// <summary>The applicant submitted the flow; waiting on the provider.</summary>
+    Pending = 5,
+
+    /// <summary>The provider put the applicant on hold for manual review.</summary>
+    InReview = 6,
 }
 
 /// <summary>Outcome as reported by the provider, with an optional human-readable reason.</summary>
 public sealed record KycProviderResult(KycProviderOutcome Outcome, string? Reason);
-
-/// <summary>
-/// Verification provider abstraction (KYC-002). KYC-002-BE replaces the simulated-only surface with
-/// Sumsub applicant creation, access tokens and webhook parsing.
-/// </summary>
-public interface IKycProvider
-{
-    /// <summary>Stable provider name stored on verifications and webhook events (e.g. "sumsub", "fake").</summary>
-    string Name { get; }
-
-    /// <summary>Registers an applicant at the provider and returns their applicant reference.</summary>
-    Task<string> CreateApplicantAsync(Guid userId, Tier tier, CancellationToken cancellationToken);
-
-    /// <summary>Latest provider-side outcome for an applicant reference.</summary>
-    Task<KycProviderResult> GetApplicantStatusAsync(string providerReference, CancellationToken cancellationToken);
-}
