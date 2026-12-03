@@ -10,6 +10,8 @@ public enum AuditActorType
     Admin = 1,
 
     System = 2,
+
+    Provider = 3,
 }
 
 /// <summary>

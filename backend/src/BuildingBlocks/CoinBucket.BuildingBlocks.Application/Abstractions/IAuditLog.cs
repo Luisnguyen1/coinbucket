@@ -11,6 +11,9 @@ public enum AuditActorType
 
     /// <summary>A background worker or other automated process.</summary>
     System = 2,
+
+    /// <summary>An external KYC/payment provider reporting a result.</summary>
+    Provider = 3,
 }
 
 /// <summary>

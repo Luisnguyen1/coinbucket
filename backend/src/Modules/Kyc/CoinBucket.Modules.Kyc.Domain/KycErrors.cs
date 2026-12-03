@@ -2,21 +2,42 @@ using CoinBucket.BuildingBlocks.Domain.Results;
 
 namespace CoinBucket.Modules.Kyc.Domain;
 
+/// <summary>Expected Kyc failures. Codes are stable; clients may branch on them.</summary>
 public static class KycErrors
 {
-    public static readonly Error ProfileNotFound = Error.NotFound(
-        "Kyc.ProfileNotFound",
-        "No KYC application exists for this user."
+    public static readonly Error ApplicantNotFound = Error.NotFound(
+        "Kyc.ApplicantNotFound",
+        "No KYC applicant exists for this user."
     );
 
-    public static readonly Error AlreadyInProgress = Error.Conflict(
-        "Kyc.AlreadyInProgress",
-        "A KYC application is already in progress for this account."
+    public static readonly Error VerificationNotFound = Error.NotFound(
+        "Kyc.VerificationNotFound",
+        "The KYC verification was not found."
     );
 
-    public static readonly Error AlreadyAtTier = Error.Conflict(
-        "Kyc.AlreadyAtTier",
-        "This account already holds the requested tier; only an upgrade can be submitted."
+    public static readonly Error TierAlreadyGranted = Error.Conflict(
+        "Kyc.TierAlreadyGranted",
+        "This account already holds the requested tier."
+    );
+
+    public static readonly Error TierPrerequisiteMissing = Error.Conflict(
+        "Kyc.TierPrerequisiteMissing",
+        "The prerequisites for the requested tier are not met."
+    );
+
+    public static readonly Error VerificationAlreadyInProgress = Error.Conflict(
+        "Kyc.VerificationAlreadyInProgress",
+        "A verification is already in progress for this tier."
+    );
+
+    public static readonly Error InvalidStatusTransition = Error.Conflict(
+        "Kyc.InvalidStatusTransition",
+        "The KYC verification cannot transition to that status."
+    );
+
+    public static readonly Error ConcurrentUpdate = Error.Conflict(
+        "Kyc.ConcurrentUpdate",
+        "The KYC record was changed by another request. Reload and try again."
     );
 
     public static readonly Error ReviewNotFound = Error.NotFound("Kyc.ReviewNotFound", "The KYC review was not found.");
@@ -65,10 +86,5 @@ public static class KycErrors
     public static readonly Error NotApplicantReference = Error.Forbidden(
         "Kyc.NotApplicantReference",
         "The provider reference does not belong to the current user."
-    );
-
-    public static readonly Error InvalidTransition = Error.Conflict(
-        "Kyc.InvalidTransition",
-        "The KYC status cannot change in this way right now."
     );
 }

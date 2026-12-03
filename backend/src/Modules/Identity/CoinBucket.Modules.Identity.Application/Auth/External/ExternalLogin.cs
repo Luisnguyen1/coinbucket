@@ -164,6 +164,12 @@ internal sealed class ExternalLoginHandler(
             cancellationToken
         );
 
+        // The provider already verified this address; Kyc needs the fact to unlock Tier 1.
+        await eventBus.PublishAsync(
+            new UserEmailVerifiedIntegrationEvent(Guid.CreateVersion7(), now, created.Id),
+            cancellationToken
+        );
+
         var (newSession, newRefresh) = await sessions.Create(created, cancellationToken: cancellationToken);
         await loginAuditor.RecordSuccessAsync(created, Audit(email, newRefresh.SessionId), LoginMethods.Google, cancellationToken);
         await refreshTokens.SaveChangesAsync(cancellationToken);

@@ -2,31 +2,14 @@ using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
-using CoinBucket.Modules.Kyc.Contracts;
-using CoinBucket.Modules.Kyc.Domain;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
+using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using CoinBucket.Modules.Kyc.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 
 namespace CoinBucket.Modules.Kyc.Application.Profiles;
-
-/// <summary>Application-wide wire forms (lowercase) for enums crossing API/event boundaries.</summary>
-public static class KycStatusWire
-{
-    public static string ToWireForm(this KycStatus status) =>
-        status switch
-        {
-            KycStatus.None => "none",
-            KycStatus.Pending => "pending",
-            KycStatus.InReview => "in_review",
-            KycStatus.Approved => "approved",
-            KycStatus.Rejected => "rejected",
-            KycStatus.Expired => "expired",
-            _ => status.ToString().ToLowerInvariant(),
-        };
-}
 
 /// <summary>Plain options consumed by Application services; bound from configuration by Infrastructure.</summary>
 public sealed class KycRecheckOptions
@@ -36,17 +19,15 @@ public sealed class KycRecheckOptions
 }
 
 /// <summary>
-/// The single state-transition engine (KYC-001/002): maps a provider outcome onto a profile, persists
-/// the idempotency-fenced webhook event, audits the transition and publishes
-/// <see cref="KycStatusChangedIntegrationEvent"/>. Both the webhook receiver and the simulated
-/// decision endpoint funnel through here so dev/test exercise the production code path.
+/// Maps a provider outcome onto the active verification (KYC-002). Both the webhook receiver and the
+/// simulated decision endpoint funnel through here, and every status change goes through
+/// <see cref="KycStatusChanger"/> so audits and integration events are never skipped.
 /// </summary>
 public sealed partial class KycOutcomeProcessor(
     IKycDbContext db,
-    IAuditLog auditLog,
-    IEventBus eventBus,
-    TimeProvider timeProvider,
+    KycStatusChanger statusChanger,
     KycRecheckOptions recheckOptions,
+    TimeProvider timeProvider,
     ILogger<KycOutcomeProcessor> logger
 )
 {
@@ -66,71 +47,124 @@ public sealed partial class KycOutcomeProcessor(
             return Result.Success();
         }
 
-        var profile = await db.KycProfiles.SingleOrDefaultAsync(
-            p => p.ProviderReference == providerReference,
+        var applicant = await db.Applicants.SingleOrDefaultAsync(
+            a => a.ProviderApplicantId == providerReference,
             cancellationToken
         );
-        if (profile is null)
+        var verification = applicant is null
+            ? null
+            : await db
+                .Verifications.Where(v =>
+                    v.ApplicantId == applicant.Id
+                    && (
+                        v.Status == VerificationStatus.Initiated
+                        || v.Status == VerificationStatus.Pending
+                        || v.Status == VerificationStatus.InReview
+                    )
+                )
+                .OrderByDescending(v => v.CreatedAt)
+                .FirstOrDefaultAsync(cancellationToken);
+
+        if (applicant is null || verification is null)
         {
-            return KycErrors.ProfileNotFound;
+            LogIgnoredOutcome(logger, eventId, Guid.Empty, "missing", outcome.ToString());
+            await RecordEventAsync(eventId, providerReference, cancellationToken);
+            return Result.Success();
         }
 
-        var before = profile.Status.ToWireForm();
         var now = timeProvider.GetUtcNow();
+
+        if (verification.Status == VerificationStatus.Initiated)
+        {
+            var submitted = await statusChanger.TransitionAsync(
+                verification,
+                VerificationStatus.Pending,
+                new KycActor(AuditActorType.Provider, null),
+                "Submitted to provider",
+                cancellationToken: cancellationToken
+            );
+            if (submitted.IsFailure)
+            {
+                LogIgnoredOutcome(
+                    logger,
+                    eventId,
+                    applicant.UserId,
+                    verification.Status.ToString(),
+                    outcome.ToString()
+                );
+                await RecordEventAsync(eventId, providerReference, cancellationToken);
+                return Result.Success();
+            }
+        }
 
         switch (outcome)
         {
-            case KycProviderOutcome.Approved when profile.Status is KycStatus.Pending or KycStatus.InReview:
-                profile.Approve(now, recheckOptions.Validity);
+            case KycProviderOutcome.Approved:
+                await statusChanger.TransitionAsync(
+                    verification,
+                    VerificationStatus.Approved,
+                    new KycActor(AuditActorType.Provider, null),
+                    reason,
+                    now + recheckOptions.Validity,
+                    cancellationToken: cancellationToken
+                );
                 break;
-            case KycProviderOutcome.Rejected when profile.Status is KycStatus.Pending or KycStatus.InReview:
-                profile.Reject(now, reason ?? "Rejected by provider");
+
+            case KycProviderOutcome.Rejected:
+                await statusChanger.TransitionAsync(
+                    verification,
+                    VerificationStatus.Rejected,
+                    new KycActor(AuditActorType.Provider, null),
+                    reason ?? "Rejected by provider",
+                    cancellationToken: cancellationToken
+                );
                 break;
-            case KycProviderOutcome.ReviewNeeded when profile.Status is KycStatus.Pending or KycStatus.InReview:
-                profile.MarkInReview(now);
-                db.KycReviews.Add(KycReview.Create(profile.UserId, (int)profile.Tier, reason, now));
+
+            case KycProviderOutcome.ReviewNeeded:
+                db.KycReviews.Add(
+                    KycReview.Create(applicant.UserId, verification.Id, (int)verification.TargetTier, reason, now)
+                );
+                await statusChanger.TransitionAsync(
+                    verification,
+                    VerificationStatus.InReview,
+                    new KycActor(AuditActorType.Provider, null),
+                    reason,
+                    cancellationToken: cancellationToken
+                );
                 break;
+
             default:
-                // Init, a no-op for this state, or a stale event racing another decision: record it and move on.
-                LogIgnoredOutcome(logger, eventId, profile.UserId, profile.Status.ToString(), outcome.ToString());
+                // Init or a no-op for this state; record it and move on.
+                LogIgnoredOutcome(
+                    logger,
+                    eventId,
+                    applicant.UserId,
+                    verification.Status.ToString(),
+                    outcome.ToString()
+                );
                 break;
         }
 
-        db.KycWebhookEvents.Add(KycWebhookEvent.Create(eventId, providerReference, payloadJson, now));
-        await db.SaveChangesAsync(cancellationToken);
+        await RecordEventAsync(eventId, providerReference, cancellationToken);
+        return Result.Success();
+    }
 
-        var after = profile.Status.ToWireForm();
-        if (before != after)
+    private async Task RecordEventAsync(string eventId, string providerReference, CancellationToken cancellationToken)
+    {
+        if (await db.KycWebhookEvents.AnyAsync(e => e.Id == eventId, cancellationToken))
         {
-            await auditLog.AppendAsync(
-                new AuditEntryInput(
-                    "Kyc.StatusChanged",
-                    AuditActorType.System,
-                    ActorUserId: null,
-                    "KycProfile",
-                    profile.UserId,
-                    null,
-                    null,
-                    $"{{\"status\":\"{before}\",\"tier\":{(int)profile.Tier}}}",
-                    $"{{\"status\":\"{after}\",\"tier\":{(int)profile.Tier}}}"
-                ),
-                cancellationToken
-            );
-
-            await eventBus.PublishAsync(
-                new KycStatusChangedIntegrationEvent(
-                    Guid.CreateVersion7(),
-                    now,
-                    profile.UserId,
-                    (int)profile.Tier,
-                    after,
-                    reason
-                ),
-                cancellationToken
-            );
+            return;
         }
 
-        return Result.Success();
+        db.KycWebhookEvents.Add(KycWebhookEvent.Create(eventId, providerReference, null, timeProvider.GetUtcNow()));
+        try
+        {
+            await db.SaveChangesAsync(cancellationToken);
+        }
+        catch (DbUpdateException)
+        {
+            // A concurrent delivery inserted the same event id; it is already handled.
+        }
     }
 
     [LoggerMessage(Level = LogLevel.Information, Message = "KYC webhook event {EventId} already processed; ignoring")]

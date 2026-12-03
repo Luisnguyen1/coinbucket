@@ -26,7 +26,7 @@ public sealed class KycLimit
     // Required by EF Core.
     private KycLimit() { }
 
-    public Profiles.KycTier Tier { get; private set; }
+    public Applicants.Tier Tier { get; private set; }
 
     public KycLimitAction Action { get; private set; }
 
@@ -35,7 +35,7 @@ public sealed class KycLimit
     public decimal LimitUsd { get; private set; }
 
     public static KycLimit Create(
-        Profiles.KycTier tier,
+        Applicants.Tier tier,
         KycLimitAction action,
         KycLimitPeriod period,
         decimal limitUsd

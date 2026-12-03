@@ -1,11 +1,10 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
-using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
-using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,7 +19,7 @@ internal sealed class SubmitKycValidator : AbstractValidator<SubmitKycCommand>
     {
         RuleFor(c => c.UserId).NotEmpty();
         RuleFor(c => c.Tier)
-            .Must(t => t is (int)KycTier.Tier1 or (int)KycTier.Tier2)
+            .Must(t => t is (int)Tier.Tier1 or (int)Tier.Tier2)
             .WithMessage(
                 "Tier must be 1 (identity) or 2 (address + proof of funds); tier 0 is granted by email verification."
             );
@@ -30,78 +29,88 @@ internal sealed class SubmitKycValidator : AbstractValidator<SubmitKycCommand>
 }
 
 /// <summary>
-/// Starts (or re-starts) a verification application (KYC-001/002): creates the provider applicant,
-/// moves the profile to Pending, audits the submission and notifies other modules. Re-submission after
-/// rejection/expiry is allowed; upgrading an Approved profile to a higher tier restarts the flow.
+/// Legacy start-verification handler behind POST /api/kyc/submit (KYC-001/002). Creates the provider
+/// applicant on first use, opens an Initiated verification and audits the start. The KYC-002 endpoints
+/// add access tokens on top of the same model.
 /// </summary>
 internal sealed class SubmitKycHandler(
     IKycDbContext db,
     IKycProvider provider,
     IAuditLog auditLog,
-    IEventBus eventBus,
     TimeProvider timeProvider
 ) : ICommandHandler<SubmitKycCommand, KycProfileDto>
 {
     public async Task<Result<KycProfileDto>> Handle(SubmitKycCommand command, CancellationToken cancellationToken)
     {
-        var tier = (KycTier)command.Tier;
-        var profile = await db.KycProfiles.SingleOrDefaultAsync(p => p.UserId == command.UserId, cancellationToken);
+        var tier = (Tier)command.Tier;
+        var applicant = await db.Applicants.SingleOrDefaultAsync(a => a.UserId == command.UserId, cancellationToken);
 
-        if (profile is not null)
-        {
-            if (profile.Status is KycStatus.Pending or KycStatus.InReview)
-            {
-                return KycErrors.AlreadyInProgress;
-            }
-
-            if (profile.Status == KycStatus.Approved && profile.Tier >= tier)
-            {
-                return KycErrors.AlreadyAtTier;
-            }
-        }
-
-        var reference = await provider.CreateApplicantAsync(command.UserId, tier, cancellationToken);
         var now = timeProvider.GetUtcNow();
-
-        if (profile is null)
+        if (applicant is null)
         {
-            profile = KycProfile.Create(command.UserId, tier, reference, now);
-            db.KycProfiles.Add(profile);
-        }
-        else
-        {
-            profile.Submit(tier, reference, now);
+            applicant = KycApplicant.Create(command.UserId, now);
+            db.Applicants.Add(applicant);
         }
 
+        var prerequisite = applicant.EnsureTierPrerequisite(tier);
+        if (prerequisite.IsFailure)
+        {
+            return prerequisite.Error;
+        }
+
+        var alreadyActive = await db.Verifications.AnyAsync(
+            v =>
+                v.ApplicantId == applicant.Id
+                && v.TargetTier == tier
+                && (
+                    v.Status == VerificationStatus.Initiated
+                    || v.Status == VerificationStatus.Pending
+                    || v.Status == VerificationStatus.InReview
+                    || v.Status == VerificationStatus.ResubmissionRequested
+                ),
+            cancellationToken
+        );
+        if (alreadyActive)
+        {
+            return KycErrors.VerificationAlreadyInProgress;
+        }
+
+        var providerReference =
+            applicant.ProviderApplicantId
+            ?? await provider.CreateApplicantAsync(command.UserId, tier, cancellationToken);
+
+        var referenceResult = applicant.SetProviderApplicantId(providerReference, now);
+        if (referenceResult.IsFailure)
+        {
+            return referenceResult.Error;
+        }
+
+        var verification = KycVerification.Create(
+            applicant.Id,
+            applicant.UserId,
+            tier,
+            provider.Name,
+            tier.ToString(),
+            now
+        );
+        db.Verifications.Add(verification);
         await db.SaveChangesAsync(cancellationToken);
 
         await auditLog.AppendAsync(
             new AuditEntryInput(
-                "Kyc.Submitted",
+                KycAuditActions.VerificationStarted,
                 AuditActorType.User,
                 command.UserId,
-                "KycProfile",
-                command.UserId,
+                "KycVerification",
+                applicant.UserId,
                 command.IpAddress,
                 command.UserAgent,
                 null,
-                $"{{\"tier\":{command.Tier},\"providerReference\":\"{reference}\"}}"
+                $"{{\"tier\":\"{tier}\",\"provider\":\"{provider.Name}\",\"verificationId\":\"{verification.Id}\"}}"
             ),
             cancellationToken
         );
 
-        await eventBus.PublishAsync(
-            new KycStatusChangedIntegrationEvent(
-                Guid.CreateVersion7(),
-                now,
-                command.UserId,
-                command.Tier,
-                KycStatus.Pending.ToWireForm(),
-                null
-            ),
-            cancellationToken
-        );
-
-        return KycProfileDto.From(profile);
+        return KycProfileDto.From(applicant, verification);
     }
 }

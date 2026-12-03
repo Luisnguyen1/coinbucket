@@ -1,6 +1,6 @@
 using System.Collections.Concurrent;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 
 namespace CoinBucket.Modules.Kyc.Infrastructure.Providers;
 
@@ -14,7 +14,9 @@ public sealed class SimulatedKycProvider : IKycProvider
 {
     private readonly ConcurrentDictionary<string, KycProviderResult> _outcomes = new();
 
-    public Task<string> CreateApplicantAsync(Guid userId, KycTier tier, CancellationToken cancellationToken) =>
+    public string Name => "simulated";
+
+    public Task<string> CreateApplicantAsync(Guid userId, Tier tier, CancellationToken cancellationToken) =>
         Task.FromResult($"sim-{userId:N}-t{(int)tier}");
 
     public Task<KycProviderResult> GetApplicantStatusAsync(

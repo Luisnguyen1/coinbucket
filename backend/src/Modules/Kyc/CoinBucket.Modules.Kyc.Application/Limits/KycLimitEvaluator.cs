@@ -1,34 +1,32 @@
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Domain;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 
 namespace CoinBucket.Modules.Kyc.Application.Limits;
 
 /// <summary>Result of a cap evaluation (pure domain logic; unit-tested without EF).</summary>
-public sealed record LimitEvaluation(bool Allowed, KycTier EffectiveTier, decimal? RemainingUsd, Error? Error)
+public sealed record LimitEvaluation(bool Allowed, Tier EffectiveTier, decimal? RemainingUsd, Error? Error)
 {
-    public static LimitEvaluation Deny(KycTier tier, Error error) => new(false, tier, null, error);
+    public static LimitEvaluation Deny(Tier tier, Error error) => new(false, tier, null, error);
 }
 
 /// <summary>
 /// Pure cap check (KYC-003): the requested USD-equivalent amount against the caps configured for the
-/// user's <em>effective</em> tier (0 unless the profile is Approved — KYC-005 downgrade). Until the
-/// Ledger module tracks rolling usage, the amount itself is compared with the daily and monthly caps;
-/// later waves pass usage in and reuse the same evaluator.
+/// user's effective tier. The applicant's tier is only raised after an approved verification, so the
+/// caller passes the current granted tier. Until the Ledger module tracks rolling usage, the amount
+/// itself is compared with the daily and monthly caps; later waves pass usage in and reuse this evaluator.
 /// </summary>
 public static class KycLimitEvaluator
 {
     public static LimitEvaluation Evaluate(
-        KycStatus status,
-        KycTier tier,
+        Tier effectiveTier,
         KycLimitAction action,
         decimal amountUsd,
-        IReadOnlyDictionary<(KycTier Tier, KycLimitAction Action, KycLimitPeriod Period), decimal> limits
+        IReadOnlyDictionary<(Tier Tier, KycLimitAction Action, KycLimitPeriod Period), decimal> limits
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amountUsd);
-        var effectiveTier = status == KycStatus.Approved ? tier : KycTier.Tier0;
 
         if (!limits.TryGetValue((effectiveTier, action, KycLimitPeriod.Daily), out var dailyLimit))
         {

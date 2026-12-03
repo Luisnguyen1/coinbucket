@@ -1,13 +1,11 @@
-using CoinBucket.BuildingBlocks.Application.Abstractions;
-using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Application.Profiles;
-using CoinBucket.Modules.Kyc.Contracts;
+using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Domain;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -43,14 +41,13 @@ internal sealed class DecideKycReviewValidator : AbstractValidator<DecideKycRevi
 
 /// <summary>
 /// Manual decision on a provider-escalated application (KYC-004). The reviewer must differ from the
-/// applicant; profile + review transition together, the decision is audited and a
-/// <see cref="KycStatusChangedIntegrationEvent"/> is published so Notifications can inform the user.
+/// applicant; the review and verification transition together through <see cref="KycStatusChanger"/>,
+/// which audits the change and publishes the integration events.
 /// </summary>
 internal sealed class DecideKycReviewHandler(
     IKycDbContext db,
     KycRecheckOptions recheckOptions,
-    IAuditLog auditLog,
-    IEventBus eventBus,
+    KycStatusChanger statusChanger,
     TimeProvider timeProvider
 ) : ICommandHandler<DecideKycReviewCommand>
 {
@@ -73,60 +70,38 @@ internal sealed class DecideKycReviewHandler(
             return KycErrors.CannotReviewOwnApplication;
         }
 
-        var profile = await db.KycProfiles.SingleOrDefaultAsync(p => p.UserId == review.UserId, cancellationToken);
-        if (profile is null || profile.Status != KycStatus.InReview)
+        var verification = await db.Verifications.SingleOrDefaultAsync(
+            v => v.Id == review.VerificationId,
+            cancellationToken
+        );
+        if (verification is null || verification.Status != VerificationStatus.InReview)
         {
-            // The profile moved on (e.g. a late provider webhook decided it): the review is stale.
-            return KycErrors.InvalidTransition;
+            // The verification moved on (e.g. a late provider webhook decided it): the review is stale.
+            return KycErrors.InvalidStatusTransition;
         }
 
-        var before = profile.Status.ToWireForm();
         var now = timeProvider.GetUtcNow();
         var approve = command.Decision == "approve";
+        var actor = new KycActor(BuildingBlocks.Application.Abstractions.AuditActorType.Admin, command.DecidedBy);
 
         if (approve)
         {
-            profile.Approve(now, recheckOptions.Validity, command.DecidedBy);
             review.Approve(command.DecidedBy, command.Reason, now);
         }
         else
         {
-            profile.Reject(now, command.Reason!, command.DecidedBy);
-            review.Reject(command.DecidedBy, command.Reason, now);
+            review.Reject(command.DecidedBy, command.Reason!, now);
         }
 
-        await db.SaveChangesAsync(cancellationToken);
-
-        var after = profile.Status.ToWireForm();
-        await auditLog.AppendAsync(
-            new AuditEntryInput(
-                approve ? "Kyc.ReviewApproved" : "Kyc.ReviewRejected",
-                AuditActorType.Admin,
-                command.DecidedBy,
-                "KycProfile",
-                review.UserId,
-                command.IpAddress,
-                command.UserAgent,
-                $"{{\"status\":\"{before}\",\"tier\":{(int)profile.Tier}}}",
-                $"{{\"status\":\"{after}\",\"tier\":{(int)profile.Tier},\"reason\":\"{Escape(command.Reason)}\"}}"
-            ),
+        return await statusChanger.TransitionAsync(
+            verification,
+            approve ? VerificationStatus.Approved : VerificationStatus.Rejected,
+            actor,
+            command.Reason,
+            approve ? now + recheckOptions.Validity : null,
+            command.IpAddress,
+            command.UserAgent,
             cancellationToken
         );
-
-        await eventBus.PublishAsync(
-            new KycStatusChangedIntegrationEvent(
-                Guid.CreateVersion7(),
-                now,
-                review.UserId,
-                (int)profile.Tier,
-                after,
-                command.Reason
-            ),
-            cancellationToken
-        );
-
-        return Result.Success();
     }
-
-    private static string Escape(string? value) => (value ?? string.Empty).Replace("\\", "\\\\").Replace("\"", "\\\"");
 }

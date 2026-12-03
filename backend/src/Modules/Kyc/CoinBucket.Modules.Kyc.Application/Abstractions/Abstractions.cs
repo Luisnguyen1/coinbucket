@@ -1,6 +1,7 @@
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using CoinBucket.Modules.Kyc.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 
@@ -9,7 +10,9 @@ namespace CoinBucket.Modules.Kyc.Application.Abstractions;
 /// <summary>The Kyc module's unit of work.</summary>
 public interface IKycDbContext
 {
-    DbSet<KycProfile> KycProfiles { get; }
+    DbSet<KycApplicant> Applicants { get; }
+
+    DbSet<KycVerification> Verifications { get; }
 
     DbSet<KycReview> KycReviews { get; }
 
@@ -38,13 +41,16 @@ public enum KycProviderOutcome
 public sealed record KycProviderResult(KycProviderOutcome Outcome, string? Reason);
 
 /// <summary>
-/// Verification provider abstraction (KYC-002). The simulated implementation is complete; a real
-/// Sumsub/Onfido integration plugs in here — see docs/adr/0008-kyc-provider.md.
+/// Verification provider abstraction (KYC-002). KYC-002-BE replaces the simulated-only surface with
+/// Sumsub applicant creation, access tokens and webhook parsing.
 /// </summary>
 public interface IKycProvider
 {
+    /// <summary>Stable provider name stored on verifications and webhook events (e.g. "sumsub", "fake").</summary>
+    string Name { get; }
+
     /// <summary>Registers an applicant at the provider and returns their applicant reference.</summary>
-    Task<string> CreateApplicantAsync(Guid userId, KycTier tier, CancellationToken cancellationToken);
+    Task<string> CreateApplicantAsync(Guid userId, Tier tier, CancellationToken cancellationToken);
 
     /// <summary>Latest provider-side outcome for an applicant reference.</summary>
     Task<KycProviderResult> GetApplicantStatusAsync(string providerReference, CancellationToken cancellationToken);

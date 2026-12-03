@@ -62,6 +62,7 @@ internal sealed partial class AuditLog(AuditDbContext db, TimeProvider timeProvi
             BuildingBlocksAuditActorType.User => DomainAuditActorType.User,
             BuildingBlocksAuditActorType.Admin => DomainAuditActorType.Admin,
             BuildingBlocksAuditActorType.System => DomainAuditActorType.System,
+            BuildingBlocksAuditActorType.Provider => DomainAuditActorType.Provider,
             _ => throw new ArgumentOutOfRangeException(nameof(actorType), actorType, "Unknown audit actor type."),
         };
 

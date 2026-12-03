@@ -7,6 +7,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Application.Profiles;
 using CoinBucket.Modules.Kyc.Application.Simulate;
+using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Application.Webhooks;
 using CoinBucket.Modules.Kyc.Domain;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers;
@@ -30,18 +31,18 @@ internal sealed class GetMyKycProfileEndpoint : IEndpoint
                 "api/kyc/me",
                 async (
                     IUserContext user,
-                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetMyKycProfileQuery, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetMyKycStatusQuery, KycMeDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var result = await handler.Handle(new GetMyKycProfileQuery(user.UserId), cancellationToken);
+                    var result = await handler.Handle(new GetMyKycStatusQuery(user.UserId), cancellationToken);
                     return result.Match(Results.Ok);
                 }
             )
             .WithName("GetMyKycProfile")
             .WithTags(Tags.Kyc)
             .RequireAuthorization()
-            .Produces<KycProfileDto>()
+            .Produces<KycMeDto>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -159,7 +160,8 @@ internal sealed class SimulateKycDecisionEndpoint : IEndpoint
                     IUserContext user,
                     [Microsoft.AspNetCore.Mvc.FromServices] IOptions<KycOptions> options,
                     [Microsoft.AspNetCore.Mvc.FromServices] SimulatedKycProvider provider,
-                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices]
+                        ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {

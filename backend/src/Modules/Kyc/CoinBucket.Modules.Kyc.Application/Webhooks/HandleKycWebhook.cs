@@ -9,8 +9,8 @@ namespace CoinBucket.Modules.Kyc.Application.Webhooks;
 
 /// <summary>
 /// Processes one verified provider webhook delivery (KYC-002). The endpoint has already validated the
-/// HMAC signature; the handler enforces idempotency by event id and drives the profile transition via
-/// <see cref="KycOutcomeProcessor"/>.
+/// HMAC signature; the handler enforces idempotency by event id and drives the verification transition
+/// via <see cref="KycOutcomeProcessor"/>.
 /// </summary>
 public sealed record HandleKycWebhookCommand(KycWebhookPayload Payload) : ICommand;
 

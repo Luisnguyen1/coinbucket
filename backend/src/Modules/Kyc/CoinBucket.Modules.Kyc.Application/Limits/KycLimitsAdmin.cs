@@ -2,8 +2,8 @@ using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -89,7 +89,7 @@ internal sealed class UpdateKycLimitsHandler(IKycDbContext db, IAuditLog auditLo
 
         foreach (var item in command.Items)
         {
-            var tier = (KycTier)item.Tier;
+            var tier = (Tier)item.Tier;
             var action = KycLimitEvaluator.ParseAction(item.Action)!.Value;
             var period = ParsePeriod(item.Period);
 
@@ -146,7 +146,7 @@ internal sealed class UpdateKycLimitsHandler(IKycDbContext db, IAuditLog auditLo
             : KycLimitPeriod.Daily;
 
     private static string JsonOf(
-        IReadOnlyDictionary<(KycTier Tier, KycLimitAction Action, KycLimitPeriod Period), decimal> limits
+        IReadOnlyDictionary<(Tier Tier, KycLimitAction Action, KycLimitPeriod Period), decimal> limits
     ) =>
         "{"
         + string.Join(

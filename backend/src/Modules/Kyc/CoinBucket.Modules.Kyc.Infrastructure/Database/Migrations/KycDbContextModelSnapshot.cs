@@ -23,6 +23,68 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Applicants.KycApplicant", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("CurrentTier")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("current_tier");
+
+                    b.Property<bool>("EmailVerified")
+                        .HasColumnType("boolean")
+                        .HasColumnName("email_verified");
+
+                    b.Property<string>("ProviderApplicantId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("provider_applicant_id");
+
+                    b.Property<DateTimeOffset?>("TierExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("tier_expires_at");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_applicants");
+
+                    b.HasIndex("ProviderApplicantId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_applicants_provider_applicant_id")
+                        .HasFilter("provider_applicant_id IS NOT NULL");
+
+                    b.HasIndex("TierExpiresAt")
+                        .HasDatabaseName("ix_applicants_tier_expires_at");
+
+                    b.HasIndex("UserId")
+                        .IsUnique()
+                        .HasDatabaseName("ix_applicants_user_id");
+
+                    b.ToTable("applicants", "kyc");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Limits.KycLimit", b =>
                 {
                     b.Property<string>("Tier")
@@ -49,80 +111,6 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                         .HasName("pk_kyc_limits");
 
                     b.ToTable("kyc_limits", "kyc");
-                });
-
-            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Profiles.KycProfile", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uuid")
-                        .HasColumnName("id");
-
-                    b.Property<DateTimeOffset>("CreatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("created_at");
-
-                    b.Property<DateTimeOffset?>("DecidedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("decided_at");
-
-                    b.Property<Guid?>("DecidedBy")
-                        .HasColumnType("uuid")
-                        .HasColumnName("decided_by");
-
-                    b.Property<string>("ProviderReference")
-                        .HasMaxLength(128)
-                        .HasColumnType("character varying(128)")
-                        .HasColumnName("provider_reference");
-
-                    b.Property<DateTimeOffset?>("RecheckDueAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("recheck_due_at");
-
-                    b.Property<string>("RejectionReason")
-                        .HasMaxLength(1024)
-                        .HasColumnType("character varying(1024)")
-                        .HasColumnName("rejection_reason");
-
-                    b.Property<string>("Status")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("status");
-
-                    b.Property<DateTimeOffset?>("SubmittedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("submitted_at");
-
-                    b.Property<string>("Tier")
-                        .IsRequired()
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("tier");
-
-                    b.Property<DateTimeOffset>("UpdatedAt")
-                        .HasColumnType("timestamp with time zone")
-                        .HasColumnName("updated_at");
-
-                    b.Property<Guid>("UserId")
-                        .HasColumnType("uuid")
-                        .HasColumnName("user_id");
-
-                    b.HasKey("Id")
-                        .HasName("pk_kyc_profiles");
-
-                    b.HasIndex("ProviderReference")
-                        .IsUnique()
-                        .HasDatabaseName("ix_kyc_profiles_provider_reference");
-
-                    b.HasIndex("RecheckDueAt")
-                        .HasDatabaseName("ix_kyc_profiles_recheck_due_at");
-
-                    b.HasIndex("UserId")
-                        .IsUnique()
-                        .HasDatabaseName("ix_kyc_profiles_user_id");
-
-                    b.ToTable("kyc_profiles", "kyc");
                 });
 
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Reviews.KycReview", b =>
@@ -168,6 +156,10 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                         .HasColumnType("uuid")
                         .HasColumnName("user_id");
 
+                    b.Property<Guid>("VerificationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verification_id");
+
                     b.HasKey("Id")
                         .HasName("pk_kyc_reviews");
 
@@ -177,7 +169,119 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                     b.HasIndex("UserId")
                         .HasDatabaseName("ix_kyc_reviews_user_id");
 
+                    b.HasIndex("VerificationId")
+                        .HasDatabaseName("ix_kyc_reviews_verification_id");
+
                     b.ToTable("kyc_reviews", "kyc");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Verifications.KycVerification", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("ApplicantId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("applicant_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTimeOffset?>("DecidedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("decided_at");
+
+                    b.Property<DateTimeOffset?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("provider");
+
+                    b.Property<string>("ProviderComment")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)")
+                        .HasColumnName("provider_comment");
+
+                    b.Property<string>("ProviderLevelName")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("provider_level_name");
+
+                    b.PrimitiveCollection<string[]>("RejectLabels")
+                        .IsRequired()
+                        .HasColumnType("text[]")
+                        .HasColumnName("reject_labels");
+
+                    b.Property<string>("RejectType")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("reject_type");
+
+                    b.Property<string>("ReviewAnswer")
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("review_answer");
+
+                    b.Property<Guid?>("ReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("reviewer_id");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("character varying(32)")
+                        .HasColumnName("status");
+
+                    b.Property<DateTimeOffset?>("SubmittedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("submitted_at");
+
+                    b.Property<string>("TargetTier")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("target_tier");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<uint>("xmin")
+                        .IsConcurrencyToken()
+                        .ValueGeneratedOnAddOrUpdate()
+                        .HasColumnType("xid")
+                        .HasColumnName("xmin");
+
+                    b.HasKey("Id")
+                        .HasName("pk_verifications");
+
+                    b.HasIndex("ApplicantId")
+                        .HasDatabaseName("ix_verifications_applicant_id");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_verifications_user_id");
+
+                    b.HasIndex("ApplicantId", "TargetTier")
+                        .IsUnique()
+                        .HasDatabaseName("ix_verifications_applicant_id_target_tier")
+                        .HasFilter("status IN ('Initiated','Pending','InReview','ResubmissionRequested')");
+
+                    b.HasIndex("Status", "SubmittedAt")
+                        .HasDatabaseName("ix_verifications_status_submitted_at");
+
+                    b.ToTable("verifications", "kyc");
                 });
 
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent", b =>

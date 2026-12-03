@@ -1,66 +1,51 @@
 using CoinBucket.Modules.Kyc.Application.Limits;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 
 namespace CoinBucket.Modules.Kyc.UnitTests.Application;
 
 public class KycLimitEvaluatorTests
 {
-    private static readonly IReadOnlyDictionary<(KycTier, KycLimitAction, KycLimitPeriod), decimal> Caps =
-        new Dictionary<(KycTier, KycLimitAction, KycLimitPeriod), decimal>
-        {
-            // Mirrors the seeded defaults from the InitialKyc migration.
-            [(KycTier.Tier0, KycLimitAction.Trade, KycLimitPeriod.Daily)] = 1_000m,
-            [(KycTier.Tier0, KycLimitAction.Trade, KycLimitPeriod.Monthly)] = 10_000m,
-            [(KycTier.Tier0, KycLimitAction.Withdraw, KycLimitPeriod.Daily)] = 0m,
-            [(KycTier.Tier0, KycLimitAction.Withdraw, KycLimitPeriod.Monthly)] = 0m,
-            [(KycTier.Tier1, KycLimitAction.Withdraw, KycLimitPeriod.Daily)] = 10_000m,
-            [(KycTier.Tier1, KycLimitAction.Withdraw, KycLimitPeriod.Monthly)] = 50_000m,
-            [(KycTier.Tier2, KycLimitAction.Trade, KycLimitPeriod.Daily)] = 1_000_000m,
-            [(KycTier.Tier2, KycLimitAction.Trade, KycLimitPeriod.Monthly)] = 5_000_000m,
-        };
+    private static readonly IReadOnlyDictionary<(Tier, KycLimitAction, KycLimitPeriod), decimal> Caps = new Dictionary<
+        (Tier, KycLimitAction, KycLimitPeriod),
+        decimal
+    >
+    {
+        // Mirrors the seeded defaults from the InitialKyc migration.
+        [(Tier.Tier0, KycLimitAction.Trade, KycLimitPeriod.Daily)] = 1_000m,
+        [(Tier.Tier0, KycLimitAction.Trade, KycLimitPeriod.Monthly)] = 10_000m,
+        [(Tier.Tier0, KycLimitAction.Withdraw, KycLimitPeriod.Daily)] = 0m,
+        [(Tier.Tier0, KycLimitAction.Withdraw, KycLimitPeriod.Monthly)] = 0m,
+        [(Tier.Tier1, KycLimitAction.Withdraw, KycLimitPeriod.Daily)] = 10_000m,
+        [(Tier.Tier1, KycLimitAction.Withdraw, KycLimitPeriod.Monthly)] = 50_000m,
+        [(Tier.Tier2, KycLimitAction.Trade, KycLimitPeriod.Daily)] = 1_000_000m,
+        [(Tier.Tier2, KycLimitAction.Trade, KycLimitPeriod.Monthly)] = 5_000_000m,
+    };
 
     [Fact]
-    public void Approved_profile_uses_its_tier_and_reports_remaining()
+    public void Approved_tier_uses_its_caps_and_reports_remaining()
     {
-        var result = KycLimitEvaluator.Evaluate(
-            KycStatus.Approved,
-            KycTier.Tier1,
-            KycLimitAction.Withdraw,
-            4_000m,
-            Caps
-        );
+        var result = KycLimitEvaluator.Evaluate(Tier.Tier1, KycLimitAction.Withdraw, 4_000m, Caps);
 
         result.Allowed.ShouldBeTrue();
-        result.EffectiveTier.ShouldBe(KycTier.Tier1);
+        result.EffectiveTier.ShouldBe(Tier.Tier1);
         result.RemainingUsd.ShouldBe(6_000m);
         result.Error.ShouldBeNull();
     }
 
-    [Theory]
-    [InlineData(KycStatus.None)]
-    [InlineData(KycStatus.Pending)]
-    [InlineData(KycStatus.InReview)]
-    [InlineData(KycStatus.Rejected)]
-    [InlineData(KycStatus.Expired)]
-    public void Non_approved_profiles_fall_back_to_tier0(KycStatus status)
+    [Fact]
+    public void Tier0_is_the_effective_tier_before_verification()
     {
-        var result = KycLimitEvaluator.Evaluate(status, KycTier.Tier2, KycLimitAction.Trade, 100m, Caps);
+        var result = KycLimitEvaluator.Evaluate(Tier.Tier0, KycLimitAction.Trade, 100m, Caps);
 
         result.Allowed.ShouldBeTrue(); // 100 <= Tier0 daily 1000
-        result.EffectiveTier.ShouldBe(KycTier.Tier0);
+        result.EffectiveTier.ShouldBe(Tier.Tier0);
     }
 
     [Fact]
     public void Amount_above_daily_cap_is_denied_with_LimitExceeded()
     {
-        var result = KycLimitEvaluator.Evaluate(
-            KycStatus.Approved,
-            KycTier.Tier1,
-            KycLimitAction.Withdraw,
-            10_000.01m,
-            Caps
-        );
+        var result = KycLimitEvaluator.Evaluate(Tier.Tier1, KycLimitAction.Withdraw, 10_000.01m, Caps);
 
         result.Allowed.ShouldBeFalse();
         result.Error.ShouldNotBeNull();
@@ -70,7 +55,7 @@ public class KycLimitEvaluatorTests
     [Fact]
     public void Zero_cap_blocks_any_positive_amount()
     {
-        var result = KycLimitEvaluator.Evaluate(KycStatus.Approved, KycTier.Tier0, KycLimitAction.Withdraw, 1m, Caps);
+        var result = KycLimitEvaluator.Evaluate(Tier.Tier0, KycLimitAction.Withdraw, 1m, Caps);
 
         result.Allowed.ShouldBeFalse();
         result.Error!.Code.ShouldBe("Kyc.LimitExceeded");
@@ -79,13 +64,7 @@ public class KycLimitEvaluatorTests
     [Fact]
     public void Missing_cap_for_tier_action_is_unrestricted()
     {
-        var result = KycLimitEvaluator.Evaluate(
-            KycStatus.Approved,
-            KycTier.Tier2,
-            KycLimitAction.Deposit,
-            1_000_000_000m,
-            Caps
-        );
+        var result = KycLimitEvaluator.Evaluate(Tier.Tier2, KycLimitAction.Deposit, 1_000_000_000m, Caps);
 
         result.Allowed.ShouldBeTrue();
         result.RemainingUsd.ShouldBeNull();
@@ -94,13 +73,7 @@ public class KycLimitEvaluatorTests
     [Fact]
     public void Amount_equal_to_cap_is_allowed()
     {
-        var result = KycLimitEvaluator.Evaluate(
-            KycStatus.Approved,
-            KycTier.Tier1,
-            KycLimitAction.Withdraw,
-            10_000m,
-            Caps
-        );
+        var result = KycLimitEvaluator.Evaluate(Tier.Tier1, KycLimitAction.Withdraw, 10_000m, Caps);
 
         result.Allowed.ShouldBeTrue();
         result.RemainingUsd.ShouldBe(0m);
@@ -110,7 +83,7 @@ public class KycLimitEvaluatorTests
     public void Negative_amount_throws()
     {
         Should.Throw<ArgumentOutOfRangeException>(() =>
-            KycLimitEvaluator.Evaluate(KycStatus.Approved, KycTier.Tier1, KycLimitAction.Trade, -1m, Caps)
+            KycLimitEvaluator.Evaluate(Tier.Tier1, KycLimitAction.Trade, -1m, Caps)
         );
     }
 

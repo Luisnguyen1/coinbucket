@@ -2,7 +2,6 @@ using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;

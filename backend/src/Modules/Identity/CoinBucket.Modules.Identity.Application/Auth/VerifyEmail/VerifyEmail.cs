@@ -1,5 +1,7 @@
+using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Identity.Domain.Users;
 using FluentValidation;
 using Microsoft.AspNetCore.Identity;
@@ -17,7 +19,8 @@ internal sealed class VerifyEmailValidator : AbstractValidator<VerifyEmailComman
     }
 }
 
-internal sealed class VerifyEmailHandler(UserManager<User> userManager) : ICommandHandler<VerifyEmailCommand>
+internal sealed class VerifyEmailHandler(UserManager<User> userManager, IEventBus eventBus, TimeProvider timeProvider)
+    : ICommandHandler<VerifyEmailCommand>
 {
     public async Task<Result> Handle(VerifyEmailCommand command, CancellationToken cancellationToken)
     {
@@ -34,6 +37,16 @@ internal sealed class VerifyEmailHandler(UserManager<User> userManager) : IComma
         }
 
         var result = await userManager.ConfirmEmailAsync(user, command.Token);
-        return result.Succeeded ? Result.Success() : IdentityErrors.InvalidToken;
+        if (!result.Succeeded)
+        {
+            return IdentityErrors.InvalidToken;
+        }
+
+        await eventBus.PublishAsync(
+            new UserEmailVerifiedIntegrationEvent(Guid.CreateVersion7(), timeProvider.GetUtcNow(), user.Id),
+            cancellationToken
+        );
+
+        return Result.Success();
     }
 }

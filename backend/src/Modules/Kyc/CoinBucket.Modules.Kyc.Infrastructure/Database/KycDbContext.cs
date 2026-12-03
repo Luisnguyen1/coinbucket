@@ -1,7 +1,8 @@
 using CoinBucket.Modules.Kyc.Application.Abstractions;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using CoinBucket.Modules.Kyc.Domain.Webhooks;
 using Microsoft.EntityFrameworkCore;
 
@@ -11,7 +12,9 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
 {
     public const string Schema = "kyc";
 
-    public DbSet<KycProfile> KycProfiles => Set<KycProfile>();
+    public DbSet<KycApplicant> Applicants => Set<KycApplicant>();
+
+    public DbSet<KycVerification> Verifications => Set<KycVerification>();
 
     public DbSet<KycReview> KycReviews => Set<KycReview>();
 
@@ -27,17 +30,38 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
     {
         modelBuilder.HasDefaultSchema(Schema);
 
-        modelBuilder.Entity<KycProfile>(profile =>
+        modelBuilder.Entity<KycApplicant>(applicant =>
         {
-            profile.ToTable("kyc_profiles");
-            profile.HasKey(p => p.Id);
-            profile.Property(p => p.Tier).HasConversion<string>().HasMaxLength(16);
-            profile.Property(p => p.Status).HasConversion<string>().HasMaxLength(16);
-            profile.Property(p => p.ProviderReference).HasMaxLength(128);
-            profile.Property(p => p.RejectionReason).HasMaxLength(KycReview.NoteMaxLength);
-            profile.HasIndex(p => p.UserId).IsUnique();
-            profile.HasIndex(p => p.ProviderReference).IsUnique();
-            profile.HasIndex(p => p.RecheckDueAt);
+            applicant.ToTable("applicants");
+            applicant.HasKey(a => a.Id);
+            applicant.Property(a => a.CurrentTier).HasConversion<string>().HasMaxLength(16);
+            applicant.Property(a => a.ProviderApplicantId).HasMaxLength(KycApplicant.ProviderApplicantIdMaxLength);
+            applicant.HasIndex(a => a.UserId).IsUnique();
+            applicant.HasIndex(a => a.ProviderApplicantId).IsUnique().HasFilter("provider_applicant_id IS NOT NULL");
+            applicant.HasIndex(a => a.TierExpiresAt);
+            applicant.Property<uint>("xmin").IsRowVersion();
+        });
+
+        modelBuilder.Entity<KycVerification>(verification =>
+        {
+            verification.ToTable("verifications");
+            verification.HasKey(v => v.Id);
+            verification.Property(v => v.TargetTier).HasConversion<string>().HasMaxLength(16);
+            verification.Property(v => v.Status).HasConversion<string>().HasMaxLength(32);
+            verification.Property(v => v.Provider).HasMaxLength(KycVerification.ProviderMaxLength);
+            verification.Property(v => v.ProviderLevelName).HasMaxLength(KycVerification.ProviderLevelNameMaxLength);
+            verification.Property(v => v.ReviewAnswer).HasMaxLength(KycVerification.ReviewAnswerMaxLength);
+            verification.Property(v => v.RejectType).HasMaxLength(KycVerification.RejectTypeMaxLength);
+            verification.Property(v => v.RejectLabels).HasColumnType("text[]");
+            verification.Property(v => v.ProviderComment).HasMaxLength(KycVerification.CommentMaxLength);
+            verification.HasIndex(v => new { v.Status, v.SubmittedAt });
+            verification.HasIndex(v => v.UserId);
+            verification.HasIndex(v => v.ApplicantId);
+            verification
+                .HasIndex(v => new { v.ApplicantId, v.TargetTier })
+                .IsUnique()
+                .HasFilter("status IN ('Initiated','Pending','InReview','ResubmissionRequested')");
+            verification.Property<uint>("xmin").IsRowVersion();
         });
 
         modelBuilder.Entity<KycReview>(review =>
@@ -49,6 +73,7 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
             review.Property(r => r.DecisionNote).HasMaxLength(KycReview.NoteMaxLength);
             review.HasIndex(r => r.Status);
             review.HasIndex(r => r.UserId);
+            review.HasIndex(r => r.VerificationId);
         });
 
         modelBuilder.Entity<KycLimit>(limit =>
