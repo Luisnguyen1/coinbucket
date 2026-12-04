@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
@@ -15,14 +16,26 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Providers.Sumsub;
 /// <summary>Sumsub KYC provider (KYC-002). Calls Sumsub REST API with HMAC-SHA256 request signing.</summary>
 public sealed partial class SumsubKycProvider : IKycProvider
 {
+    private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
+    {
+        Converters = { new System.Text.Json.Serialization.JsonStringEnumConverter() },
+    };
+
     private readonly HttpClient _http;
     private readonly InfraSumsubOptions _options;
+    private readonly TimeProvider _timeProvider;
     private readonly ILogger<SumsubKycProvider> _logger;
 
-    public SumsubKycProvider(HttpClient http, IOptions<InfraSumsubOptions> options, ILogger<SumsubKycProvider> logger)
+    public SumsubKycProvider(
+        HttpClient http,
+        IOptions<InfraSumsubOptions> options,
+        TimeProvider timeProvider,
+        ILogger<SumsubKycProvider> logger
+    )
     {
         _http = http;
         _options = options.Value;
+        _timeProvider = timeProvider;
         _logger = logger;
     }
 
@@ -50,9 +63,7 @@ public sealed partial class SumsubKycProvider : IKycProvider
             }
 
             var result = await response.Content.ReadFromJsonAsync<SumsubApplicantResponse>(cancellationToken);
-            return result is null
-                ? KycErrors.ProviderUnavailable
-                : new ProviderApplicant(result.Id, levelName);
+            return result is null ? KycErrors.ProviderUnavailable : new ProviderApplicant(result.Id, levelName);
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -86,7 +97,10 @@ public sealed partial class SumsubKycProvider : IKycProvider
             var result = await response.Content.ReadFromJsonAsync<SumsubAccessTokenResponse>(cancellationToken);
             return result is null
                 ? KycErrors.ProviderUnavailable
-                : new ProviderAccessToken(result.Token, DateTimeOffset.FromUnixTimeMilliseconds(result.ExpiresAtMs));
+                : new ProviderAccessToken(
+                    result.Token,
+                    _timeProvider.GetUtcNow().AddSeconds(_options.AccessTokenTtlSeconds)
+                );
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException)
         {
@@ -109,31 +123,34 @@ public sealed partial class SumsubKycProvider : IKycProvider
                 return KycErrors.ProviderUnavailable;
             }
 
-            var review = await response.Content.ReadFromJsonAsync<SumsubApplicantReviewResponse>(cancellationToken);
+            var review = await response.Content.ReadFromJsonAsync<SumsubApplicantReviewResponse>(
+                JsonOptions,
+                cancellationToken
+            );
             if (review is null)
             {
                 return KycErrors.ProviderUnavailable;
             }
 
-            var reviewAnswer = review.ReviewResult.ReviewAnswer switch
+            var reviewResult = review.ReviewResult;
+
+            var reviewAnswer = reviewResult?.ReviewAnswer switch
             {
                 SumsubReviewAnswer.Green => "GREEN",
                 SumsubReviewAnswer.Red => "RED",
                 _ => null,
             };
 
-            var rejectType = review.ReviewResult.ReviewRejectType switch
+            var rejectType = reviewResult?.ReviewRejectType switch
             {
                 SumsubRejectType.Final => "FINAL",
                 SumsubRejectType.Retry => "RETRY",
                 _ => null,
             };
 
-            DateTimeOffset? documentValidUntil = long.TryParse(review.CreatedAtMs, out var ms)
-                ? DateTimeOffset.FromUnixTimeMilliseconds(ms)
-                : (DateTimeOffset?)null;
+            DateTimeOffset? documentValidUntil = ParseDocumentValidUntil(review.Info);
 
-            var reviewStatus = review.ReviewResult.ReviewStatus?.Trim().ToLowerInvariant() switch
+            var reviewStatus = reviewResult?.ReviewStatus?.Trim().ToLowerInvariant() switch
             {
                 "init" => ProviderReviewStatus.Init,
                 "pending" => ProviderReviewStatus.Pending,
@@ -147,8 +164,8 @@ public sealed partial class SumsubKycProvider : IKycProvider
                 reviewStatus,
                 reviewAnswer,
                 rejectType,
-                review.ReviewResult.RejectLabels ?? [],
-                review.ReviewResult.ClientComment,
+                reviewResult?.RejectLabels ?? [],
+                reviewResult?.ClientComment,
                 documentValidUntil
             );
         }
@@ -159,10 +176,7 @@ public sealed partial class SumsubKycProvider : IKycProvider
         }
     }
 
-    public Result<KycWebhookEvent> ParseWebhook(
-        ReadOnlySpan<byte> rawBody,
-        IReadOnlyDictionary<string, string> headers
-    )
+    public Result<KycWebhookEvent> ParseWebhook(ReadOnlySpan<byte> rawBody, IReadOnlyDictionary<string, string> headers)
     {
         var digestAlg = headers.TryGetValue("X-Payload-Digest-Alg", out var alg) ? alg : "HMAC_SHA256_HEX";
         var providedDigest = headers.TryGetValue("X-Payload-Digest", out var digest) ? digest : null;
@@ -172,13 +186,14 @@ public sealed partial class SumsubKycProvider : IKycProvider
             return KycErrors.InvalidWebhookSignature;
         }
 
-        var digestOk = digestAlg.Equals("HMAC_SHA256_HEX", StringComparison.OrdinalIgnoreCase)
-            ? FixedTimeEqualsHex(ComputeHmacSha256(_options.WebhookSecretKey, rawBody), providedDigest)
+        var digestOk =
+            digestAlg.Equals("HMAC_SHA256_HEX", StringComparison.OrdinalIgnoreCase)
+                ? FixedTimeEqualsHex(ComputeHmacSha256(_options.WebhookSecretKey, rawBody), providedDigest)
             : digestAlg.Equals("HMAC_SHA512_HEX", StringComparison.OrdinalIgnoreCase)
                 ? FixedTimeEqualsHex(ComputeHmacSha512(_options.WebhookSecretKey, rawBody), providedDigest)
-                : digestAlg.Equals("HMAC_SHA1_HEX", StringComparison.OrdinalIgnoreCase) && _options.AllowSha1Webhooks
-                    ? FixedTimeEqualsHex(ComputeHmacSha1(_options.WebhookSecretKey, rawBody), providedDigest)
-                    : false;
+            : digestAlg.Equals("HMAC_SHA1_HEX", StringComparison.OrdinalIgnoreCase) && _options.AllowSha1Webhooks
+                ? FixedTimeEqualsHex(ComputeHmacSha1(_options.WebhookSecretKey, rawBody), providedDigest)
+            : false;
 
         if (!digestOk)
         {
@@ -238,6 +253,28 @@ public sealed partial class SumsubKycProvider : IKycProvider
             CorrelationId: payload.CorrelationId,
             CreatedAt: DateTimeOffset.FromUnixTimeMilliseconds(payload.CreatedAtMs)
         );
+    }
+
+    private static DateTimeOffset? ParseDocumentValidUntil(SumsubApplicantInfo? info)
+    {
+        var dates = (info?.IdDocs ?? [])
+            .Select(doc => doc.ValidUntil)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value =>
+                DateTimeOffset.TryParse(
+                    value,
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal,
+                    out var parsed
+                )
+                    ? parsed
+                    : (DateTimeOffset?)null
+            )
+            .Where(parsed => parsed is not null)
+            .Select(parsed => parsed!.Value)
+            .ToList();
+
+        return dates.Count == 0 ? null : dates.Max();
     }
 
     private static bool FixedTimeEqualsHex(string expectedHex, string providedHex)

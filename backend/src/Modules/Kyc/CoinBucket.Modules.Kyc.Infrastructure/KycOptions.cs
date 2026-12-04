@@ -56,9 +56,13 @@ public sealed class SumsubLevels
 /// <summary>Re-verification settings (KYC-005).</summary>
 public sealed class RecheckOptions
 {
-    /// <summary>How long an approval stays valid (default: 12 months).</summary>
-    [Range(1, 120)]
-    public int ValidityMonths { get; init; } = 12;
+    /// <summary>How long a Tier1 approval stays valid (default: 24 months).</summary>
+    [Range(1, 3650)]
+    public int Tier1ValidityDays { get; init; } = 730;
+
+    /// <summary>How long a Tier2 approval stays valid (default: 12 months).</summary>
+    [Range(1, 3650)]
+    public int Tier2ValidityDays { get; init; } = 365;
 
     /// <summary>How often the expiry worker scans for due approvals. 0 disables the worker.</summary>
     [Range(0, 86_400)]

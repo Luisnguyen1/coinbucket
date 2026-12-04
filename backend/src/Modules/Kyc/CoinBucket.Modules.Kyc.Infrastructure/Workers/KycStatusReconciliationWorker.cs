@@ -77,7 +77,8 @@ internal sealed partial class KycStatusReconciliationWorker(
         var stale = await db
             .Verifications.Where(v =>
                 (v.Status == VerificationStatus.Pending || v.Status == VerificationStatus.InReview)
-                && v.UpdatedAt <= staleThreshold)
+                && v.UpdatedAt <= staleThreshold
+            )
             .ToListAsync(cancellationToken);
 
         foreach (var verification in stale)
@@ -110,7 +111,7 @@ internal sealed partial class KycStatusReconciliationWorker(
                     RejectLabels: review.Value.RejectLabels,
                     ClientComment: review.Value.ClientComment,
                     CorrelationId: null,
-                    CreatedAt: review.Value.DocumentValidUntil ?? now
+                    CreatedAt: now
                 );
 
                 var result = await applier.ApplyAsync(webhookEvent, cancellationToken);
@@ -130,18 +131,30 @@ internal sealed partial class KycStatusReconciliationWorker(
         }
     }
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "KYC reconciliation worker is disabled (Kyc:Reconciliation:IntervalMinutes=0)")]
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "KYC reconciliation worker is disabled (Kyc:Reconciliation:IntervalMinutes=0)"
+    )]
     private static partial void LogDisabled(ILogger logger);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "KYC reconciliation scan failed; will retry on next tick")]
     private static partial void LogScanFailed(ILogger logger, Exception exception);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "KYC verification {VerificationId} reconciled; new status {Status}")]
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "KYC verification {VerificationId} reconciled; new status {Status}"
+    )]
     private static partial void LogReconciled(ILogger logger, Guid verificationId, string status);
 
-    [LoggerMessage(Level = LogLevel.Warning, Message = "KYC reconciliation failed for verification {VerificationId}: {ErrorCode}")]
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "KYC reconciliation failed for verification {VerificationId}: {ErrorCode}"
+    )]
     private static partial void LogReconcileFailed(ILogger logger, Guid verificationId, string errorCode);
 
-    [LoggerMessage(Level = LogLevel.Error, Message = "KYC reconciliation exception for verification {VerificationId}: {Error}")]
+    [LoggerMessage(
+        Level = LogLevel.Error,
+        Message = "KYC reconciliation exception for verification {VerificationId}: {Error}"
+    )]
     private static partial void LogReconcileException(ILogger logger, Guid verificationId, string error);
 }

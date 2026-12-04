@@ -3,20 +3,27 @@ using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Application.Status;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
 using CoinBucket.Modules.Kyc.Domain.Verifications;
 using CoinBucket.Modules.Kyc.Domain.Webhooks;
-using DomainKycWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using DomainKycWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 
 namespace CoinBucket.Modules.Kyc.Application.Profiles;
 
 /// <summary>Plain options consumed by Application services; bound from configuration by Infrastructure.</summary>
 public sealed class KycRecheckOptions
 {
-    /// <summary>How long an approval stays valid before re-verification is due (KYC-005).</summary>
-    public TimeSpan Validity { get; init; } = TimeSpan.FromDays(365);
+    /// <summary>How long a Tier1 approval stays valid before re-verification is due (KYC-005).</summary>
+    public TimeSpan Tier1Validity { get; init; } = TimeSpan.FromDays(730);
+
+    /// <summary>How long a Tier2 approval stays valid before re-verification is due (KYC-005).</summary>
+    public TimeSpan Tier2Validity { get; init; } = TimeSpan.FromDays(365);
+
+    /// <summary>Validity window for the tier the verification was granted for.</summary>
+    public TimeSpan ValidityFor(Tier tier) => tier == Tier.Tier2 ? Tier2Validity : Tier1Validity;
 }
 
 /// <summary>
@@ -106,7 +113,7 @@ public sealed partial class KycOutcomeProcessor(
                     VerificationStatus.Approved,
                     new KycActor(AuditActorType.Provider, null),
                     reason,
-                    now + recheckOptions.Validity,
+                    now + recheckOptions.ValidityFor(verification.TargetTier),
                     cancellationToken: cancellationToken
                 );
                 break;
@@ -157,7 +164,9 @@ public sealed partial class KycOutcomeProcessor(
             return;
         }
 
-        db.KycWebhookEvents.Add(DomainKycWebhookEvent.Create(eventId, "legacy", "legacy", providerReference, timeProvider.GetUtcNow()));
+        db.KycWebhookEvents.Add(
+            DomainKycWebhookEvent.Create(eventId, "legacy", "legacy", providerReference, timeProvider.GetUtcNow())
+        );
         try
         {
             await db.SaveChangesAsync(cancellationToken);

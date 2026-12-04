@@ -8,9 +8,9 @@ using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain;
 using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Verifications;
-using DomainKycWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using DomainKycWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 
 namespace CoinBucket.Modules.Kyc.Application.Webhooks;
 
@@ -22,6 +22,7 @@ public sealed partial class ProviderResultApplier(
     IKycDbContext db,
     KycStatusChanger statusChanger,
     KycRecheckOptions recheckOptions,
+    IKycProvider provider,
     TimeProvider timeProvider,
     ILogger<ProviderResultApplier> logger
 )
@@ -54,16 +55,25 @@ public sealed partial class ProviderResultApplier(
             .Verifications.Where(v =>
                 v.ApplicantId == applicant.Id
                 && v.TargetTier == applicant.EnsureTierPrerequisiteForLevel(webhookEvent.LevelName)
-                && (v.Status == VerificationStatus.Initiated
+                && (
+                    v.Status == VerificationStatus.Initiated
                     || v.Status == VerificationStatus.Pending
                     || v.Status == VerificationStatus.InReview
-                    || v.Status == VerificationStatus.ResubmissionRequested))
+                    || v.Status == VerificationStatus.ResubmissionRequested
+                )
+            )
             .OrderByDescending(v => v.CreatedAt)
             .FirstOrDefaultAsync(cancellationToken);
 
         if (verification is null)
         {
-            LogIgnoredOutcome(logger, webhookEvent.EventKey, applicant.UserId, "no active verification", webhookEvent.EventType);
+            LogIgnoredOutcome(
+                logger,
+                webhookEvent.EventKey,
+                applicant.UserId,
+                "no active verification",
+                webhookEvent.EventType
+            );
             await MarkEventProcessedAsync(webhookEvent.EventKey, "Ignored", cancellationToken: cancellationToken);
             return Result.Success();
         }
@@ -77,12 +87,28 @@ public sealed partial class ProviderResultApplier(
         {
             if (transitionResult.Error.Code == KycErrors.InvalidStatusTransition.Code)
             {
-                LogIgnoredOutcome(logger, webhookEvent.EventKey, verification.UserId, verification.Status.ToString(), webhookEvent.EventType);
-                await MarkEventProcessedAsync(webhookEvent.EventKey, "Ignored", transitionResult.Error.Code, cancellationToken);
+                LogIgnoredOutcome(
+                    logger,
+                    webhookEvent.EventKey,
+                    verification.UserId,
+                    verification.Status.ToString(),
+                    webhookEvent.EventType
+                );
+                await MarkEventProcessedAsync(
+                    webhookEvent.EventKey,
+                    "Ignored",
+                    transitionResult.Error.Code,
+                    cancellationToken
+                );
                 return Result.Success();
             }
 
-            await MarkEventProcessedAsync(webhookEvent.EventKey, "Failed", transitionResult.Error.Code, cancellationToken);
+            await MarkEventProcessedAsync(
+                webhookEvent.EventKey,
+                "Failed",
+                transitionResult.Error.Code,
+                cancellationToken
+            );
             return transitionResult;
         }
 
@@ -95,7 +121,8 @@ public sealed partial class ProviderResultApplier(
         KycWebhookEvent webhookEvent,
         KycActor actor,
         DateTimeOffset now,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken
+    )
     {
         // Event types we handle: applicantPending, applicantOnHold, applicantReviewed
         var eventType = webhookEvent.EventType;
@@ -164,14 +191,14 @@ public sealed partial class ProviderResultApplier(
                 // Final decision from provider
                 if (reviewAnswer == "GREEN")
                 {
-                    // Approved - grant tier and set expiry
-                    var expiresAt = recheckOptions.Validity;
+                    // Approved - grant tier and set expiry capped by the identity document expiry
+                    var expiry = await ResolveApprovalExpiryAsync(verification, webhookEvent, now, cancellationToken);
                     return await statusChanger.TransitionAsync(
                         verification,
                         VerificationStatus.Approved,
                         actor,
                         webhookEvent.ClientComment,
-                        now + expiresAt,
+                        expiry,
                         null,
                         null,
                         cancellationToken
@@ -210,8 +237,47 @@ public sealed partial class ProviderResultApplier(
         }
 
         // Unknown event type or no state change needed - mark as ignored
-        LogIgnoredOutcome(logger, webhookEvent.EventKey, verification.UserId, verification.Status.ToString(), eventType);
+        LogIgnoredOutcome(
+            logger,
+            webhookEvent.EventKey,
+            verification.UserId,
+            verification.Status.ToString(),
+            eventType
+        );
         return Result.Success();
+    }
+
+    /// <summary>
+    /// Approval expiry is the tier validity window, capped by the identity document expiry when the
+    /// provider reports one (KYC-002-BE2). A failed review lookup falls back to the tier window.
+    /// </summary>
+    private async Task<DateTimeOffset> ResolveApprovalExpiryAsync(
+        KycVerification verification,
+        KycWebhookEvent webhookEvent,
+        DateTimeOffset now,
+        CancellationToken cancellationToken
+    )
+    {
+        var grantedExpiry = now + recheckOptions.ValidityFor(verification.TargetTier);
+
+        if (string.IsNullOrWhiteSpace(webhookEvent.ProviderApplicantId))
+        {
+            return grantedExpiry;
+        }
+
+        var review = await provider.GetApplicantReviewAsync(webhookEvent.ProviderApplicantId, cancellationToken);
+        if (review.IsFailure)
+        {
+            LogReviewUnavailable(logger, webhookEvent.EventKey, review.Error.Code);
+            return grantedExpiry;
+        }
+
+        return
+            review.Value.DocumentValidUntil is { } documentValidUntil
+            && documentValidUntil > now
+            && documentValidUntil < grantedExpiry
+            ? documentValidUntil
+            : grantedExpiry;
     }
 
     private async Task<bool> TryRecordEventAsync(KycWebhookEvent webhookEvent, CancellationToken cancellationToken)
@@ -243,7 +309,12 @@ public sealed partial class ProviderResultApplier(
         }
     }
 
-    private async Task MarkEventProcessedAsync(string eventKey, string status, string? error = null, CancellationToken cancellationToken = default)
+    private async Task MarkEventProcessedAsync(
+        string eventKey,
+        string status,
+        string? error = null,
+        CancellationToken cancellationToken = default
+    )
     {
         var entity = await db.KycWebhookEvents.FindAsync([eventKey], cancellationToken);
         if (entity is not null)
@@ -260,11 +331,26 @@ public sealed partial class ProviderResultApplier(
         }
     }
 
+    [LoggerMessage(
+        Level = LogLevel.Warning,
+        Message = "KYC webhook event {EventKey} could not fetch the provider review ({ErrorCode}); using the tier validity window"
+    )]
+    private static partial void LogReviewUnavailable(ILogger logger, string eventKey, string errorCode);
+
     [LoggerMessage(Level = LogLevel.Information, Message = "KYC webhook event {EventKey} already processed; ignoring")]
     private static partial void LogDuplicateEvent(ILogger logger, string eventKey);
 
-    [LoggerMessage(Level = LogLevel.Information, Message = "KYC webhook event {EventKey} for user {UserId} with status {Status} and type {EventType} needs no transition; event recorded only")]
-    private static partial void LogIgnoredOutcome(ILogger logger, string eventKey, Guid userId, string status, string eventType);
+    [LoggerMessage(
+        Level = LogLevel.Information,
+        Message = "KYC webhook event {EventKey} for user {UserId} with status {Status} and type {EventType} needs no transition; event recorded only"
+    )]
+    private static partial void LogIgnoredOutcome(
+        ILogger logger,
+        string eventKey,
+        Guid userId,
+        string status,
+        string eventType
+    );
 }
 
 /// <summary>Helper extension on KycApplicant to find target tier from provider level name.</summary>

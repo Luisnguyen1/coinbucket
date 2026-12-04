@@ -98,7 +98,7 @@ internal sealed class DecideKycReviewHandler(
             approve ? VerificationStatus.Approved : VerificationStatus.Rejected,
             actor,
             command.Reason,
-            approve ? now + recheckOptions.Validity : null,
+            approve ? now + recheckOptions.ValidityFor(verification.TargetTier) : null,
             command.IpAddress,
             command.UserAgent,
             cancellationToken

@@ -41,8 +41,15 @@ public static class KycModule
         services.AddScoped<IKycDbContext>(sp => sp.GetRequiredService<KycDbContext>());
 
         // Recheck options for expiry worker (KYC-005)
-        var recheck = configuration.GetSection($"{KycOptions.SectionName}:Recheck").Get<RecheckOptions>() ?? new RecheckOptions();
-        services.AddSingleton(new KycRecheckOptions { Validity = TimeSpan.FromDays(recheck.ValidityMonths) });
+        var recheck =
+            configuration.GetSection($"{KycOptions.SectionName}:Recheck").Get<RecheckOptions>() ?? new RecheckOptions();
+        services.AddSingleton(
+            new KycRecheckOptions
+            {
+                Tier1Validity = TimeSpan.FromDays(recheck.Tier1ValidityDays),
+                Tier2Validity = TimeSpan.FromDays(recheck.Tier2ValidityDays),
+            }
+        );
 
         // Provider abstraction (KYC-002)
         var providerKind = configuration.GetValue($"{KycOptions.SectionName}:Provider", KycProviderKind.Simulated);
@@ -56,19 +63,22 @@ public static class KycModule
 
         // Always register Sumsub provider for webhook parsing (KYC-002-BE2) and as active provider when selected.
         services.AddTransient<SumsubRequestSigner>();
-        services.AddHttpClient<SumsubKycProvider>(client =>
-        {
-            var sumsub = configuration.GetSection($"{KycOptions.SectionName}:Sumsub").Get<SumsubOptions>() ?? new SumsubOptions();
-            client.BaseAddress = new Uri(sumsub.BaseUrl);
-            client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
-        })
-        .AddHttpMessageHandler<SumsubRequestSigner>()
-        .AddStandardResilienceHandler(options =>
-        {
-            options.Retry.MaxRetryAttempts = 2;
-            options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
-            options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
-        });
+        services
+            .AddHttpClient<SumsubKycProvider>(client =>
+            {
+                var sumsub =
+                    configuration.GetSection($"{KycOptions.SectionName}:Sumsub").Get<SumsubOptions>()
+                    ?? new SumsubOptions();
+                client.BaseAddress = new Uri(sumsub.BaseUrl);
+                client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
+            })
+            .AddHttpMessageHandler<SumsubRequestSigner>()
+            .AddStandardResilienceHandler(options =>
+            {
+                options.Retry.MaxRetryAttempts = 2;
+                options.AttemptTimeout.Timeout = TimeSpan.FromSeconds(5);
+                options.TotalRequestTimeout.Timeout = TimeSpan.FromSeconds(10);
+            });
 
         // Register provider based on configuration
         switch (providerKind)
@@ -102,7 +112,9 @@ public static class KycModule
         services.AddHostedService<KycReverificationWorker>();
 
         // Reconciliation worker (KYC-002-BE2)
-        var reconciliation = configuration.GetSection($"{KycOptions.SectionName}:Reconciliation").Get<ReconciliationOptions>() ?? new ReconciliationOptions();
+        var reconciliation =
+            configuration.GetSection($"{KycOptions.SectionName}:Reconciliation").Get<ReconciliationOptions>()
+            ?? new ReconciliationOptions();
         if (reconciliation.IntervalMinutes > 0)
         {
             services.AddSingleton(reconciliation);

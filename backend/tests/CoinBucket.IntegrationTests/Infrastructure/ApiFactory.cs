@@ -70,6 +70,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
         builder.UseSetting("Kyc:Sumsub:WebhookSecretKey", "test-sumsub-webhook-secret");
         builder.UseSetting("Kyc:WebhookSecret", "test-webhook-secret");
+        // Pin the provider so local user-secrets cannot switch the test host to a real provider.
+        builder.UseSetting("Kyc:Provider", "Fake");
         // Google stays disabled in configuration; the test host registers the same scheme names with
         // a deterministic fake handler, so the OAuth round trip never leaves the test server.
         builder.ConfigureTestServices(services =>
