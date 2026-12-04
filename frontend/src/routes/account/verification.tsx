@@ -104,7 +104,12 @@ function VerificationPage() {
     <div className="flex flex-col gap-6">
       <Header />
 
-      <TierProgress currentTier={currentTier} verificationStatus={status} nextTier={nextTier} />
+      <TierProgress
+        currentTier={currentTier}
+        verificationStatus={status}
+        nextTier={nextTier}
+        emailVerified={emailVerified}
+      />
 
       <div className="grid gap-6 lg:grid-cols-[1fr_420px]">
         <div className="flex flex-col gap-6">

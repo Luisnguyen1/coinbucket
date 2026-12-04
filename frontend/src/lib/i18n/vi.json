@@ -924,7 +924,8 @@
         "verifies": "Nội dung xác minh",
         "level0": "Tài khoản đã xác thực email — tra cứu thị trường và danh sách theo dõi.",
         "level1": "Giấy tờ tùy thân + ảnh chân dung (nhận diện khuôn mặt).",
-        "level2": "Xác minh địa chỉ cư trú và nguồn tiền."
+        "level2": "Xác minh địa chỉ cư trú và nguồn tiền.",
+        "emailRequiredHint": "Xác minh email để mở khóa Tier 1."
       },
       "widget": {
         "title": "Xác minh danh tính",

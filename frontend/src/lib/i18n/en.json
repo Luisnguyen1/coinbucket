@@ -924,7 +924,8 @@
         "verifies": "What it verifies",
         "level0": "Email-verified account — market data and watchlist.",
         "level1": "Identity document + selfie (liveness check).",
-        "level2": "Proof of address and source of funds."
+        "level2": "Proof of address and source of funds.",
+        "emailRequiredHint": "Verify your email to unlock Tier 1."
       },
       "widget": {
         "title": "Identity verification",

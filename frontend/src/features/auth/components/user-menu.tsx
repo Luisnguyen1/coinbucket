@@ -2,7 +2,9 @@ import { Link, useNavigate } from '@tanstack/react-router'
 import { LogOut, IdCard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { useKycStatus } from '@/features/kyc/hooks/use-kyc'
 
 import { useAuth, useLogout } from '../hooks/use-auth'
 
@@ -12,6 +14,8 @@ export function UserMenu() {
   const { status, user } = useAuth()
   const logout = useLogout()
   const navigate = useNavigate()
+  const kyc = useKycStatus({ enabled: status === 'authenticated' })
+  const tier = kyc.data?.currentTier
 
   if (status === 'initializing') return null
 
@@ -53,6 +57,11 @@ export function UserMenu() {
       >
         <IdCard aria-hidden className="size-4" />
         <span className="hidden sm:inline">{t('account.nav.verification')}</span>
+        {tier && tier !== 'Tier0' && (
+          <Badge variant="secondary" className="px-1.5 py-0 text-[10px] leading-4">
+            {tier.replace('Tier', 'T')}
+          </Badge>
+        )}
       </Link>
       <Button
         variant="ghost"
