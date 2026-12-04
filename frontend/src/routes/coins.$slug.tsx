@@ -22,6 +22,7 @@ import { ApiError } from '@/lib/api/client'
 import type { CandleInterval } from '@/lib/api/types'
 import { DEFAULT_DESCRIPTION, seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
+import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 
 const INTERVALS: CandleInterval[] = ['15m', '1h', '4h', '1d']
 
@@ -54,6 +55,7 @@ function usd(value: number): string {
   }).format(value)
 }
 
+
 function CoinPage() {
   const { t } = useTranslation()
   const { slug } = Route.useParams()
@@ -63,6 +65,7 @@ function CoinPage() {
   const watchedSlugs = useVisitorWatchedSlugs()
   const coin = useCoin(slug)
   const candles = useCandles(slug, interval)
+  useTickerSubscription([slug])
 
   if (coin.isError) {
     const notFound = coin.error instanceof ApiError && coin.error.status === 404
