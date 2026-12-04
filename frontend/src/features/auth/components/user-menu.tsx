@@ -1,5 +1,5 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { LogOut, IdCard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -46,6 +46,14 @@ export function UserMenu() {
           <span className="hidden sm:inline">{t('auth.unverified')}</span>
         </span>
       )}
+      <Link
+        to="/account/verification"
+        className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:flex sm:items-center sm:gap-1.5"
+        title={t('account.nav.verification')}
+      >
+        <IdCard aria-hidden className="size-4" />
+        <span className="hidden sm:inline">{t('account.nav.verification')}</span>
+      </Link>
       <Button
         variant="ghost"
         size="icon"

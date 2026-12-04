@@ -17,7 +17,8 @@ public sealed record KycVerificationDto(
     string? ProviderComment,
     DateTimeOffset? SubmittedAt,
     DateTimeOffset? DecidedAt,
-    DateTimeOffset? ExpiresAt
+    DateTimeOffset? ExpiresAt,
+    string Provider
 );
 
 /// <summary>
@@ -78,7 +79,8 @@ internal sealed class GetMyKycStatusHandler(IKycDbContext db, TimeProvider timeP
                 v.ProviderComment,
                 v.SubmittedAt,
                 v.DecidedAt,
-                v.ExpiresAt
+                v.ExpiresAt,
+                v.Provider
             ))
             .ToListAsync(cancellationToken);
 

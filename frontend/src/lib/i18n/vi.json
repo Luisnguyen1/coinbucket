@@ -631,7 +631,7 @@
       "heading": "Cài đặt",
       "security": "Bảo mật",
       "apiKeys": "API key",
-      "kyc": "Định danh (KYC)",
+      "verification": "Xác minh danh tính",
       "notifications": "Thông báo",
       "alerts": "Cảnh báo giá",
       "profile": "Hồ sơ",
@@ -886,9 +886,9 @@
       }
     },
     "kyc": {
-      "pageTitle": "Định danh (KYC)",
-      "pageDescription": "Xác minh danh tính để mở khóa các hạn mức cao hơn.",
-      "title": "Trạng thái định danh",
+      "pageTitle": "Xác minh danh tính",
+      "pageDescription": "Xác minh danh tính bằng Sumsub để mở khóa các hạn mức cao hơn.",
+      "title": "Trạng thái xác minh",
       "description": "Trạng thái xác minh danh tính hiện tại của bạn.",
       "currentTier": "Hạng hiện tại:",
       "tierName": "Hạng {{tier}}",
@@ -925,6 +925,97 @@
         "level0": "Tài khoản đã xác thực email — tra cứu thị trường và danh sách theo dõi.",
         "level1": "Giấy tờ tùy thân + ảnh chân dung (nhận diện khuôn mặt).",
         "level2": "Xác minh địa chỉ cư trú và nguồn tiền."
+      },
+      "widget": {
+        "title": "Xác minh danh tính",
+        "loading": "Đang tải Sumsub WebSDK…",
+        "errorTitle": "Không tải được WebSDK",
+        "retry": "Thử lại",
+        "tokenError": "Không lấy được access token. Vui lòng thử lại."
+      },
+      "statusCard": {
+        "title": "Trạng thái xác minh",
+        "description": "Trạng thái hiện tại của quy trình xác minh danh tính.",
+        "status": {
+          "none": "Chưa nộp hồ sơ",
+          "pending": "Đang xử lý",
+          "in_review": "Đang xem xét thủ công",
+          "approved": "Đã duyệt",
+          "rejected": "Bị từ chối",
+          "expired": "Hết hiệu lực"
+        },
+        "none": {
+          "title": "Chưa xác minh",
+          "message": "Bạn chưa nộp hồ sơ xác minh cho hạng này."
+        },
+        "pending": {
+          "title": "Đang xử lý hồ sơ",
+          "message": "Hồ sơ của bạn đang được xử lý. Thường hoàn tất trong vòng 10 phút."
+        },
+        "inReview": {
+          "title": "Đang xem xét thủ công",
+          "message": "Hồ sơ của bạn đang được đội ngũ kiểm duyệt thủ công. Quá trình này có thể kéo dài hơn."
+        },
+        "approved": {
+          "title": "Xác minh thành công",
+          "message": "Hồ sơ đã được duyệt. Bạn hiện ở {{tier}}."
+        },
+        "rejected": {
+          "title": "Hồ sơ bị từ chối",
+          "message": "Hồ sơ không đáp ứng yêu cầu. Vui lòng kiểm tra lý do và nộp lại."
+        },
+        "expired": {
+          "title": "Xác minh đã hết hạn",
+          "message": "Xác minh hiện tại đã hết hiệu lực. Hãy nộp lại để duy trì hạn mức."
+        },
+        "resubmission": {
+          "title": "Cần nộp lại hồ sơ",
+          "message": "Nhà cung cấp yêu cầu thông tin bổ sung. Hãy xem các nhãn từ chối và nộp lại."
+        },
+        "providerComment": "Nhận xét từ nhà cung cấp:",
+        "rejectLabels": "Lý do từ chối:",
+        "resubmit": "Nộp lại hồ sơ",
+        "rejectedGuidance": "Vui lòng liên hệ bộ phận hỗ trợ để được hướng dẫn chi tiết.",
+        "newTier": "Hạng mới",
+        "expiresAt": "Hết hạn lúc",
+        "decidedAt": "Có kết quả: {{time}}",
+        "submittedAt": "Nộp hồ sơ: {{time}}",
+        "emailNotVerified": "Cần xác minh email trước",
+        "emailNotVerifiedDesc": "Bạn phải xác minh địa chỉ email trước khi bắt đầu xác minh danh tính."
+      },
+      "expiryInfo": {
+        "title": "Thông tin hết hạn",
+        "description": "Xác minh của bạn có thời hạn. Hãy nộp lại trước khi hết hạn để duy trì hạn mức.",
+        "currentTier": "Hạng hiện tại",
+        "expiresAt": "Hết hạn",
+        "reverifyHint": "Chúng tôi sẽ nhắc bạn nộp lại trước khi xác minh hết hạn."
+      },
+      "startCard": {
+        "message": "Bạn đủ điều kiện xác minh Hạng {{tier}}. Nhấn nút dưới đây để bắt đầu.",
+        "start": "Bắt đầu xác minh Hạng {{tier}}",
+        "starting": "Đang khởi tạo…",
+        "emailRequired": "Bạn cần xác minh email trước khi bắt đầu xác minh danh tính."
+      },
+      "devPanel": {
+        "devOnly": "Chỉ DEV",
+        "title": "Mô phỏng quyết định (Fake provider)",
+        "description": "Chỉ hiển thị khi provider Fake đang hoạt động (môi trường dev).",
+        "outcome": "Kết quả",
+        "approve": "Duyệt (GREEN)",
+        "reject": "Từ chối (RED)",
+        "rejectType": "Loại từ chối",
+        "final": "FINAL (không thể nộp lại)",
+        "retry": "RETRY (có thể nộp lại)",
+        "rejectLabels": "Nhãn từ chối",
+        "clientComment": "Ghi chú",
+        "commentPlaceholder": "Lý do từ chối (tuỳ chọn)…",
+        "simulateApprove": "Mô phỏng duyệt",
+        "simulateReject": "Mô phỏng từ chối",
+        "simulating": "Đang mô phỏng…",
+        "inProgress": "Đang xử lý…",
+        "simulated": "Đã mô phỏng quyết định.",
+        "failed": "Mô phỏng thất bại.",
+        "note": "Provider level: {{level}}"
       }
     },
     "notifications": {

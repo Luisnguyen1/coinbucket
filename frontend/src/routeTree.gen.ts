@@ -31,6 +31,7 @@ import { Route as AccountNotificationsRouteImport } from './routes/account/notif
 import { Route as AccountPrivacyRouteImport } from './routes/account/privacy'
 import { Route as AccountProfileRouteImport } from './routes/account/profile'
 import { Route as AccountSecurityRouteImport } from './routes/account/security'
+import { Route as AccountVerificationRouteImport } from './routes/account/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
@@ -157,6 +158,11 @@ const AccountSecurityRoute = AccountSecurityRouteImport.update({
   path: '/security',
   getParentRoute: () => AccountRouteRoute,
 } as any)
+const AccountVerificationRoute = AccountVerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -255,6 +261,7 @@ export interface FileRoutesByFullPath {
   '/account/privacy': typeof AccountPrivacyRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
+  '/account/verification': typeof AccountVerificationRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -291,6 +298,7 @@ export interface FileRoutesByTo {
   '/account/privacy': typeof AccountPrivacyRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
+  '/account/verification': typeof AccountVerificationRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -331,6 +339,7 @@ export interface FileRoutesById {
   '/account/privacy': typeof AccountPrivacyRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
+  '/account/verification': typeof AccountVerificationRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -372,6 +381,7 @@ export interface FileRouteTypes {
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/account/verification'
     | '/admin/audit'
     | '/admin/users'
     | '/auth/callback'
@@ -408,6 +418,7 @@ export interface FileRouteTypes {
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/account/verification'
     | '/admin/audit'
     | '/admin/users'
     | '/auth/callback'
@@ -447,6 +458,7 @@ export interface FileRouteTypes {
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/account/verification'
     | '/admin/audit'
     | '/admin/users'
     | '/auth/callback'
@@ -643,6 +655,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountSecurityRouteImport
       parentRoute: typeof AccountRouteRoute
     }
+    '/account/verification': {
+      id: '/account/verification'
+      path: '/verification'
+      fullPath: '/account/verification'
+      preLoaderRoute: typeof AccountVerificationRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -759,6 +778,7 @@ interface AccountRouteRouteChildren {
   AccountPrivacyRoute: typeof AccountPrivacyRoute
   AccountProfileRoute: typeof AccountProfileRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
+  AccountVerificationRoute: typeof AccountVerificationRoute
   AccountIndexRoute: typeof AccountIndexRoute
 }
 
@@ -770,6 +790,7 @@ const AccountRouteRouteChildren: AccountRouteRouteChildren = {
   AccountPrivacyRoute: AccountPrivacyRoute,
   AccountProfileRoute: AccountProfileRoute,
   AccountSecurityRoute: AccountSecurityRoute,
+  AccountVerificationRoute: AccountVerificationRoute,
   AccountIndexRoute: AccountIndexRoute,
 }
 

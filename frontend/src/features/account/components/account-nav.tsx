@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
 const NAV_ITEMS = [
   { to: '/account/security', key: 'account.nav.security', icon: ShieldCheck },
   { to: '/account/api-keys', key: 'account.nav.apiKeys', icon: KeyRound },
-  { to: '/account/kyc', key: 'account.nav.kyc', icon: IdCard },
+  { to: '/account/verification', key: 'account.nav.verification', icon: IdCard },
   { to: '/account/notifications', key: 'account.nav.notifications', icon: Bell },
   { to: '/account/alerts', key: 'account.nav.alerts', icon: BellRing },
   { to: '/account/profile', key: 'account.nav.profile', icon: Settings },
