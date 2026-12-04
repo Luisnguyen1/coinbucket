@@ -117,6 +117,7 @@ export const passkeysApi = {
     ) as Promise<Schemas['PasskeyCreationOptionsDto']>,
   verify: (attestationResponse: unknown) =>
     unwrap(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- WebAuthn JSON shape comes from browser API
       api.POST('/api/auth/passkeys/register/verify', { body: { attestationResponse: attestationResponse as any } }),
     ) as Promise<Schemas['PasskeyRegisteredDto']>,
   remove: (id: string) =>

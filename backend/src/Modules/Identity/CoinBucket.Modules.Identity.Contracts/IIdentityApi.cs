@@ -23,4 +23,7 @@ public interface IIdentityApi
 
     /// <summary>Verifies a password against the stored hash. False for unknown users or invalid passwords.</summary>
     Task<bool> VerifyPasswordAsync(Guid userId, string password, CancellationToken cancellationToken = default);
+
+    /// <summary>True when the user exists and has confirmed their email.</summary>
+    Task<bool> IsEmailConfirmedAsync(Guid userId, CancellationToken cancellationToken = default);
 }

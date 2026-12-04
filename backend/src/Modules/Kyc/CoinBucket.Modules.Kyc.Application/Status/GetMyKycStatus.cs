@@ -1,5 +1,6 @@
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
+using CoinBucket.Modules.Identity.Contracts;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain.Applicants;
@@ -44,16 +45,17 @@ public sealed record KycMeDto(
 
 public sealed record GetMyKycStatusQuery(Guid UserId) : IQuery<KycMeDto>;
 
-internal sealed class GetMyKycStatusHandler(IKycDbContext db, TimeProvider timeProvider)
+internal sealed class GetMyKycStatusHandler(IKycDbContext db, IIdentityApi identityApi, TimeProvider timeProvider)
     : IQueryHandler<GetMyKycStatusQuery, KycMeDto>
 {
     public async Task<Result<KycMeDto>> Handle(GetMyKycStatusQuery query, CancellationToken cancellationToken)
     {
         var applicant = await db.Applicants.SingleOrDefaultAsync(a => a.UserId == query.UserId, cancellationToken);
+        var now = timeProvider.GetUtcNow();
         if (applicant is null)
         {
             // Accounts created before the Kyc module existed get their applicant lazily on first read.
-            applicant = KycApplicant.Create(query.UserId, timeProvider.GetUtcNow());
+            applicant = KycApplicant.Create(query.UserId, now);
             db.Applicants.Add(applicant);
             try
             {
@@ -64,6 +66,16 @@ internal sealed class GetMyKycStatusHandler(IKycDbContext db, TimeProvider timeP
                 // A concurrent request created it first; use that row.
                 db.Applicants.Remove(applicant);
                 applicant = await db.Applicants.SingleAsync(a => a.UserId == query.UserId, cancellationToken);
+            }
+        }
+
+        // Self-heal: legacy verified users may have missed the UserEmailVerifiedIntegrationEvent.
+        if (!applicant.EmailVerified && await identityApi.IsEmailConfirmedAsync(query.UserId, cancellationToken))
+        {
+            var mark = applicant.MarkEmailVerified(now);
+            if (mark.IsSuccess)
+            {
+                await db.SaveChangesAsync(cancellationToken);
             }
         }
 

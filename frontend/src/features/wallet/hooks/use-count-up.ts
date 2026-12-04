@@ -19,6 +19,7 @@ export function useCountUp(target: number | null, durationMs = 800): number | nu
     animatedRef.current = true
 
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- reduced-motion snaps immediately
       setDisplay(target)
       return
     }

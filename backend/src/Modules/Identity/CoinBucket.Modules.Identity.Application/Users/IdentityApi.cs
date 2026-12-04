@@ -46,4 +46,10 @@ internal sealed class IdentityApi(UserManager<User> userManager) : IIdentityApi
         var user = await userManager.FindByIdAsync(userId.ToString());
         return user is not null && await userManager.CheckPasswordAsync(user, password);
     }
+
+    public async Task<bool> IsEmailConfirmedAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var user = await userManager.FindByIdAsync(userId.ToString());
+        return user is not null && user.EmailConfirmed;
+    }
 }

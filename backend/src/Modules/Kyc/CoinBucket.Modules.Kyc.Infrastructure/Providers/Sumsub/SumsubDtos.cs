@@ -53,5 +53,6 @@ public sealed record SumsubWebhookPayload(
     string LevelName,
     SumsubReviewResult? ReviewResult,
     string? CorrelationId,
-    long CreatedAtMs
+    System.Text.Json.JsonElement? CreatedAtMs = null,
+    string? CreatedAt = null
 );

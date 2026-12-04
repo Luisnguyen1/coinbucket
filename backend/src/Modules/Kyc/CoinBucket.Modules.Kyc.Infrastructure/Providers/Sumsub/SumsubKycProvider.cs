@@ -238,6 +238,7 @@ public sealed partial class SumsubKycProvider : IKycProvider
         };
 
         var eventKey = Convert.ToHexStringLower(SHA256.HashData(rawBody));
+        var createdAt = ParseCreatedAt(payload.CreatedAtMs, payload.CreatedAt);
 
         return new KycWebhookEvent(
             EventKey: eventKey,
@@ -251,8 +252,41 @@ public sealed partial class SumsubKycProvider : IKycProvider
             RejectLabels: payload.ReviewResult?.RejectLabels ?? [],
             ClientComment: payload.ReviewResult?.ClientComment,
             CorrelationId: payload.CorrelationId,
-            CreatedAt: DateTimeOffset.FromUnixTimeMilliseconds(payload.CreatedAtMs)
+            CreatedAt: createdAt
         );
+    }
+
+    private static DateTimeOffset ParseCreatedAt(System.Text.Json.JsonElement? createdAtMs, string? createdAt)
+    {
+        if (createdAtMs is { } value)
+        {
+            if (value.ValueKind == System.Text.Json.JsonValueKind.Number && value.TryGetInt64(out var ms))
+            {
+                return DateTimeOffset.FromUnixTimeMilliseconds(ms);
+            }
+
+            if (value.ValueKind == System.Text.Json.JsonValueKind.String)
+            {
+                var text = value.GetString();
+                if (long.TryParse(text, out var msFromString))
+                {
+                    return DateTimeOffset.FromUnixTimeMilliseconds(msFromString);
+                }
+
+                if (DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsedMs))
+                {
+                    return parsedMs;
+                }
+            }
+        }
+
+        if (!string.IsNullOrWhiteSpace(createdAt)
+            && DateTimeOffset.TryParse(createdAt, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal | DateTimeStyles.AdjustToUniversal, out var parsedCreatedAt))
+        {
+            return parsedCreatedAt;
+        }
+
+        return DateTimeOffset.UtcNow;
     }
 
     private static DateTimeOffset? ParseDocumentValidUntil(SumsubApplicantInfo? info)
