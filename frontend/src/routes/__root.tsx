@@ -15,6 +15,7 @@ import { useMarketHub } from '@/features/market/hooks/use-market-hub'
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, seoMeta } from '@/lib/seo'
 import { useThemeStore } from '@/lib/theme'
 import { cn } from '@/lib/utils'
+import { MarketHubContext } from '@/features/market/hooks/market-hub-context'
 
 export type RouterContext = {
   queryClient: QueryClient
@@ -30,7 +31,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootLayout() {
-  const hubStatus = useMarketHub()
+  const { status: hubStatus, hub } = useMarketHub()
   // Live FX rates for display-currency conversion (falls back to the bundled snapshot).
   useFxRates()
   const theme = useThemeStore((s) => s.theme)
@@ -55,7 +56,7 @@ function RootLayout() {
   }, [theme])
 
   return (
-    <>
+    <MarketHubContext.Provider value={hub}>
       <HeadContent />
       <div className="flex min-h-svh flex-col">
         {/* Single ambient brand glow per page (DESIGN.md): dark theme only, page top. */}
@@ -90,7 +91,7 @@ function RootLayout() {
           </>
         )}
       </div>
-    </>
+    </MarketHubContext.Provider>
   )
 }
 

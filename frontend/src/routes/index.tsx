@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input'
 import { CoinTable } from '@/features/market/components/coin-table'
 import { GlobalStatsBar } from '@/features/market/components/global-stats-bar'
 import { HubStatusBadge } from '@/features/market/components/hub-status-badge'
+import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 import { Pagination } from '@/features/market/components/pagination'
 import { useCoins, useGlobalStats, useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
@@ -77,6 +78,7 @@ function MarketsPage() {
   // 7-day trend series for this page of coins (one batched call; absent series
   // render as em dashes — the column never invents data).
   const slugs = (data?.items ?? []).map((coin) => coin.slug)
+  useTickerSubscription(slugs)
   const sparklines = useSparklines(slugs)
 
   return (

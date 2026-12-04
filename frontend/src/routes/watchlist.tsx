@@ -10,6 +10,7 @@ import { useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useGuestWatchlist } from '@/features/market/lib/guest-watchlist'
 import { useWatchedSlugs, useWatchlist } from '@/features/market/hooks/use-watchlist'
 import { seoMeta } from '@/lib/seo'
+import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 
 export const Route = createFileRoute('/watchlist')({
   // Open to guests (WCH-002): anonymous visitors see their localStorage stars
@@ -63,6 +64,7 @@ function ServerWatchlist() {
   const { data, isLoading, isError, error } = useWatchlist()
   const watchedSlugs = useWatchedSlugs()
   const coins = data ?? []
+  useTickerSubscription(coins.map((coin) => coin.slug))
   const sparklines = useSparklines(coins.map((coin) => coin.slug))
 
   return (
@@ -93,6 +95,7 @@ function ServerWatchlist() {
 function GuestWatchlist() {
   const { t } = useTranslation()
   const guest = useGuestWatchlist()
+  useTickerSubscription(guest.map((entry) => entry.slug))
   const guestSlugs = new Set(guest.map((entry) => entry.slug))
   const sparklines = useSparklines(guest.map((entry) => entry.slug))
 
