@@ -46,6 +46,7 @@ import { Route as SettingsSessionsRouteImport } from './routes/settings.sessions
 import { Route as TradeIndexRouteImport } from './routes/trade/index'
 import { Route as TradePairRouteImport } from './routes/trade/$pair'
 import { Route as AdminKycIndexRouteImport } from './routes/admin/kyc/index'
+import { Route as AdminKycVerificationIdRouteImport } from './routes/admin/kyc/$verificationId'
 import { Route as AdminKycLimitsRouteImport } from './routes/admin/kyc/limits'
 
 const IndexRoute = IndexRouteImport.update({
@@ -233,6 +234,11 @@ const AdminKycIndexRoute = AdminKycIndexRouteImport.update({
   path: '/kyc/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminKycVerificationIdRoute = AdminKycVerificationIdRouteImport.update({
+  id: '/kyc/$verificationId',
+  path: '/kyc/$verificationId',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminKycLimitsRoute = AdminKycLimitsRouteImport.update({
   id: '/kyc/limits',
   path: '/kyc/limits',
@@ -276,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/trade/': typeof TradeIndexRoute
+  '/admin/kyc/$verificationId': typeof AdminKycVerificationIdRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
@@ -313,6 +320,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/trade': typeof TradeIndexRoute
+  '/admin/kyc/$verificationId': typeof AdminKycVerificationIdRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc': typeof AdminKycIndexRoute
 }
@@ -354,6 +362,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/trade/': typeof TradeIndexRoute
+  '/admin/kyc/$verificationId': typeof AdminKycVerificationIdRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
@@ -396,6 +405,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/settings/'
     | '/trade/'
+    | '/admin/kyc/$verificationId'
     | '/admin/kyc/limits'
     | '/admin/kyc/'
   fileRoutesByTo: FileRoutesByTo
@@ -433,6 +443,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/settings'
     | '/trade'
+    | '/admin/kyc/$verificationId'
     | '/admin/kyc/limits'
     | '/admin/kyc'
   id:
@@ -473,6 +484,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/settings/'
     | '/trade/'
+    | '/admin/kyc/$verificationId'
     | '/admin/kyc/limits'
     | '/admin/kyc/'
   fileRoutesById: FileRoutesById
@@ -760,6 +772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminKycIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/kyc/$verificationId': {
+      id: '/admin/kyc/$verificationId'
+      path: '/kyc/$verificationId'
+      fullPath: '/admin/kyc/$verificationId'
+      preLoaderRoute: typeof AdminKycVerificationIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/kyc/limits': {
       id: '/admin/kyc/limits'
       path: '/kyc/limits'
@@ -802,6 +821,7 @@ interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminKycVerificationIdRoute: typeof AdminKycVerificationIdRoute
   AdminKycLimitsRoute: typeof AdminKycLimitsRoute
   AdminKycIndexRoute: typeof AdminKycIndexRoute
 }
@@ -810,6 +830,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminKycVerificationIdRoute: AdminKycVerificationIdRoute,
   AdminKycLimitsRoute: AdminKycLimitsRoute,
   AdminKycIndexRoute: AdminKycIndexRoute,
 }

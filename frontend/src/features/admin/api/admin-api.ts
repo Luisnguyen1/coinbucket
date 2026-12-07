@@ -24,10 +24,12 @@ export type AuditFilters = {
 }
 
 export type KycQueueStatus = 'open' | 'approved' | 'rejected'
+export type ReviewQueueStatus = 'InReview' | 'Pending' | 'ResubmissionRequested'
 
 export type AuditSearchParams = AuditFilters & { page: number; pageSize: number }
 
 export type KycQueueParams = { status?: KycQueueStatus; page: number; pageSize: number }
+export type ReviewQueueParams = { status?: ReviewQueueStatus; assignedToMe?: boolean; page: number; pageSize: number }
 
 export type AdminUsersSearchParams = { search?: string; page: number; pageSize: number }
 
@@ -43,9 +45,12 @@ export const adminKeys = {
     root: () => [...adminKeys.all, 'kyc'] as const,
     reviews: () => [...adminKeys.kyc.root(), 'reviews'] as const,
     reviewList: (params: KycQueueParams) => [...adminKeys.kyc.reviews(), params] as const,
+    reviewQueue: (params: ReviewQueueParams) => [...adminKeys.kyc.reviews(), 'queue', params] as const,
+    reviewDetail: (id: string) => [...adminKeys.kyc.reviews(), 'detail', id] as const,
     /** Counters share the reviews namespace so decisions invalidate them too. */
     reviewCount: (status: KycQueueStatus) => [...adminKeys.kyc.reviews(), 'count', status] as const,
     limits: () => [...adminKeys.kyc.root(), 'limits'] as const,
+    userKyc: (userId: string) => [...adminKeys.kyc.root(), 'user', userId] as const,
   },
   users: {
     root: () => [...adminKeys.all, 'users'] as const,
@@ -116,6 +121,28 @@ export const adminQueries = {
       queryKey: adminKeys.kyc.limits(),
       queryFn: () => unwrap(api.GET('/api/admin/kyc/limits')),
     }),
+  reviewQueue: (params: ReviewQueueParams) =>
+    queryOptions({
+      queryKey: adminKeys.kyc.reviewQueue(params),
+      queryFn: () =>
+        unwrap(
+          (api as any).GET('/api/admin/kyc/reviews', {
+            params: { query: { status: params.status, assignedToMe: params.assignedToMe, ...paging(params) } },
+          }),
+        ) as Promise<PagedResult<ReviewQueueItem>>,
+    }),
+  reviewDetail: (verificationId: string) =>
+    queryOptions({
+      queryKey: adminKeys.kyc.reviewDetail(verificationId),
+      queryFn: () =>
+        unwrap((api as any).GET('/api/admin/kyc/reviews/{verificationId}', { params: { path: { verificationId } } })) as Promise<ReviewDetail>,
+    }),
+  userKyc: (userId: string) =>
+    queryOptions({
+      queryKey: adminKeys.kyc.userKyc(userId),
+      queryFn: () =>
+        unwrap((api as any).GET('/api/admin/kyc/users/{userId}', { params: { path: { userId } } })) as Promise<UserKycSummary>,
+    }),
   usersSearch: (params: AdminUsersSearchParams) =>
     queryOptions({
       queryKey: adminKeys.users.search(params),
@@ -173,6 +200,14 @@ export const adminApi = {
         body: { decision: input.decision, reason: input.reason?.trim() || null },
       }),
     ),
+  claimReview: (verificationId: string) =>
+    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/claim', { params: { path: { verificationId } } })),
+  addReviewNote: (input: { verificationId: string; note: string }) =>
+    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/notes', { params: { path: { verificationId: input.verificationId } }, body: { note: input.note } })),
+  approveReview: (input: { verificationId: string; reason: string; note?: string }) =>
+    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/approve', { params: { path: { verificationId: input.verificationId } }, body: { reason: input.reason, note: input.note || null } })),
+  rejectReview: (input: { verificationId: string; reason: string; allowResubmission: boolean; note?: string }) =>
+    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/reject', { params: { path: { verificationId: input.verificationId } }, body: { reason: input.reason, allowResubmission: input.allowResubmission, note: input.note || null } })),
   updateTierLimits: (limits: TierLimitItem[], reason: string) =>
     unwrap(api.PUT('/api/admin/kyc/limits', { body: { limits, reason } })),
   freezeUser: (input: { userId: string; reason: string }) =>
@@ -207,6 +242,59 @@ function downloadCsv(csv: string, filename: string) {
   anchor.download = filename
   anchor.click()
   URL.revokeObjectURL(url)
+}
+
+export type ReviewQueueItem = {
+  verificationId: string
+  userId: string
+  targetTier: string
+  status: string
+  submittedAt: string | null
+  waitingMinutes: number
+  assignedReviewerId: string | null
+  rejectLabels: string[]
+}
+
+export type ReviewNote = { id: string; authorId: string; note: string; createdAt: string }
+export type ProviderReview = {
+  reviewStatus: string
+  reviewAnswer: string | null
+  rejectLabels: string[]
+  clientComment: string | null
+  documentValidUntil: string | null
+}
+export type ReviewDetail = {
+  verificationId: string
+  userId: string
+  targetTier: string
+  status: string
+  submittedAt: string | null
+  assignedReviewerId: string | null
+  rejectLabels: string[]
+  providerComment: string | null
+  applicantTier: string
+  emailVerified: boolean
+  tierExpiresAt: string | null
+  notes: ReviewNote[]
+  providerReview: ProviderReview | null
+  providerDashboardUrl: string | null
+}
+export type UserKycSummary = {
+  userId: string
+  tier: string
+  emailVerified: boolean
+  tierExpiresAt: string | null
+  verifications: Array<{
+    id: string
+    targetTier: string
+    status: string
+    rejectLabels: string[]
+    providerComment: string | null
+    submittedAt: string | null
+    decidedAt: string | null
+    expiresAt: string | null
+    provider: string
+  }>
 }
 
 export type {

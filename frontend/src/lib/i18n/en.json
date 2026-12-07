@@ -1190,10 +1190,23 @@
           "status": "Status",
           "submittedAt": "Submitted at",
           "decidedBy": "Decided by",
-          "note": "Note"
+          "note": "Note",
+          "waiting": "Waiting",
+          "assigned": "Assigned to"
         },
         "empty": "No applications.",
-        "decide": "Decide"
+        "decide": "Decide",
+        "assignedToMe": "Assigned to me",
+        "claim": "Claim",
+        "open": "Open",
+        "claimFailed": "Could not claim review.",
+        "waiting": "Waiting",
+        "waitingMinutes": "{minutes} min",
+        "status": {
+          "InReview": "In review",
+          "Pending": "Pending",
+          "ResubmissionRequested": "Resubmission requested"
+        }
       },
       "decision": {
         "title": "KYC decision",
@@ -1215,7 +1228,11 @@
           "notFound": "This application was not found.",
           "stale": "The application changed state; refresh the queue.",
           "fallback": "Could not record the decision: {{message}}"
-        }
+        },
+        "reasonHint": "Reason is required (10-500 chars).",
+        "failed": "Action failed",
+        "confirm": "Confirm",
+        "allowResubmission": "Allow resubmission"
       },
       "limits": {
         "title": "KYC tier limits",
@@ -1247,6 +1264,35 @@
         "changed": "Changed",
         "readOnly": "You can view these limits but not edit them.",
         "tierLabel": "Tier {{tier}}"
+      },
+      "detail": {
+        "title": "Review detail",
+        "subtitle": "Verification {id}",
+        "back": "Back to queue",
+        "applicant": "Applicant",
+        "provider": "Provider result",
+        "userId": "User ID",
+        "currentTier": "Current tier",
+        "targetTier": "Target tier",
+        "status": "Status",
+        "submittedAt": "Submitted at",
+        "assigned": "Assigned reviewer",
+        "reviewAnswer": "Review answer",
+        "rejectLabels": "Reject labels",
+        "comment": "Comment",
+        "openSumsub": "Open in Sumsub",
+        "notes": "Notes",
+        "noNotes": "No notes yet.",
+        "addNote": "Note",
+        "saveNote": "Add note"
+      },
+      "userCard": {
+        "title": "KYC",
+        "tier": "Tier",
+        "emailVerified": "Email verified",
+        "tierExpiresAt": "Tier expires at",
+        "verifications": "Verifications",
+        "unavailable": "KYC data unavailable."
       }
     },
     "users": {

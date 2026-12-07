@@ -1190,10 +1190,23 @@
           "status": "Trạng thái",
           "submittedAt": "Thời gian gửi",
           "decidedBy": "Người quyết định",
-          "note": "Ghi chú"
+          "note": "Ghi chú",
+          "waiting": "Chờ",
+          "assigned": "Người nhận"
         },
         "empty": "Không có hồ sơ nào.",
-        "decide": "Quyết định"
+        "decide": "Quyết định",
+        "assignedToMe": "Giao cho tôi",
+        "claim": "Nhận việc",
+        "open": "Mở",
+        "claimFailed": "Không thể nhận hồ sơ.",
+        "waiting": "Chờ",
+        "waitingMinutes": "{minutes} phút",
+        "status": {
+          "InReview": "Đang duyệt",
+          "Pending": "Chờ xử lý",
+          "ResubmissionRequested": "Yêu cầu nộp lại"
+        }
       },
       "decision": {
         "title": "Quyết định hồ sơ KYC",
@@ -1215,7 +1228,11 @@
           "notFound": "Không tìm thấy hồ sơ này.",
           "stale": "Hồ sơ đã đổi trạng thái; hãy làm mới danh sách.",
           "fallback": "Không ghi nhận được quyết định: {{message}}"
-        }
+        },
+        "reasonHint": "Bắt buộc nhập lý do (10-500 ký tự).",
+        "failed": "Thao tác thất bại",
+        "confirm": "Xác nhận",
+        "allowResubmission": "Cho phép nộp lại"
       },
       "limits": {
         "title": "Giới hạn theo cấp KYC",
@@ -1247,6 +1264,35 @@
         "changed": "Đã đổi",
         "readOnly": "Bạn chỉ có thể xem, không thể sửa hạn mức.",
         "tierLabel": "Hạng {{tier}}"
+      },
+      "detail": {
+        "title": "Chi tiết duyệt KYC",
+        "subtitle": "Hồ sơ {id}",
+        "back": "Quay lại hàng đợi",
+        "applicant": "Người nộp",
+        "provider": "Kết quả nhà cung cấp",
+        "userId": "Mã người dùng",
+        "currentTier": "Hạng hiện tại",
+        "targetTier": "Hạng mục tiêu",
+        "status": "Trạng thái",
+        "submittedAt": "Thời gian nộp",
+        "assigned": "Reviewer nhận việc",
+        "reviewAnswer": "Kết luận",
+        "rejectLabels": "Nhãn từ chối",
+        "comment": "Ghi chú",
+        "openSumsub": "Mở trong Sumsub",
+        "notes": "Ghi chú nội bộ",
+        "noNotes": "Chưa có ghi chú.",
+        "addNote": "Ghi chú",
+        "saveNote": "Thêm ghi chú"
+      },
+      "userCard": {
+        "title": "KYC",
+        "tier": "Hạng",
+        "emailVerified": "Email đã xác minh",
+        "tierExpiresAt": "Hết hạn hạng",
+        "verifications": "Lịch sử xác minh",
+        "unavailable": "Không có dữ liệu KYC."
       }
     },
     "users": {

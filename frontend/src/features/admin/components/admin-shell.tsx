@@ -14,10 +14,12 @@ import {
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { useQuery } from '@tanstack/react-query'
 
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Badge } from '@/components/ui/badge'
+import { adminQueries } from '@/features/admin/api/admin-api'
 import { cn } from '@/lib/utils'
 
 const SIDEBAR_STORAGE_KEY = 'cb:admin:sidebar-collapsed'
@@ -40,6 +42,10 @@ const navLinkClass =
  */
 export function AdminShell() {
   const { t } = useTranslation()
+  const reviewCount = useQuery({
+    ...adminQueries.reviewQueue({ status: 'InReview', page: 1, pageSize: 1 }),
+    select: (result: { totalCount: number }) => result.totalCount,
+  })
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'
@@ -144,7 +150,14 @@ export function AdminShell() {
                         )}
                       />
                       {!collapsed ? (
-                        <span>{t(key)}</span>
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate">{t(key)}</span>
+                          {to === '/admin/kyc' && (reviewCount.data ?? 0) > 0 ? (
+                            <Badge variant="secondary" className="ml-auto px-1.5 py-0 text-[10px]">
+                              {reviewCount.data}
+                            </Badge>
+                          ) : null}
+                        </span>
                       ) : (
                         <span className="sr-only">{t(key)}</span>
                       )}
