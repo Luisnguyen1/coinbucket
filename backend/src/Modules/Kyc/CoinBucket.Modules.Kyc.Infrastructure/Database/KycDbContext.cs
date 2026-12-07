@@ -18,6 +18,8 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
 
     public DbSet<KycReview> KycReviews => Set<KycReview>();
 
+    public DbSet<ReviewNote> ReviewNotes => Set<ReviewNote>();
+
     public DbSet<TierLimit> TierLimits => Set<TierLimit>();
 
     public DbSet<LimitUsage> LimitUsages => Set<LimitUsage>();
@@ -80,6 +82,15 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
             review.HasIndex(r => r.Status);
             review.HasIndex(r => r.UserId);
             review.HasIndex(r => r.VerificationId);
+        });
+
+        modelBuilder.Entity<ReviewNote>(note =>
+        {
+            note.ToTable("review_notes");
+            note.HasKey(n => n.Id);
+            note.Property(n => n.Note).HasMaxLength(ReviewNote.NoteMaxLength).IsRequired();
+            note.HasIndex(n => new { n.VerificationId, n.CreatedAt });
+            note.HasIndex(n => n.AuthorId);
         });
 
         modelBuilder.Entity<TierLimit>(limit =>

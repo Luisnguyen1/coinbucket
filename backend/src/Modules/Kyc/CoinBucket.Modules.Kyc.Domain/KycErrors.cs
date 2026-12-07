@@ -47,6 +47,11 @@ public static class KycErrors
         "This KYC review has already been decided."
     );
 
+    public static readonly Error ReviewAlreadyClaimed = Error.Conflict(
+        "Kyc.ReviewAlreadyClaimed",
+        "Another reviewer has already claimed this KYC review. Reload the queue and try again."
+    );
+
     public static readonly Error CannotReviewOwnApplication = Error.Forbidden(
         "Kyc.CannotReviewOwnApplication",
         "A reviewer cannot decide their own KYC application."

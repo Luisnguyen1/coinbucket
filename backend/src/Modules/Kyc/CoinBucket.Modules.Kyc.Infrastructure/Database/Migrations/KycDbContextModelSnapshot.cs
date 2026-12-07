@@ -399,6 +399,43 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                     b.ToTable("kyc_reviews", "kyc");
                 });
 
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Reviews.ReviewNote", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<Guid>("AuthorId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("author_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<string>("Note")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)")
+                        .HasColumnName("note");
+
+                    b.Property<Guid>("VerificationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verification_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_review_notes");
+
+                    b.HasIndex("AuthorId")
+                        .HasDatabaseName("ix_review_notes_author_id");
+
+                    b.HasIndex("VerificationId", "CreatedAt")
+                        .HasDatabaseName("ix_review_notes_verification_id_created_at");
+
+                    b.ToTable("review_notes", "kyc");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Verifications.KycVerification", b =>
                 {
                     b.Property<Guid>("Id")
@@ -409,6 +446,14 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                     b.Property<Guid>("ApplicantId")
                         .HasColumnType("uuid")
                         .HasColumnName("applicant_id");
+
+                    b.Property<DateTimeOffset?>("AssignedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("assigned_at");
+
+                    b.Property<Guid?>("AssignedReviewerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("assigned_reviewer_id");
 
                     b.Property<DateTimeOffset>("CreatedAt")
                         .HasColumnType("timestamp with time zone")

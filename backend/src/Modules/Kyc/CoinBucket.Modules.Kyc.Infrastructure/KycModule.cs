@@ -3,6 +3,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Kyc.Application;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Application.Profiles;
+using CoinBucket.Modules.Kyc.Application.Reviews;
 using CoinBucket.Modules.Kyc.Application.Verifications;
 using CoinBucket.Modules.Kyc.Infrastructure.Database;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers;
@@ -40,6 +41,21 @@ public static class KycModule
         services.AddModuleDbContext<KycDbContext>(configuration, KycDbContext.Schema);
         services.AddScoped<IKycDbContext>(sp => sp.GetRequiredService<KycDbContext>());
         services.AddScoped<ILimitUsageStore, LimitUsageStore>();
+
+        // Manual-review settings (KYC-004): claim window and provider dashboard deep link.
+        var review = configuration.GetSection($"{KycOptions.SectionName}:Review").Get<ReviewOptions>()
+            ?? new ReviewOptions();
+        var dashboardTemplate = configuration.GetValue(
+            $"{KycOptions.SectionName}:Sumsub:DashboardApplicantUrlTemplate",
+            "https://cockpit.sumsub.com/checkus#/applicant/{0}/basicInfo"
+        );
+        services.AddSingleton(
+            new KycReviewOptions
+            {
+                ClaimWindow = TimeSpan.FromMinutes(review.ClaimWindowMinutes),
+                DashboardApplicantUrlTemplate = dashboardTemplate ?? string.Empty,
+            }
+        );
 
         // Recheck options for expiry worker (KYC-005)
         var recheck =

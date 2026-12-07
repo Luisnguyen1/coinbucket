@@ -43,6 +43,13 @@ public sealed class KycVerification
     /// <summary>Provider/reviewer comment, truncated to <see cref="CommentMaxLength"/>.</summary>
     public string? ProviderComment { get; private set; }
 
+    /// <summary>The reviewer who claimed the manual-review item (KYC-004).</summary>
+    public Guid? AssignedReviewerId { get; private set; }
+
+    /// <summary>When the manual-review item was claimed; claims expire after a short window.</summary>
+    public DateTimeOffset? AssignedAt { get; private set; }
+
+    /// <summary>The reviewer who decided the verification (KYC-004).</summary>
     public Guid? ReviewerId { get; private set; }
 
     public DateTimeOffset? SubmittedAt { get; private set; }
@@ -155,6 +162,23 @@ public sealed class KycVerification
         UpdatedAt = now;
         return Result.Success();
     }
+
+    /// <summary>Claims the manual-review item for a reviewer; a stale claim can be taken over.</summary>
+    public Result Claim(Guid reviewerId, DateTimeOffset now)
+    {
+        ArgumentOutOfRangeException.ThrowIfEqual(reviewerId, Guid.Empty);
+        AssignedReviewerId = reviewerId;
+        AssignedAt = now;
+        UpdatedAt = now;
+        return Result.Success();
+    }
+
+    /// <summary>True while another reviewer holds a claim newer than <paramref name="claimWindow"/>.</summary>
+    public bool IsClaimedByOther(Guid reviewerId, DateTimeOffset now, TimeSpan claimWindow) =>
+        AssignedReviewerId is { } assigned
+        && assigned != reviewerId
+        && AssignedAt is { } claimedAt
+        && claimedAt > now - claimWindow;
 
     private static string? Truncate(string? value, int maxLength)
     {

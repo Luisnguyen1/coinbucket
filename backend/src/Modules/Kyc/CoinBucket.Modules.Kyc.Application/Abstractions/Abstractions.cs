@@ -16,6 +16,8 @@ public interface IKycDbContext
 
     DbSet<KycReview> KycReviews { get; }
 
+    DbSet<ReviewNote> ReviewNotes { get; }
+
     DbSet<TierLimit> TierLimits { get; }
 
     DbSet<LimitUsage> LimitUsages { get; }

@@ -29,6 +29,8 @@ public sealed class KycOptions
 
     public SumsubOptions Sumsub { get; init; } = new();
 
+    public ReviewOptions Review { get; init; } = new();
+
     public RecheckOptions Recheck { get; init; } = new();
 
     public LeadershipOptions Leadership { get; init; } = new();
@@ -45,6 +47,21 @@ public sealed class SumsubOptions
     public int AccessTokenTtlSeconds { get; init; } = 600;
     public SumsubLevels Levels { get; init; } = new();
     public bool AllowSha1Webhooks { get; init; } = false;
+
+    /// <summary>
+    /// Deep link reviewers open to inspect documents at Sumsub (KYC-004). <c>{0}</c> is the provider
+    /// applicant id; documents never flow through CoinBucket.
+    /// </summary>
+    public string DashboardApplicantUrlTemplate { get; init; } =
+        "https://cockpit.sumsub.com/checkus#/applicant/{0}/basicInfo";
+}
+
+/// <summary>Manual-review settings (KYC-004).</summary>
+public sealed class ReviewOptions
+{
+    /// <summary>How long a claim blocks other reviewers before it can be taken over.</summary>
+    [Range(1, 1440)]
+    public int ClaimWindowMinutes { get; init; } = 30;
 }
 
 public sealed class SumsubLevels
