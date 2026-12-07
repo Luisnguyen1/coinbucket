@@ -5,11 +5,15 @@ using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
+using CoinBucket.Modules.Kyc.Application.Limits;
 using CoinBucket.Modules.Kyc.Application.Profiles;
 using CoinBucket.Modules.Kyc.Application.Simulate;
+using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Application.Webhooks;
+using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers;
+using CoinBucket.Modules.Kyc.Infrastructure.Providers.Fake;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
@@ -30,18 +34,41 @@ internal sealed class GetMyKycProfileEndpoint : IEndpoint
                 "api/kyc/me",
                 async (
                     IUserContext user,
-                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetMyKycProfileQuery, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IQueryHandler<GetMyKycStatusQuery, KycMeDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    var result = await handler.Handle(new GetMyKycProfileQuery(user.UserId), cancellationToken);
+                    var result = await handler.Handle(new GetMyKycStatusQuery(user.UserId), cancellationToken);
                     return result.Match(Results.Ok);
                 }
             )
             .WithName("GetMyKycProfile")
             .WithTags(Tags.Kyc)
             .RequireAuthorization()
-            .Produces<KycProfileDto>()
+            .Produces<KycMeDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+}
+
+internal sealed class GetMyKycLimitsEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapGet(
+                "api/kyc/me/limits",
+                async (
+                    IUserContext user,
+                    [Microsoft.AspNetCore.Mvc.FromServices]
+                        IQueryHandler<GetMyLimitsQuery, IReadOnlyList<KycLimitUsageDto>> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(new GetMyLimitsQuery(user.UserId), cancellationToken);
+                    return result.Match(Results.Ok);
+                }
+            )
+            .WithName("GetMyKycLimits")
+            .WithTags(Tags.Kyc)
+            .RequireAuthorization()
+            .Produces<IReadOnlyList<KycLimitUsageDto>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 
@@ -158,22 +185,50 @@ internal sealed class SimulateKycDecisionEndpoint : IEndpoint
                     [Microsoft.AspNetCore.Mvc.FromBody] SimulateKycDecisionRequest request,
                     IUserContext user,
                     [Microsoft.AspNetCore.Mvc.FromServices] IOptions<KycOptions> options,
-                    [Microsoft.AspNetCore.Mvc.FromServices] SimulatedKycProvider provider,
-                    [Microsoft.AspNetCore.Mvc.FromServices] ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
+                    [Microsoft.AspNetCore.Mvc.FromServices] IKycProvider provider,
+                    [Microsoft.AspNetCore.Mvc.FromServices]
+                        ICommandHandler<SimulateKycDecisionCommand, KycProfileDto> handler,
                     CancellationToken cancellationToken
                 ) =>
                 {
-                    // Gated by configuration: only meaningful (and only safe) with the simulated provider.
-                    if (options.Value.Provider != KycProviderKind.Simulated)
+                    // Gated by configuration: only meaningful with simulated/fake providers.
+                    if (options.Value.Provider is not (KycProviderKind.Simulated or KycProviderKind.Fake))
                     {
                         return KycErrors.ProviderDisabled.ToProblem();
                     }
 
-                    provider.SetOutcome(
-                        request.ProviderReference,
-                        KycWebhookSigner.ParseOutcome(request.Outcome),
-                        request.Reason
-                    );
+                    if (provider is SimulatedKycProvider simulated)
+                    {
+                        simulated.SetOutcome(
+                            request.ProviderReference,
+                            KycWebhookSigner.ParseOutcome(request.Outcome),
+                            request.Reason
+                        );
+                    }
+                    else if (provider is FakeKycProvider fake)
+                    {
+                        var outcome = KycWebhookSigner.ParseOutcome(request.Outcome);
+                        var (answer, rejectType) = outcome switch
+                        {
+                            KycProviderOutcome.Approved => ("GREEN", (string?)null),
+                            KycProviderOutcome.Rejected => ("RED", "FINAL"),
+                            KycProviderOutcome.ReviewNeeded => (null, null),
+                            _ => (null, null),
+                        };
+                        fake.SetReview(
+                            request.ProviderReference,
+                            new ProviderApplicantReview(
+                                outcome == KycProviderOutcome.Init
+                                    ? ProviderReviewStatus.Init
+                                    : ProviderReviewStatus.Completed,
+                                answer,
+                                rejectType,
+                                [],
+                                request.Reason,
+                                null
+                            )
+                        );
+                    }
 
                     var result = await handler.Handle(
                         new SimulateKycDecisionCommand(

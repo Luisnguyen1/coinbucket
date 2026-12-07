@@ -1,29 +1,87 @@
-using CoinBucket.BuildingBlocks.Application.Abstractions;
-using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Domain.Results;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
-using CoinBucket.Modules.Kyc.Application.Profiles;
+using CoinBucket.Modules.Kyc.Application.Limits;
 using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain;
-using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using Microsoft.EntityFrameworkCore;
 
 namespace CoinBucket.Modules.Kyc.Application.Limits;
 
-/// <summary>In-process read API for other modules (KYC-001/003): tier read plus the limits check.</summary>
-internal sealed class KycApi(IKycDbContext db) : IKycApi
+/// <summary>In-process API for other modules (KYC-001/003): tier read plus limit check/consume/release.</summary>
+internal sealed class KycApi(IKycDbContext db, IKycLimitService limits) : IKycApi
 {
+    public async Task<KycStatusDto?> GetStatusAsync(Guid userId, CancellationToken cancellationToken = default)
+    {
+        var applicant = await db
+            .Applicants.AsNoTracking()
+            .SingleOrDefaultAsync(a => a.UserId == userId, cancellationToken);
+        if (applicant is null)
+        {
+            return null;
+        }
+
+        var latest = await db
+            .Verifications.AsNoTracking()
+            .Where(v => v.ApplicantId == applicant.Id)
+            .OrderByDescending(v => v.CreatedAt)
+            .Select(v => new { v.TargetTier, v.Status })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var pending = await db
+            .Verifications.AsNoTracking()
+            .Where(v =>
+                v.ApplicantId == applicant.Id
+                && (
+                    v.Status == VerificationStatus.Initiated
+                    || v.Status == VerificationStatus.Pending
+                    || v.Status == VerificationStatus.InReview
+                    || v.Status == VerificationStatus.ResubmissionRequested
+                )
+            )
+            .OrderByDescending(v => v.CreatedAt)
+            .Select(v => (Tier?)v.TargetTier)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return new KycStatusDto(
+            applicant.UserId,
+            applicant.CurrentTier.ToContract(),
+            applicant.EmailVerified,
+            latest?.Status.ToContract(),
+            pending?.ToContract(),
+            applicant.TierExpiresAt
+        );
+    }
+
     public async Task<KycTierDto?> GetUserTierAsync(Guid userId, CancellationToken cancellationToken = default)
     {
-        var profile = await db
-            .KycProfiles.AsNoTracking()
-            .Where(p => p.UserId == userId)
-            .Select(p => new { p.Tier, p.Status })
-            .SingleOrDefaultAsync(cancellationToken);
-
-        return profile is null ? null : new KycTierDto((int)profile.Tier, profile.Status.ToWireForm());
+        var status = await GetStatusAsync(userId, cancellationToken);
+        return status is null ? null : new KycTierDto((int)status.Tier, status.LatestStatus?.ToWireForm() ?? "none");
     }
+
+    public Task<Result> CheckLimitAsync(
+        Guid userId,
+        KycLimitOperation operation,
+        decimal amountUsd,
+        CancellationToken cancellationToken = default
+    ) => limits.CheckAsync(userId, operation.ToDomain(), amountUsd, cancellationToken);
+
+    public Task<Result> ConsumeLimitAsync(
+        Guid userId,
+        KycLimitOperation operation,
+        decimal amountUsd,
+        string referenceId,
+        CancellationToken cancellationToken = default
+    ) => limits.ConsumeAsync(userId, operation.ToDomain(), amountUsd, referenceId, cancellationToken);
+
+    public Task ReleaseLimitAsync(string referenceId, CancellationToken cancellationToken = default) =>
+        limits.ReleaseAsync(referenceId, cancellationToken);
+
+    public Task<IReadOnlyList<KycLimitUsageDto>> GetLimitsAsync(
+        Guid userId,
+        CancellationToken cancellationToken = default
+    ) => limits.GetUsageAsync(userId, cancellationToken);
 
     public async Task<KycLimitCheckResult> CheckLimitsAsync(
         Guid userId,
@@ -32,39 +90,13 @@ internal sealed class KycApi(IKycDbContext db) : IKycApi
         CancellationToken cancellationToken = default
     )
     {
-        var parsedAction = KycLimitEvaluator.ParseAction(action);
-        if (parsedAction is null)
+        var operation = KycLimitEvaluator.ParseOperation(action);
+        if (operation is null)
         {
             return new KycLimitCheckResult(false, 0, null, KycErrors.InvalidAction.Code);
         }
 
-        var profile = await db
-            .KycProfiles.AsNoTracking()
-            .Where(p => p.UserId == userId)
-            .Select(p => new { p.Tier, p.Status })
-            .SingleOrDefaultAsync(cancellationToken);
-
-        var limits = await db
-            .KycLimits.AsNoTracking()
-            .Select(l => new
-            {
-                l.Tier,
-                l.Action,
-                l.Period,
-                l.LimitUsd,
-            })
-            .ToListAsync(cancellationToken);
-
-        var caps = limits.ToDictionary(l => (l.Tier, l.Action, l.Period), l => l.LimitUsd);
-
-        var evaluation = KycLimitEvaluator.Evaluate(
-            profile?.Status ?? KycStatus.None,
-            profile?.Tier ?? KycTier.Tier0,
-            parsedAction.Value,
-            amountUsd,
-            caps
-        );
-
+        var evaluation = await limits.EvaluateAsync(userId, operation.Value, amountUsd, cancellationToken);
         return new KycLimitCheckResult(
             evaluation.Allowed,
             (int)evaluation.EffectiveTier,

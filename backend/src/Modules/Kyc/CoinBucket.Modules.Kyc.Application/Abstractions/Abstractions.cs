@@ -1,26 +1,37 @@
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
-using CoinBucket.Modules.Kyc.Domain.Webhooks;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 using Microsoft.EntityFrameworkCore;
+using DomainWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 
 namespace CoinBucket.Modules.Kyc.Application.Abstractions;
 
 /// <summary>The Kyc module's unit of work.</summary>
 public interface IKycDbContext
 {
-    DbSet<KycProfile> KycProfiles { get; }
+    DbSet<KycApplicant> Applicants { get; }
+
+    DbSet<KycVerification> Verifications { get; }
 
     DbSet<KycReview> KycReviews { get; }
 
-    DbSet<KycLimit> KycLimits { get; }
+    DbSet<ReviewNote> ReviewNotes { get; }
 
-    DbSet<KycWebhookEvent> KycWebhookEvents { get; }
+    DbSet<TierLimit> TierLimits { get; }
+
+    DbSet<LimitUsage> LimitUsages { get; }
+
+    DbSet<LimitConsumption> LimitConsumptions { get; }
+
+    DbSet<DomainWebhookEvent> KycWebhookEvents { get; }
+
+    DbSet<KycExpiryReminder> ExpiryReminders { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 
-/// <summary>Outcome vocabulary shared by the provider abstraction and webhook payloads (KYC-002).</summary>
+/// <summary>Outcome vocabulary shared by the result applier and the legacy webhook/simulate paths (KYC-002).</summary>
 public enum KycProviderOutcome
 {
     /// <summary>The provider has not produced a decision yet.</summary>
@@ -32,20 +43,16 @@ public enum KycProviderOutcome
 
     /// <summary>Escalated to the manual review queue (KYC-004).</summary>
     ReviewNeeded = 3,
+
+    /// <summary>The provider asks the user to resubmit (RED + RETRY).</summary>
+    ResubmissionRequested = 4,
+
+    /// <summary>The applicant submitted the flow; waiting on the provider.</summary>
+    Pending = 5,
+
+    /// <summary>The provider put the applicant on hold for manual review.</summary>
+    InReview = 6,
 }
 
 /// <summary>Outcome as reported by the provider, with an optional human-readable reason.</summary>
 public sealed record KycProviderResult(KycProviderOutcome Outcome, string? Reason);
-
-/// <summary>
-/// Verification provider abstraction (KYC-002). The simulated implementation is complete; a real
-/// Sumsub/Onfido integration plugs in here — see docs/adr/0008-kyc-provider.md.
-/// </summary>
-public interface IKycProvider
-{
-    /// <summary>Registers an applicant at the provider and returns their applicant reference.</summary>
-    Task<string> CreateApplicantAsync(Guid userId, KycTier tier, CancellationToken cancellationToken);
-
-    /// <summary>Latest provider-side outcome for an applicant reference.</summary>
-    Task<KycProviderResult> GetApplicantStatusAsync(string providerReference, CancellationToken cancellationToken);
-}

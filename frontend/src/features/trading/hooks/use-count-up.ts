@@ -20,6 +20,7 @@ export function useCountUp(target: number | null, durationMs = 700): number | nu
 
   useEffect(() => {
     if (target === null || !Number.isFinite(target)) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- sync null/invalid target
       setValue(target)
       return
     }

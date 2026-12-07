@@ -199,6 +199,132 @@ public static class NotificationEmailTemplates
                 )
             );
 
+    public static EmailContent KycExpiring(
+        string locale,
+        string? displayName,
+        string title,
+        string body,
+        string? antiPhishingCode
+    ) =>
+        locale == "en"
+            ? new EmailContent(
+                Subject: $"[CoinBucket] Identity verification expiring: {title}",
+                TextBody: PlainText(
+                    $"""
+                    Your identity verification will expire soon
+
+                    {title}
+
+                    {body}
+
+                    Open the app to re-verify and keep your limits.
+                    """,
+                    antiPhishingCode
+                ),
+                HtmlBody: Html(
+                    "en",
+                    "Identity verification expiring",
+                    $"""
+                    <p>Hello{GreetingName(displayName, "en")},</p>
+                    <p>Your identity verification will expire soon.</p>
+                    <p><strong>{Escape(title)}</strong></p>
+                    <p>{Escape(body)}</p>
+                    <p>Open the app to re-verify and keep your limits.</p>
+                    """,
+                    antiPhishingCode
+                )
+            )
+            : new EmailContent(
+                Subject: $"[CoinBucket] Xác minh danh tính sắp hết hạn: {title}",
+                TextBody: PlainText(
+                    $"""
+                    Xác minh danh tính của bạn sắp hết hạn
+
+                    {title}
+
+                    {body}
+
+                    Mở ứng dụng để xác minh lại và giữ nguyên hạn mức.
+                    """,
+                    antiPhishingCode
+                ),
+                HtmlBody: Html(
+                    "vi",
+                    "Xác minh danh tính sắp hết hạn",
+                    $"""
+                    <p>Xin chào{GreetingName(displayName, "vi")},</p>
+                    <p>Xác minh danh tính của bạn sắp hết hạn.</p>
+                    <p><strong>{Escape(title)}</strong></p>
+                    <p>{Escape(body)}</p>
+                    <p>Mở ứng dụng để xác minh lại và giữ nguyên hạn mức.</p>
+                    """,
+                    antiPhishingCode
+                )
+            );
+
+    public static EmailContent KycExpired(
+        string locale,
+        string? displayName,
+        string title,
+        string body,
+        string? antiPhishingCode
+    ) =>
+        locale == "en"
+            ? new EmailContent(
+                Subject: $"[CoinBucket] Identity verification expired: {title}",
+                TextBody: PlainText(
+                    $"""
+                    Your identity verification expired
+
+                    {title}
+
+                    {body}
+
+                    Open the app to verify again and restore your limits.
+                    """,
+                    antiPhishingCode
+                ),
+                HtmlBody: Html(
+                    "en",
+                    "Identity verification expired",
+                    $"""
+                    <p>Hello{GreetingName(displayName, "en")},</p>
+                    <p>Your identity verification expired and your tier was updated.</p>
+                    <p><strong>{Escape(title)}</strong></p>
+                    <p>{Escape(body)}</p>
+                    <p>Open the app to verify again and restore your limits.</p>
+                    """,
+                    antiPhishingCode
+                )
+            )
+            : new EmailContent(
+                Subject: $"[CoinBucket] Xác minh danh tính đã hết hạn: {title}",
+                TextBody: PlainText(
+                    $"""
+                    Xác minh danh tính của bạn đã hết hạn
+
+                    {title}
+
+                    {body}
+
+                    Mở ứng dụng để xác minh lại và khôi phục hạn mức.
+                    """,
+                    antiPhishingCode
+                ),
+                HtmlBody: Html(
+                    "vi",
+                    "Xác minh danh tính đã hết hạn",
+                    $"""
+                    <p>Xin chào{GreetingName(displayName, "vi")},</p>
+                    <p>Xác minh danh tính của bạn đã hết hạn và hạng tài khoản đã được cập nhật.</p>
+                    <p><strong>{Escape(title)}</strong></p>
+                    <p>{Escape(body)}</p>
+                    <p>Mở ứng dụng để xác minh lại và khôi phục hạn mức.</p>
+                    """,
+                    antiPhishingCode
+                )
+            );
+
     /// <summary>Price-alert template (placeholder for GRW-001): title is the headline, body the detail.</summary>
     public static EmailContent PriceAlert(
         string locale,

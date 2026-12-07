@@ -9,6 +9,7 @@ public enum ErrorType
     Unauthorized,
     Forbidden,
     TooManyRequests,
+    Unavailable,
 }
 
 /// <summary>
@@ -31,6 +32,8 @@ public record Error(string Code, string Description, ErrorType Type)
 
     public static Error TooManyRequests(string code, string description) =>
         new(code, description, ErrorType.TooManyRequests);
+
+    public static Error Unavailable(string code, string description) => new(code, description, ErrorType.Unavailable);
 }
 
 /// <summary>Validation failure carrying field-level messages (property name -> messages).</summary>

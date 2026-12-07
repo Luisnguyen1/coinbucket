@@ -148,6 +148,7 @@ export function useLogout() {
     onSettled: () => {
       clearSession()
       queryClient.removeQueries({ queryKey: ['market', 'watchlist'] })
+      queryClient.removeQueries({ queryKey: ['kyc'] })
     },
   })
 }

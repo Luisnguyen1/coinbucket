@@ -631,7 +631,7 @@
       "heading": "Cài đặt",
       "security": "Bảo mật",
       "apiKeys": "API key",
-      "kyc": "Định danh (KYC)",
+      "verification": "Xác minh danh tính",
       "notifications": "Thông báo",
       "alerts": "Cảnh báo giá",
       "profile": "Hồ sơ",
@@ -886,12 +886,25 @@
       }
     },
     "kyc": {
-      "pageTitle": "Định danh (KYC)",
-      "pageDescription": "Xác minh danh tính để mở khóa các hạn mức cao hơn.",
-      "title": "Trạng thái định danh",
+      "pageTitle": "Xác minh danh tính",
+      "pageDescription": "Xác minh danh tính bằng Sumsub để mở khóa các hạn mức cao hơn.",
+      "title": "Trạng thái xác minh",
       "description": "Trạng thái xác minh danh tính hiện tại của bạn.",
       "currentTier": "Hạng hiện tại:",
       "tierName": "Hạng {{tier}}",
+      "limits": {
+        "title": "Hạn mức của bạn",
+        "description": "Hạn mức ngày và tháng theo hạng hiện tại, cùng số đã sử dụng.",
+        "operation": "Thao tác",
+        "daily": "Trong ngày",
+        "monthly": "Trong tháng",
+        "unlimited": "Không giới hạn",
+        "used": "Đã dùng {{used}}",
+        "remaining": "Còn {{remaining}}",
+        "upgradeCta": "Nâng cấp hạng để tăng hạn mức.",
+        "empty": "Chưa có hạn mức cho hạng của bạn.",
+        "error": "Không tải được hạn mức."
+      },
       "submittedAt": "Nộp hồ sơ: {{time}}",
       "decidedAt": "Có kết quả: {{time}}",
       "rejectedDefaultReason": "Hồ sơ không đáp ứng yêu cầu xác minh.",
@@ -924,7 +937,104 @@
         "verifies": "Nội dung xác minh",
         "level0": "Tài khoản đã xác thực email — tra cứu thị trường và danh sách theo dõi.",
         "level1": "Giấy tờ tùy thân + ảnh chân dung (nhận diện khuôn mặt).",
-        "level2": "Xác minh địa chỉ cư trú và nguồn tiền."
+        "level2": "Xác minh địa chỉ cư trú và nguồn tiền.",
+        "emailRequiredHint": "Xác minh email để mở khóa Tier 1."
+      },
+      "widget": {
+        "title": "Xác minh danh tính",
+        "loading": "Đang tải Sumsub WebSDK…",
+        "errorTitle": "Không tải được WebSDK",
+        "retry": "Thử lại",
+        "tokenError": "Không lấy được access token. Vui lòng thử lại."
+      },
+      "statusCard": {
+        "title": "Trạng thái xác minh",
+        "description": "Trạng thái hiện tại của quy trình xác minh danh tính.",
+        "status": {
+          "none": "Chưa nộp hồ sơ",
+          "pending": "Đang xử lý",
+          "in_review": "Đang xem xét thủ công",
+          "approved": "Đã duyệt",
+          "rejected": "Bị từ chối",
+          "expired": "Hết hiệu lực"
+        },
+        "none": {
+          "title": "Chưa xác minh",
+          "message": "Bạn chưa nộp hồ sơ xác minh cho hạng này."
+        },
+        "pending": {
+          "title": "Đang xử lý hồ sơ",
+          "message": "Hồ sơ của bạn đang được xử lý. Thường hoàn tất trong vòng 10 phút."
+        },
+        "inReview": {
+          "title": "Đang xem xét thủ công",
+          "message": "Hồ sơ của bạn đang được đội ngũ kiểm duyệt thủ công. Quá trình này có thể kéo dài hơn."
+        },
+        "approved": {
+          "title": "Xác minh thành công",
+          "message": "Hồ sơ đã được duyệt. Bạn hiện ở {{tier}}."
+        },
+        "rejected": {
+          "title": "Hồ sơ bị từ chối",
+          "message": "Hồ sơ không đáp ứng yêu cầu. Vui lòng kiểm tra lý do và nộp lại."
+        },
+        "expired": {
+          "title": "Xác minh đã hết hạn",
+          "message": "Xác minh hiện tại đã hết hiệu lực. Hãy nộp lại để duy trì hạn mức."
+        },
+        "resubmission": {
+          "title": "Cần nộp lại hồ sơ",
+          "message": "Nhà cung cấp yêu cầu thông tin bổ sung. Hãy xem các nhãn từ chối và nộp lại."
+        },
+        "providerComment": "Nhận xét từ nhà cung cấp:",
+        "rejectLabels": "Lý do từ chối:",
+        "resubmit": "Nộp lại hồ sơ",
+        "rejectedGuidance": "Vui lòng liên hệ bộ phận hỗ trợ để được hướng dẫn chi tiết.",
+        "newTier": "Hạng mới",
+        "expiresAt": "Hết hạn lúc",
+        "decidedAt": "Có kết quả: {{time}}",
+        "submittedAt": "Nộp hồ sơ: {{time}}",
+        "emailNotVerified": "Cần xác minh email trước",
+        "emailNotVerifiedDesc": "Bạn phải xác minh địa chỉ email trước khi bắt đầu xác minh danh tính."
+      },
+      "reverify": {
+        "bannerTitle": "Cần xác minh lại",
+        "bannerBody": "Hạng hiện tại sẽ hết hạn vào {{date}}. Xác minh lại ngay để giữ nguyên hạn mức.",
+        "action": "Xác minh lại"
+      },
+      "expiryInfo": {
+        "title": "Thông tin hết hạn",
+        "description": "Xác minh của bạn có thời hạn. Hãy nộp lại trước khi hết hạn để duy trì hạn mức.",
+        "currentTier": "Hạng hiện tại",
+        "expiresAt": "Hết hạn",
+        "reverifyHint": "Chúng tôi sẽ nhắc bạn nộp lại trước khi xác minh hết hạn."
+      },
+      "startCard": {
+        "message": "Bạn đủ điều kiện xác minh Hạng {{tier}}. Nhấn nút dưới đây để bắt đầu.",
+        "start": "Bắt đầu xác minh Hạng {{tier}}",
+        "starting": "Đang khởi tạo…",
+        "emailRequired": "Bạn cần xác minh email trước khi bắt đầu xác minh danh tính."
+      },
+      "devPanel": {
+        "devOnly": "Chỉ DEV",
+        "title": "Mô phỏng quyết định (Fake provider)",
+        "description": "Chỉ hiển thị khi provider Fake đang hoạt động (môi trường dev).",
+        "outcome": "Kết quả",
+        "approve": "Duyệt (GREEN)",
+        "reject": "Từ chối (RED)",
+        "rejectType": "Loại từ chối",
+        "final": "FINAL (không thể nộp lại)",
+        "retry": "RETRY (có thể nộp lại)",
+        "rejectLabels": "Nhãn từ chối",
+        "clientComment": "Ghi chú",
+        "commentPlaceholder": "Lý do từ chối (tuỳ chọn)…",
+        "simulateApprove": "Mô phỏng duyệt",
+        "simulateReject": "Mô phỏng từ chối",
+        "simulating": "Đang mô phỏng…",
+        "inProgress": "Đang xử lý…",
+        "simulated": "Đã mô phỏng quyết định.",
+        "failed": "Mô phỏng thất bại.",
+        "note": "Provider level: {{level}}"
       }
     },
     "notifications": {
@@ -1080,10 +1190,23 @@
           "status": "Trạng thái",
           "submittedAt": "Thời gian gửi",
           "decidedBy": "Người quyết định",
-          "note": "Ghi chú"
+          "note": "Ghi chú",
+          "waiting": "Chờ",
+          "assigned": "Người nhận"
         },
         "empty": "Không có hồ sơ nào.",
-        "decide": "Quyết định"
+        "decide": "Quyết định",
+        "assignedToMe": "Giao cho tôi",
+        "claim": "Nhận việc",
+        "open": "Mở",
+        "claimFailed": "Không thể nhận hồ sơ.",
+        "waiting": "Chờ",
+        "waitingMinutes": "{minutes} phút",
+        "status": {
+          "InReview": "Đang duyệt",
+          "Pending": "Chờ xử lý",
+          "ResubmissionRequested": "Yêu cầu nộp lại"
+        }
       },
       "decision": {
         "title": "Quyết định hồ sơ KYC",
@@ -1105,7 +1228,11 @@
           "notFound": "Không tìm thấy hồ sơ này.",
           "stale": "Hồ sơ đã đổi trạng thái; hãy làm mới danh sách.",
           "fallback": "Không ghi nhận được quyết định: {{message}}"
-        }
+        },
+        "reasonHint": "Bắt buộc nhập lý do (10-500 ký tự).",
+        "failed": "Thao tác thất bại",
+        "confirm": "Xác nhận",
+        "allowResubmission": "Cho phép nộp lại"
       },
       "limits": {
         "title": "Giới hạn theo cấp KYC",
@@ -1123,7 +1250,49 @@
         "saved": "Đã lưu giới hạn.",
         "invalid": "Nhập số lớn hơn hoặc bằng 0.",
         "saveError": "Không lưu được giới hạn: {{message}}",
-        "empty": "Chưa có giới hạn nào được cấu hình."
+        "empty": "Chưa có giới hạn nào được cấu hình.",
+        "reasonTitle": "Lý do thay đổi hạn mức",
+        "reasonLabel": "Lý do",
+        "reasonPlaceholder": "Vì sao thay đổi hạn mức? (bắt buộc)",
+        "reasonRequired": "Cần nhập lý do ít nhất 2 ký tự.",
+        "confirm": "Xác nhận và lưu",
+        "cancel": "Huỷ",
+        "unlimitedHint": "Để trống = không giới hạn",
+        "formatError": "Chỉ nhập số với tối đa 2 chữ số thập phân, hoặc để trống = không giới hạn.",
+        "monotonicError": "Hạng cao hơn không được có hạn mức thấp hơn.",
+        "monthlyError": "Hạn mức tháng phải lớn hơn hoặc bằng hạn mức ngày.",
+        "changed": "Đã đổi",
+        "readOnly": "Bạn chỉ có thể xem, không thể sửa hạn mức.",
+        "tierLabel": "Hạng {{tier}}"
+      },
+      "detail": {
+        "title": "Chi tiết duyệt KYC",
+        "subtitle": "Hồ sơ {id}",
+        "back": "Quay lại hàng đợi",
+        "applicant": "Người nộp",
+        "provider": "Kết quả nhà cung cấp",
+        "userId": "Mã người dùng",
+        "currentTier": "Hạng hiện tại",
+        "targetTier": "Hạng mục tiêu",
+        "status": "Trạng thái",
+        "submittedAt": "Thời gian nộp",
+        "assigned": "Reviewer nhận việc",
+        "reviewAnswer": "Kết luận",
+        "rejectLabels": "Nhãn từ chối",
+        "comment": "Ghi chú",
+        "openSumsub": "Mở trong Sumsub",
+        "notes": "Ghi chú nội bộ",
+        "noNotes": "Chưa có ghi chú.",
+        "addNote": "Ghi chú",
+        "saveNote": "Thêm ghi chú"
+      },
+      "userCard": {
+        "title": "KYC",
+        "tier": "Hạng",
+        "emailVerified": "Email đã xác minh",
+        "tierExpiresAt": "Hết hạn hạng",
+        "verifications": "Lịch sử xác minh",
+        "unavailable": "Không có dữ liệu KYC."
       }
     },
     "users": {

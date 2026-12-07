@@ -29,10 +29,12 @@ export const authApi = {
   passkeyPasswordlessOptions: (email?: string | null) =>
     unwrap(api.POST('/api/auth/passkeys/passwordless/options', { body: { email: email ?? null } })),
   passkeyPasswordlessVerify: (assertionResponse: unknown) =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- WebAuthn JSON shape comes from browser API
     unwrap(api.POST('/api/auth/passkeys/passwordless/verify', { body: { assertionResponse: assertionResponse as any } })),
   passkeyLoginOptions: (ticket: string) =>
     unwrap(api.POST('/api/auth/passkeys/login/options', { body: { ticket } })),
   passkeyLoginVerify: (ticket: string, assertionResponse: unknown) =>
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any -- WebAuthn JSON shape comes from browser API
     unwrap(api.POST('/api/auth/passkeys/login/verify', { body: { ticket, assertionResponse: assertionResponse as any } })),
 }
 

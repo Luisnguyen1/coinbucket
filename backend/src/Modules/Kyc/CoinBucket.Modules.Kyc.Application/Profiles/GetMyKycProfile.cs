@@ -1,11 +1,13 @@
-using CoinBucket.BuildingBlocks.Application.Messaging;
-using CoinBucket.BuildingBlocks.Domain.Results;
-using CoinBucket.Modules.Kyc.Application.Abstractions;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
-using Microsoft.EntityFrameworkCore;
+using CoinBucket.Modules.Kyc.Application.Status;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
+using CoinBucket.Modules.Kyc.Domain.Verifications;
 
 namespace CoinBucket.Modules.Kyc.Application.Profiles;
 
+/// <summary>
+/// Legacy profile shape kept for the current frontend while KYC-002-FE moves to the KYC-001 response.
+/// The values are projected from the applicant and its latest verification.
+/// </summary>
 public sealed record KycProfileDto(
     Guid UserId,
     int Tier,
@@ -17,32 +19,15 @@ public sealed record KycProfileDto(
     DateTimeOffset? RecheckDueAt
 )
 {
-    public static KycProfileDto From(KycProfile profile) =>
+    public static KycProfileDto From(KycApplicant applicant, KycVerification? latest) =>
         new(
-            profile.UserId,
-            (int)profile.Tier,
-            profile.Status.ToWireForm(),
-            profile.ProviderReference,
-            profile.SubmittedAt,
-            profile.DecidedAt,
-            profile.RejectionReason,
-            profile.RecheckDueAt
+            applicant.UserId,
+            (int)applicant.CurrentTier,
+            latest?.Status.ToWireForm() ?? "none",
+            applicant.ProviderApplicantId,
+            latest?.SubmittedAt,
+            latest?.DecidedAt,
+            latest?.ProviderComment,
+            applicant.TierExpiresAt
         );
-}
-
-public sealed record GetMyKycProfileQuery(Guid UserId) : IQuery<KycProfileDto>;
-
-internal sealed class GetMyKycProfileHandler(IKycDbContext db) : IQueryHandler<GetMyKycProfileQuery, KycProfileDto>
-{
-    public async Task<Result<KycProfileDto>> Handle(GetMyKycProfileQuery query, CancellationToken cancellationToken)
-    {
-        var profile = await db
-            .KycProfiles.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.UserId == query.UserId, cancellationToken);
-
-        // No profile yet is not an error: the user is simply at Tier 0 / status "none".
-        return profile is null
-            ? new KycProfileDto(query.UserId, 0, KycStatus.None.ToWireForm(), null, null, null, null, null)
-            : KycProfileDto.From(profile);
-    }
 }

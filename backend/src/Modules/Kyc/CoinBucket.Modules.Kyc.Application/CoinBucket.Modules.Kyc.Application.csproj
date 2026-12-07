@@ -1,11 +1,15 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microsoft.Extensions.Caching.Hybrid" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\..\BuildingBlocks\CoinBucket.BuildingBlocks.Application\CoinBucket.BuildingBlocks.Application.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Kyc.Domain\CoinBucket.Modules.Kyc.Domain.csproj" />
     <ProjectReference Include="..\CoinBucket.Modules.Kyc.Contracts\CoinBucket.Modules.Kyc.Contracts.csproj" />
+    <!-- Integration event contracts only; module internals stay inaccessible. -->
+    <ProjectReference Include="..\..\Identity\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="..\..\Audit\CoinBucket.Modules.Audit.Contracts\CoinBucket.Modules.Audit.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CoinBucket.Modules.Kyc.UnitTests" />

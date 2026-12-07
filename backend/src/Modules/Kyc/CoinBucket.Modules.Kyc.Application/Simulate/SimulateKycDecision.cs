@@ -36,13 +36,11 @@ internal sealed class SimulateKycDecisionHandler(IKycDbContext db, KycOutcomePro
         CancellationToken cancellationToken
     )
     {
-        var ownsReference = await db
-            .KycProfiles.AsNoTracking()
-            .AnyAsync(
-                p => p.UserId == command.UserId && p.ProviderReference == command.ProviderReference,
-                cancellationToken
-            );
-        if (!ownsReference)
+        var applicant = await db.Applicants.SingleOrDefaultAsync(
+            a => a.UserId == command.UserId && a.ProviderApplicantId == command.ProviderReference,
+            cancellationToken
+        );
+        if (applicant is null)
         {
             return KycErrors.NotApplicantReference;
         }
@@ -68,9 +66,11 @@ internal sealed class SimulateKycDecisionHandler(IKycDbContext db, KycOutcomePro
             return processed.Error;
         }
 
-        var profile = await db
-            .KycProfiles.AsNoTracking()
-            .SingleAsync(p => p.UserId == command.UserId, cancellationToken);
-        return KycProfileDto.From(profile);
+        var latest = await db
+            .Verifications.AsNoTracking()
+            .Where(v => v.ApplicantId == applicant.Id)
+            .OrderByDescending(v => v.CreatedAt)
+            .FirstOrDefaultAsync(cancellationToken);
+        return KycProfileDto.From(applicant, latest);
     }
 }

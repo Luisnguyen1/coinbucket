@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -15,30 +15,33 @@ vi.mock('@/lib/api/client', async (importOriginal) => {
 
 const ok = { ok: true } as Response
 
-function limit(tier: string, action: string, period: string, limitUsd: number) {
-  return { tier, action, period, limitUsd }
+const TIERS = ['Tier0', 'Tier1', 'Tier2'] as const
+const OPERATIONS = ['Trade', 'Deposit', 'Withdrawal'] as const
+const PERIODS = ['Daily', 'Monthly'] as const
+
+/** Caps keyed by tier so the seeded matrix mirrors the API's monotonic shape. */
+const CAPS: Record<(typeof TIERS)[number], Record<(typeof OPERATIONS)[number], [string, string]>> = {
+  Tier0: { Trade: ['0', '0'], Deposit: ['1000', '10000'], Withdrawal: ['0', '0'] },
+  Tier1: { Trade: ['5000', '50000'], Deposit: ['20000', '200000'], Withdrawal: ['2000', '10000'] },
+  Tier2: {
+    Trade: ['500000', '5000000'],
+    Deposit: ['200000', '2000000'],
+    Withdrawal: ['100000', '1000000'],
+  },
 }
 
-const seeded = [
-  limit('0', 'trade', 'daily', 0),
-  limit('0', 'trade', 'monthly', 0),
-  limit('0', 'deposit', 'daily', 1000),
-  limit('0', 'deposit', 'monthly', 10000),
-  limit('0', 'withdraw', 'daily', 0),
-  limit('0', 'withdraw', 'monthly', 0),
-  limit('1', 'trade', 'daily', 5000),
-  limit('1', 'trade', 'monthly', 50000),
-  limit('1', 'deposit', 'daily', 20000),
-  limit('1', 'deposit', 'monthly', 200000),
-  limit('1', 'withdraw', 'daily', 2000),
-  limit('1', 'withdraw', 'monthly', 10000),
-  limit('2', 'trade', 'daily', 500000),
-  limit('2', 'trade', 'monthly', 5000000),
-  limit('2', 'deposit', 'daily', 200000),
-  limit('2', 'deposit', 'monthly', 2000000),
-  limit('2', 'withdraw', 'daily', 100000),
-  limit('2', 'withdraw', 'monthly', 1000000),
-]
+const seeded = TIERS.flatMap((tier) =>
+  OPERATIONS.flatMap((operation) =>
+    PERIODS.map((period, index) => ({
+      tier,
+      operation,
+      period,
+      maxAmountUsd: CAPS[tier][operation][index],
+      updatedAt: '2026-12-01T00:00:00Z',
+      updatedBy: null,
+    })),
+  ),
+)
 
 const tier1TradeDaily = () => screen.getByLabelText(/daily \(usd\) — trade — tier 1/i)
 
@@ -48,7 +51,7 @@ beforeEach(() => {
 })
 
 describe('LimitsEditorPage', () => {
-  it('renders the tier × action matrix from the API; Save stays disabled until edited', async () => {
+  it('renders the tier × operation matrix from the API; Save stays disabled until edited', async () => {
     renderWithProviders(<LimitsEditorPage />)
 
     const input = await waitFor(() => {
@@ -63,7 +66,7 @@ describe('LimitsEditorPage', () => {
     expect(screen.getByRole('button', { name: 'Save limits' })).toBeEnabled()
   })
 
-  it('blocks saving while any cell is not a non-negative number', async () => {
+  it('blocks saving while any cell is not a non-negative amount', async () => {
     renderWithProviders(<LimitsEditorPage />)
     const input = (await waitFor(() => tier1TradeDaily())) as HTMLInputElement
 
@@ -71,13 +74,35 @@ describe('LimitsEditorPage', () => {
     await userEvent.type(input, '-5')
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Enter a number greater than or equal to 0.',
+      'Use digits with up to 2 decimals, or leave blank for unlimited.',
     )
     expect(screen.getByRole('button', { name: 'Save limits' })).toBeDisabled()
     expect(vi.mocked(api.PUT)).not.toHaveBeenCalled()
   })
 
-  it('saves the full matrix via PUT when values change', async () => {
+  it('rejects a higher tier below the lower tier and monthly below daily', async () => {
+    renderWithProviders(<LimitsEditorPage />)
+    const daily = (await waitFor(() => tier1TradeDaily())) as HTMLInputElement
+
+    await userEvent.clear(daily)
+    await userEvent.type(daily, '600000')
+
+    expect(await screen.findByText('A higher tier cannot have a lower limit.')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save limits' })).toBeDisabled()
+
+    await userEvent.clear(daily)
+    await userEvent.type(daily, '5000')
+    const monthly = screen.getByLabelText(/monthly \(usd\) — trade — tier 1/i)
+    await userEvent.clear(monthly)
+    await userEvent.type(monthly, '1000')
+
+    expect(
+      await screen.findByText('The monthly limit must be at least the daily limit.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Save limits' })).toBeDisabled()
+  })
+
+  it('requires a reason and PUTs only the changed rows', async () => {
     vi.mocked(api.PUT).mockResolvedValue({ data: seeded, response: ok } as never)
     renderWithProviders(<LimitsEditorPage />)
     const input = (await waitFor(() => tier1TradeDaily())) as HTMLInputElement
@@ -86,20 +111,27 @@ describe('LimitsEditorPage', () => {
     await userEvent.type(input, '7500')
     await userEvent.click(screen.getByRole('button', { name: 'Save limits' }))
 
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText('Reason for changing limits')).toBeInTheDocument()
+    const confirm = within(dialog).getByRole('button', { name: 'Confirm and save' })
+    expect(confirm).toBeDisabled()
+
+    await userEvent.type(
+      within(dialog).getByLabelText('Reason'),
+      'Quarterly compliance review',
+    )
+    expect(confirm).toBeEnabled()
+    await userEvent.click(confirm)
+
     await waitFor(() => expect(vi.mocked(api.PUT)).toHaveBeenCalled())
     const [path, options] = vi.mocked(api.PUT).mock.calls[0] as unknown as [
       string,
-      { body: { items: unknown[] } },
+      { body: { limits: unknown[]; reason: string } },
     ]
-    expect(path).toBe('/api/kyc/admin/limits')
-    const items = options.body.items
-    expect(items).toHaveLength(18)
-    expect(items).toContainEqual({ tier: 1, action: 'trade', period: 'daily', limitUsd: 7500 })
-    expect(items).toContainEqual({
-      tier: 2,
-      action: 'withdraw',
-      period: 'monthly',
-      limitUsd: 1000000,
-    })
+    expect(path).toBe('/api/admin/kyc/limits')
+    expect(options.body.reason).toBe('Quarterly compliance review')
+    expect(options.body.limits).toEqual([
+      { tier: 'Tier1', operation: 'Trade', period: 'Daily', maxAmountUsd: '7500' },
+    ])
   })
 })

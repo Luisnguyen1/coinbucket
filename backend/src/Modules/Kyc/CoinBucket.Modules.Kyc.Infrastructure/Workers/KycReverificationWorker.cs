@@ -1,9 +1,8 @@
 using CoinBucket.BuildingBlocks.Application.Abstractions;
-using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
 using CoinBucket.Modules.Kyc.Application.Profiles;
-using CoinBucket.Modules.Kyc.Contracts;
-using CoinBucket.Modules.Kyc.Domain.Profiles;
+using CoinBucket.Modules.Kyc.Application.Status;
+using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Infrastructure.Locking;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,10 +14,9 @@ using StackExchange.Redis;
 namespace CoinBucket.Modules.Kyc.Infrastructure.Workers;
 
 /// <summary>
-/// Background re-verification worker (KYC-005): Approved profiles whose <c>RecheckDueAt</c> has passed
-/// are marked Expired — dropping their effective tier to 0 until they re-submit — with an audited
-/// transition and a <see cref="KycStatusChangedIntegrationEvent"/> for Notifications. Leader-gated with
-/// a short Redis lease so only one replica scans (per-instance scans would be harmless but wasteful).
+/// Background re-verification worker (KYC-005): applicants whose tier expiry passed are downgraded and
+/// their approved verification is marked Expired through <see cref="KycStatusChanger"/>, which audits and
+/// publishes the events. Leader-gated with a short Redis lease so only one replica scans.
 /// </summary>
 internal sealed partial class KycReverificationWorker(
     IServiceScopeFactory scopeFactory,
@@ -56,7 +54,7 @@ internal sealed partial class KycReverificationWorker(
 
                 await using (handle)
                 {
-                    await ExpireDueProfilesAsync(settings, stoppingToken);
+                    await ExpireDueApplicantsAsync(stoppingToken);
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -66,54 +64,35 @@ internal sealed partial class KycReverificationWorker(
         } while (await timer.WaitForNextTickAsync(stoppingToken));
     }
 
-    private async Task ExpireDueProfilesAsync(KycOptions settings, CancellationToken cancellationToken)
+    private async Task ExpireDueApplicantsAsync(CancellationToken cancellationToken)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var services = scope.ServiceProvider;
         var db = services.GetRequiredService<IKycDbContext>();
-        var auditLog = services.GetRequiredService<IAuditLog>();
-        var eventBus = services.GetRequiredService<IEventBus>();
-
+        var statusChanger = services.GetRequiredService<KycStatusChanger>();
         var now = TimeProvider.System.GetUtcNow();
+
         var due = await db
-            .KycProfiles.Where(p => p.Status == KycStatus.Approved && p.RecheckDueAt != null && p.RecheckDueAt <= now)
+            .Applicants.Where(a => a.CurrentTier != Tier.Tier0 && a.TierExpiresAt != null && a.TierExpiresAt <= now)
             .ToListAsync(cancellationToken);
 
-        foreach (var profile in due)
+        foreach (var applicant in due)
         {
-            var before = profile.Status.ToWireForm();
-            profile.MarkExpired(now);
-            await db.SaveChangesAsync(cancellationToken);
-
-            await auditLog.AppendAsync(
-                new AuditEntryInput(
-                    "Kyc.StatusChanged",
-                    AuditActorType.System,
-                    ActorUserId: null,
-                    "KycProfile",
-                    profile.UserId,
-                    null,
-                    null,
-                    $"{{\"status\":\"{before}\",\"tier\":{(int)profile.Tier}}}",
-                    $"{{\"status\":\"expired\",\"tier\":{(int)profile.Tier}"
-                        + $",\"reason\":\"re-verification due {profile.RecheckDueAt:O} lapsed\"}}"
-                ),
-                cancellationToken
+            var expired = await statusChanger.ExpireTierAsync(
+                applicant,
+                new KycActor(AuditActorType.System, null),
+                "Re-verification period lapsed",
+                cancellationToken: cancellationToken
             );
 
-            await eventBus.PublishAsync(
-                new KycStatusChangedIntegrationEvent(
-                    Guid.CreateVersion7(),
-                    now,
-                    profile.UserId,
-                    (int)profile.Tier,
-                    KycStatus.Expired.ToWireForm(),
-                    "Re-verification period lapsed"
-                ),
-                cancellationToken
-            );
-
-            LogExpired(logger, profile.UserId, profile.RecheckDueAt);
+            if (expired.IsFailure)
+            {
+                LogExpireFailed(logger, applicant.UserId, expired.Error.Code);
+            }
+            else
+            {
+                LogExpired(logger, applicant.UserId, applicant.TierExpiresAt);
+            }
         }
     }
 
@@ -131,4 +110,7 @@ internal sealed partial class KycReverificationWorker(
         Message = "KYC profile for user {UserId} expired; re-verification was due {DueAt}"
     )]
     private static partial void LogExpired(ILogger logger, Guid userId, DateTimeOffset? dueAt);
+
+    [LoggerMessage(Level = LogLevel.Warning, Message = "Could not expire KYC tier for user {UserId}: {ErrorCode}")]
+    private static partial void LogExpireFailed(ILogger logger, Guid userId, string errorCode);
 }

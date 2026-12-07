@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
-import type { KycLimitItem } from '@/lib/api/types'
+import type { TierLimitItem } from '@/lib/api/types'
 
 import { adminApi, adminKeys } from '../api/admin-api'
 
@@ -20,13 +20,14 @@ export function useDecideKycReview() {
   })
 }
 
-/** Upserts the tier limit matrix. On success the returned rows hydrate the cache. */
-export function useUpdateKycLimits() {
+/** Upserts the tier limit matrix with a mandatory reason. On success the returned rows hydrate the cache. */
+export function useUpdateTierLimits() {
   const queryClient = useQueryClient()
   const { t } = useTranslation()
 
   return useMutation({
-    mutationFn: (items: KycLimitItem[]) => adminApi.updateKycLimits(items),
+    mutationFn: (input: { limits: TierLimitItem[]; reason: string }) =>
+      adminApi.updateTierLimits(input.limits, input.reason),
     onSuccess: (limits) => {
       toast.success(t('admin.kyc.limits.saved'))
       queryClient.setQueryData(adminKeys.kyc.limits(), limits)

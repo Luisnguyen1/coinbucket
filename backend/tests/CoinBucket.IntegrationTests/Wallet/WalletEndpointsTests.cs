@@ -279,7 +279,7 @@ public class WalletEndpointsTests(WalletApiFactory factory)
 
         create.StatusCode.ShouldBe(HttpStatusCode.Forbidden);
         var problem = await create.Content.ReadFromJsonAsync<ProblemResponse>(Ct);
-        problem!.Code.ShouldBe("Kyc.LimitExceeded"); // Tier0 withdraw cap is 0
+        problem!.Code.ShouldBe("Kyc.TierInsufficient"); // Tier0 withdraw cap is 0 → no tier access at all
     }
 
     [Fact]
@@ -436,7 +436,7 @@ public class WalletEndpointsTests(WalletApiFactory factory)
             },
             Ct
         );
-        register.StatusCode.ShouldBe(HttpStatusCode.Created);
+        register.StatusCode.ShouldBe(HttpStatusCode.Accepted);
         var created = (await register.Content.ReadFromJsonAsync<RegisteredResponse>(Ct))!;
 
         var login = await client.PostAsJsonAsync("/api/auth/login", new { email, password = Password }, Ct);

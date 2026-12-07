@@ -70,8 +70,8 @@ function stepIndexOf(status: KycStatus): number {
 /**
  * KYC status + submission. The provider is Simulated in this environment, so the flow is
  * presented as an honest informational stepper and the submit call is real (POST /api/kyc/submit).
- * The tier table describes what each tier verifies — no invented limits (no user-facing limits
- * endpoint exists; /api/kyc/admin/limits is staff-only).
+ * The tier table describes what each tier verifies — no invented limits (live caps and usage
+ * live on /account/verification via GET /api/kyc/me/limits).
  */
 export function KycCard() {
   const { t } = useTranslation()

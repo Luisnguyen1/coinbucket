@@ -205,6 +205,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
               const assertion = await authenticatePasskey(options)
               if (!assertion) return
               const result = (await authApi.passkeyPasswordlessVerify(assertion)) as TwoFactorLoginResponse
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- passkey verify response matches auth session shape
               setSession(result as any, true)
               await navigate({ to: redirectTo ?? '/' })
             } catch (error) {

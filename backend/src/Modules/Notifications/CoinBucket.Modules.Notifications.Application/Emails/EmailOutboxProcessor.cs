@@ -165,6 +165,20 @@ public sealed partial class EmailOutboxProcessor(
                 body,
                 antiPhishingCode
             ),
+            EmailTemplate.KycExpiring => NotificationEmailTemplates.KycExpiring(
+                row.Locale,
+                displayName,
+                title,
+                body,
+                antiPhishingCode
+            ),
+            EmailTemplate.KycExpired => NotificationEmailTemplates.KycExpired(
+                row.Locale,
+                displayName,
+                title,
+                body,
+                antiPhishingCode
+            ),
             _ => throw new InvalidOperationException($"Unknown email template '{row.Template}'."),
         };
     }

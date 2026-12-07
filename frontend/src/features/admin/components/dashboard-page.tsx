@@ -34,9 +34,9 @@ type CountQuery = {
 export function DashboardPage() {
   const { t } = useTranslation()
   const verify = useQuery(adminQueries.auditVerify())
-  const openCount = useQuery(adminQueries.kycReviewCount('open'))
-  const approvedCount = useQuery(adminQueries.kycReviewCount('approved'))
-  const rejectedCount = useQuery(adminQueries.kycReviewCount('rejected'))
+  const openCount = useQuery({ ...adminQueries.reviewQueue({ status: 'InReview', page: 1, pageSize: 1 }), select: (r: { totalCount: number }) => r.totalCount })
+  const approvedCount = useQuery({ ...adminQueries.reviewQueue({ status: 'Pending', page: 1, pageSize: 1 }), select: (r: { totalCount: number }) => r.totalCount })
+  const rejectedCount = useQuery({ ...adminQueries.reviewQueue({ status: 'ResubmissionRequested', page: 1, pageSize: 1 }), select: (r: { totalCount: number }) => r.totalCount })
   const recent = useQuery(adminQueries.auditSearch({ page: 1, pageSize: 6 }))
 
   const queries = [verify, openCount, approvedCount, rejectedCount, recent]
@@ -63,37 +63,37 @@ export function DashboardPage() {
       <div className="enter-up grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Link
           to="/admin/kyc"
-          search={{ status: 'open', page: 1 }}
+          search={{ status: 'InReview', assignedToMe: false, page: 1 }}
           className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <StatTile
             icon={Hourglass}
             tint="bg-primary/10 text-primary"
-            label={t('admin.status.open')}
+            label={t('admin.kyc.queue.status.InReview')}
             query={openCount}
           />
         </Link>
         <Link
           to="/admin/kyc"
-          search={{ status: 'approved', page: 1 }}
+          search={{ status: 'Pending', assignedToMe: false, page: 1 }}
           className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <StatTile
             icon={CircleCheck}
             tint="bg-up/10 text-up"
-            label={t('admin.status.approved')}
+            label={t('admin.kyc.queue.status.Pending')}
             query={approvedCount}
           />
         </Link>
         <Link
           to="/admin/kyc"
-          search={{ status: 'rejected', page: 1 }}
+          search={{ status: 'ResubmissionRequested', assignedToMe: false, page: 1 }}
           className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
         >
           <StatTile
             icon={CircleX}
             tint="bg-down/10 text-down"
-            label={t('admin.status.rejected')}
+            label={t('admin.kyc.queue.status.ResubmissionRequested')}
             query={rejectedCount}
           />
         </Link>

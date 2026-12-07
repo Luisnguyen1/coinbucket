@@ -1,3 +1,5 @@
+using CoinBucket.BuildingBlocks.Application.Events;
+using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Market.Application.Sync;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
@@ -66,9 +68,18 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:Auth:Register:PermitLimit", "1000");
         builder.UseSetting("RateLimiting:Auth:Reset:PermitLimit", "1000");
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
+        builder.UseSetting("Kyc:Sumsub:WebhookSecretKey", "test-sumsub-webhook-secret");
+        builder.UseSetting("Kyc:WebhookSecret", "test-webhook-secret");
+        // Pin the provider so local user-secrets cannot switch the test host to a real provider.
+        builder.UseSetting("Kyc:Provider", "Fake");
         // Google stays disabled in configuration; the test host registers the same scheme names with
         // a deterministic fake handler, so the OAuth round trip never leaves the test server.
         builder.ConfigureTestServices(services =>
+        {
+            services.AddSingleton<KycEventRecorder>();
+            services.AddSingleton<IIntegrationEventHandler<KycVerificationStatusChangedIntegrationEvent>>(sp =>
+                sp.GetRequiredService<KycEventRecorder>()
+            );
             services
                 .AddAuthentication()
                 .AddCookie(
@@ -84,8 +95,8 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
                         cookie.ExpireTimeSpan = TimeSpan.FromMinutes(5);
                     }
                 )
-                .AddScheme<AuthenticationSchemeOptions, FakeGoogleHandler>("Google", "Fake Google", _ => { })
-        );
+                .AddScheme<AuthenticationSchemeOptions, FakeGoogleHandler>("Google", "Fake Google", _ => { });
+        });
     }
 
     public override async ValueTask DisposeAsync()

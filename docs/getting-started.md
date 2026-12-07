@@ -79,6 +79,28 @@ dotnet user-secrets --project backend/src/Api/CoinBucket.Api set "MarketData:Pro
 
 Other `MarketData` settings, such as `SyncIntervalSeconds` and `TopCoins`, live in `appsettings.json`.
 
+## KYC (development)
+
+KYC uses a pluggable provider (`Kyc:Provider`). In development the default is `Fake` (`appsettings.Development.json`), which never calls external services.
+
+- Start a verification: `POST /api/kyc/verifications` with `{ "targetTier": "Tier1" }` (requires verified email). The response includes an SDK access token.
+- Refresh token: `POST /api/kyc/verifications/current/access-token`.
+- Simulate provider decision (dev, Fake only): `POST /api/kyc/dev/simulate-review` with `{ "verificationId": "...", "answer": "GREEN"|"RED", "rejectType": "FINAL"|"RETRY" }`. This runs the same processing pipeline as a webhook.
+
+### Sumsub webhook (KYC-002-BE2)
+
+Endpoint: `POST https://<host>/api/kyc/webhooks/sumsub` (`AllowAnonymous`, signature-authenticated, excluded from OpenAPI).
+
+Configure in Sumsub dashboard:
+
+1. Webhook URL: `https://<host>/api/kyc/webhooks/sumsub`
+2. Algorithm: `HMAC_SHA256_HEX` (recommended; SHA512 also accepted; SHA1 only if `Kyc:Sumsub:AllowSha1Webhooks=true`).
+3. Secret: set the same value in `Kyc:Sumsub:WebhookSecretKey` (user-secrets/env var, never in git).
+
+Local testing with Fake provider: use `POST /api/kyc/dev/simulate-review` (Development + `Kyc:Provider=Fake`) to drive the same status pipeline. No Sumsub account or secrets needed.
+
+Security notes: webhook verification uses raw-body HMAC with constant-time compare; duplicate deliveries are idempotent by SHA-256 event key; webhook payloads/images are never stored.
+
 ## Secrets and local configuration
 
 Never commit secrets. Use **user secrets** for anything personal or sensitive:

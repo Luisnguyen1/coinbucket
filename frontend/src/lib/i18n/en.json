@@ -631,7 +631,7 @@
       "heading": "Settings",
       "security": "Security",
       "apiKeys": "API keys",
-      "kyc": "Identity (KYC)",
+      "verification": "Identity verification",
       "notifications": "Notifications",
       "alerts": "Price alerts",
       "profile": "Profile",
@@ -886,12 +886,25 @@
       }
     },
     "kyc": {
-      "pageTitle": "Identity (KYC)",
-      "pageDescription": "Verify your identity to unlock higher limits.",
+      "pageTitle": "Identity verification",
+      "pageDescription": "Verify your identity with Sumsub to unlock higher limits.",
       "title": "Verification status",
       "description": "Your current identity verification state.",
       "currentTier": "Current tier:",
       "tierName": "Tier {{tier}}",
+      "limits": {
+        "title": "Your limits",
+        "description": "Daily and monthly caps for your current tier, and how much you have used.",
+        "operation": "Operation",
+        "daily": "Daily",
+        "monthly": "Monthly",
+        "unlimited": "Unlimited",
+        "used": "{{used}} used",
+        "remaining": "{{remaining}} left",
+        "upgradeCta": "Upgrade your tier to raise these limits.",
+        "empty": "No limits available for your tier yet.",
+        "error": "Could not load your limits."
+      },
       "submittedAt": "Submitted: {{time}}",
       "decidedAt": "Decided: {{time}}",
       "rejectedDefaultReason": "The submission did not meet verification requirements.",
@@ -924,7 +937,104 @@
         "verifies": "What it verifies",
         "level0": "Email-verified account — market data and watchlist.",
         "level1": "Identity document + selfie (liveness check).",
-        "level2": "Proof of address and source of funds."
+        "level2": "Proof of address and source of funds.",
+        "emailRequiredHint": "Verify your email to unlock Tier 1."
+      },
+      "widget": {
+        "title": "Identity verification",
+        "loading": "Loading Sumsub WebSDK…",
+        "errorTitle": "Could not load WebSDK",
+        "retry": "Retry",
+        "tokenError": "Could not get access token. Please try again."
+      },
+      "statusCard": {
+        "title": "Verification status",
+        "description": "Current state of your identity verification.",
+        "status": {
+          "none": "Not submitted",
+          "pending": "Processing",
+          "in_review": "Manual review",
+          "approved": "Approved",
+          "rejected": "Rejected",
+          "expired": "Expired"
+        },
+        "none": {
+          "title": "Not verified",
+          "message": "You haven't submitted a verification for this tier yet."
+        },
+        "pending": {
+          "title": "Processing",
+          "message": "Your submission is being processed. Usually completes within 10 minutes."
+        },
+        "inReview": {
+          "title": "Under manual review",
+          "message": "Your submission is being reviewed by our team. This may take longer."
+        },
+        "approved": {
+          "title": "Verified",
+          "message": "Your submission was approved. You are now at {{tier}}."
+        },
+        "rejected": {
+          "title": "Rejected",
+          "message": "Your submission was rejected. Please check the reason and resubmit."
+        },
+        "expired": {
+          "title": "Verification expired",
+          "message": "Your current verification has lapsed. Resubmit to keep your limits."
+        },
+        "resubmission": {
+          "title": "Resubmission required",
+          "message": "The provider requested additional information. Check the reject labels and resubmit."
+        },
+        "providerComment": "Provider comment:",
+        "rejectLabels": "Reject labels:",
+        "resubmit": "Resubmit",
+        "rejectedGuidance": "Please contact support for further assistance.",
+        "newTier": "New tier",
+        "expiresAt": "Expires at",
+        "decidedAt": "Decided: {{time}}",
+        "submittedAt": "Submitted: {{time}}",
+        "emailNotVerified": "Email verification required",
+        "emailNotVerifiedDesc": "You must verify your email address before starting identity verification."
+      },
+      "reverify": {
+        "bannerTitle": "Re-verification required",
+        "bannerBody": "Your current tier expires on {{date}}. Re-verify now to keep your limits.",
+        "action": "Re-verify now"
+      },
+      "expiryInfo": {
+        "title": "Expiry information",
+        "description": "Your verification has an expiry date. Resubmit before it expires to keep your limits.",
+        "currentTier": "Current tier",
+        "expiresAt": "Expires at",
+        "reverifyHint": "We'll remind you to resubmit before your verification expires."
+      },
+      "startCard": {
+        "message": "You are eligible for Tier {{tier}} verification. Click below to begin.",
+        "start": "Start Tier {{tier}} verification",
+        "starting": "Starting…",
+        "emailRequired": "You must verify your email before starting identity verification."
+      },
+      "devPanel": {
+        "devOnly": "DEV ONLY",
+        "title": "Simulate decision (Fake provider)",
+        "description": "Only shown when the Fake provider is active (dev environment).",
+        "outcome": "Outcome",
+        "approve": "Approve (GREEN)",
+        "reject": "Reject (RED)",
+        "rejectType": "Reject type",
+        "final": "FINAL (cannot resubmit)",
+        "retry": "RETRY (can resubmit)",
+        "rejectLabels": "Reject labels",
+        "clientComment": "Comment",
+        "commentPlaceholder": "Rejection reason (optional)…",
+        "simulateApprove": "Simulate approve",
+        "simulateReject": "Simulate reject",
+        "simulating": "Simulating…",
+        "inProgress": "In progress…",
+        "simulated": "Decision simulated.",
+        "failed": "Simulation failed.",
+        "note": "Provider level: {{level}}"
       }
     },
     "notifications": {
@@ -1080,10 +1190,23 @@
           "status": "Status",
           "submittedAt": "Submitted at",
           "decidedBy": "Decided by",
-          "note": "Note"
+          "note": "Note",
+          "waiting": "Waiting",
+          "assigned": "Assigned to"
         },
         "empty": "No applications.",
-        "decide": "Decide"
+        "decide": "Decide",
+        "assignedToMe": "Assigned to me",
+        "claim": "Claim",
+        "open": "Open",
+        "claimFailed": "Could not claim review.",
+        "waiting": "Waiting",
+        "waitingMinutes": "{minutes} min",
+        "status": {
+          "InReview": "In review",
+          "Pending": "Pending",
+          "ResubmissionRequested": "Resubmission requested"
+        }
       },
       "decision": {
         "title": "KYC decision",
@@ -1105,7 +1228,11 @@
           "notFound": "This application was not found.",
           "stale": "The application changed state; refresh the queue.",
           "fallback": "Could not record the decision: {{message}}"
-        }
+        },
+        "reasonHint": "Reason is required (10-500 chars).",
+        "failed": "Action failed",
+        "confirm": "Confirm",
+        "allowResubmission": "Allow resubmission"
       },
       "limits": {
         "title": "KYC tier limits",
@@ -1123,7 +1250,49 @@
         "saved": "Limits saved.",
         "invalid": "Enter a number greater than or equal to 0.",
         "saveError": "Could not save limits: {{message}}",
-        "empty": "No limits configured yet."
+        "empty": "No limits configured yet.",
+        "reasonTitle": "Reason for changing limits",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Why are these limits changing? (required)",
+        "reasonRequired": "A reason of at least 2 characters is required.",
+        "confirm": "Confirm and save",
+        "cancel": "Cancel",
+        "unlimitedHint": "Leave blank for unlimited",
+        "formatError": "Use digits with up to 2 decimals, or leave blank for unlimited.",
+        "monotonicError": "A higher tier cannot have a lower limit.",
+        "monthlyError": "The monthly limit must be at least the daily limit.",
+        "changed": "Changed",
+        "readOnly": "You can view these limits but not edit them.",
+        "tierLabel": "Tier {{tier}}"
+      },
+      "detail": {
+        "title": "Review detail",
+        "subtitle": "Verification {id}",
+        "back": "Back to queue",
+        "applicant": "Applicant",
+        "provider": "Provider result",
+        "userId": "User ID",
+        "currentTier": "Current tier",
+        "targetTier": "Target tier",
+        "status": "Status",
+        "submittedAt": "Submitted at",
+        "assigned": "Assigned reviewer",
+        "reviewAnswer": "Review answer",
+        "rejectLabels": "Reject labels",
+        "comment": "Comment",
+        "openSumsub": "Open in Sumsub",
+        "notes": "Notes",
+        "noNotes": "No notes yet.",
+        "addNote": "Note",
+        "saveNote": "Add note"
+      },
+      "userCard": {
+        "title": "KYC",
+        "tier": "Tier",
+        "emailVerified": "Email verified",
+        "tierExpiresAt": "Tier expires at",
+        "verifications": "Verifications",
+        "unavailable": "KYC data unavailable."
       }
     },
     "users": {

@@ -123,6 +123,7 @@ function HistoryTableState({
 
   // A live poll can grow the list; keep the view pinned inside the new range.
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- clamp page when data shrinks
     if (page > totalPages) setPage(totalPages)
   }, [page, totalPages])
 

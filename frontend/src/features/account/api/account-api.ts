@@ -90,9 +90,13 @@ export const securityApi = {
   securitySummary: () =>
     unwrap(api.GET('/api/account/security')) as Promise<SecuritySummary>,
   setAntiPhishingCode: (code: string, password: string, twoFactorCode?: string) =>
-    unwrap(api.PUT('/api/account/security/anti-phishing-code', { body: { code, password, twoFactorCode } })),
+    unwrap(
+      api.PUT('/api/account/security/anti-phishing-code', {
+        body: { code, password, twoFactorCode: twoFactorCode ?? null },
+      }) as never,
+    ),
   removeAntiPhishingCode: (password: string, twoFactorCode?: string) =>
-    unwrap(api.DELETE('/api/account/security/anti-phishing-code', { body: { password, twoFactorCode } })),
+    unwrap(api.DELETE('/api/account/security/anti-phishing-code', { body: { password, twoFactorCode } } as never)),
 }
 
 export const apiKeysApi = {
@@ -113,6 +117,7 @@ export const passkeysApi = {
     ) as Promise<Schemas['PasskeyCreationOptionsDto']>,
   verify: (attestationResponse: unknown) =>
     unwrap(
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- WebAuthn JSON shape comes from browser API
       api.POST('/api/auth/passkeys/register/verify', { body: { attestationResponse: attestationResponse as any } }),
     ) as Promise<Schemas['PasskeyRegisteredDto']>,
   remove: (id: string) =>
@@ -161,7 +166,8 @@ export const privacyApi = {
 }
 
 export const emailVerificationApi = {
-  resend: (email: string) => unwrap(api.POST('/api/auth/resend-verification', { body: { email } })),
+  resend: (email: string) =>
+    unwrap(api.POST('/api/auth/resend-verification', { body: { email } })) as Promise<{ message: string }>,
 }
 
 /** Password change and external (Google) sign-in links, both used from the account area. */

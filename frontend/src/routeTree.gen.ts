@@ -31,6 +31,7 @@ import { Route as AccountNotificationsRouteImport } from './routes/account/notif
 import { Route as AccountPrivacyRouteImport } from './routes/account/privacy'
 import { Route as AccountProfileRouteImport } from './routes/account/profile'
 import { Route as AccountSecurityRouteImport } from './routes/account/security'
+import { Route as AccountVerificationRouteImport } from './routes/account/verification'
 import { Route as AdminIndexRouteImport } from './routes/admin/index'
 import { Route as AdminAuditRouteImport } from './routes/admin/audit'
 import { Route as AdminUsersRouteImport } from './routes/admin/users'
@@ -45,6 +46,7 @@ import { Route as SettingsSessionsRouteImport } from './routes/settings.sessions
 import { Route as TradeIndexRouteImport } from './routes/trade/index'
 import { Route as TradePairRouteImport } from './routes/trade/$pair'
 import { Route as AdminKycIndexRouteImport } from './routes/admin/kyc/index'
+import { Route as AdminKycVerificationIdRouteImport } from './routes/admin/kyc/$verificationId'
 import { Route as AdminKycLimitsRouteImport } from './routes/admin/kyc/limits'
 
 const IndexRoute = IndexRouteImport.update({
@@ -157,6 +159,11 @@ const AccountSecurityRoute = AccountSecurityRouteImport.update({
   path: '/security',
   getParentRoute: () => AccountRouteRoute,
 } as any)
+const AccountVerificationRoute = AccountVerificationRouteImport.update({
+  id: '/verification',
+  path: '/verification',
+  getParentRoute: () => AccountRouteRoute,
+} as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -227,6 +234,11 @@ const AdminKycIndexRoute = AdminKycIndexRouteImport.update({
   path: '/kyc/',
   getParentRoute: () => AdminRoute,
 } as any)
+const AdminKycVerificationIdRoute = AdminKycVerificationIdRouteImport.update({
+  id: '/kyc/$verificationId',
+  path: '/kyc/$verificationId',
+  getParentRoute: () => AdminRoute,
+} as any)
 const AdminKycLimitsRoute = AdminKycLimitsRouteImport.update({
   id: '/kyc/limits',
   path: '/kyc/limits',
@@ -255,6 +267,7 @@ export interface FileRoutesByFullPath {
   '/account/privacy': typeof AccountPrivacyRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
+  '/account/verification': typeof AccountVerificationRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -269,6 +282,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/trade/': typeof TradeIndexRoute
+  '/admin/kyc/$verificationId': typeof AdminKycVerificationIdRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
@@ -291,6 +305,7 @@ export interface FileRoutesByTo {
   '/account/privacy': typeof AccountPrivacyRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
+  '/account/verification': typeof AccountVerificationRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -305,6 +320,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/settings': typeof SettingsIndexRoute
   '/trade': typeof TradeIndexRoute
+  '/admin/kyc/$verificationId': typeof AdminKycVerificationIdRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc': typeof AdminKycIndexRoute
 }
@@ -331,6 +347,7 @@ export interface FileRoutesById {
   '/account/privacy': typeof AccountPrivacyRoute
   '/account/profile': typeof AccountProfileRoute
   '/account/security': typeof AccountSecurityRoute
+  '/account/verification': typeof AccountVerificationRoute
   '/admin/audit': typeof AdminAuditRoute
   '/admin/users': typeof AdminUsersRoute
   '/auth/callback': typeof AuthCallbackRoute
@@ -345,6 +362,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/settings/': typeof SettingsIndexRoute
   '/trade/': typeof TradeIndexRoute
+  '/admin/kyc/$verificationId': typeof AdminKycVerificationIdRoute
   '/admin/kyc/limits': typeof AdminKycLimitsRoute
   '/admin/kyc/': typeof AdminKycIndexRoute
 }
@@ -372,6 +390,7 @@ export interface FileRouteTypes {
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/account/verification'
     | '/admin/audit'
     | '/admin/users'
     | '/auth/callback'
@@ -386,6 +405,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/settings/'
     | '/trade/'
+    | '/admin/kyc/$verificationId'
     | '/admin/kyc/limits'
     | '/admin/kyc/'
   fileRoutesByTo: FileRoutesByTo
@@ -408,6 +428,7 @@ export interface FileRouteTypes {
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/account/verification'
     | '/admin/audit'
     | '/admin/users'
     | '/auth/callback'
@@ -422,6 +443,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/settings'
     | '/trade'
+    | '/admin/kyc/$verificationId'
     | '/admin/kyc/limits'
     | '/admin/kyc'
   id:
@@ -447,6 +469,7 @@ export interface FileRouteTypes {
     | '/account/privacy'
     | '/account/profile'
     | '/account/security'
+    | '/account/verification'
     | '/admin/audit'
     | '/admin/users'
     | '/auth/callback'
@@ -461,6 +484,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/settings/'
     | '/trade/'
+    | '/admin/kyc/$verificationId'
     | '/admin/kyc/limits'
     | '/admin/kyc/'
   fileRoutesById: FileRoutesById
@@ -643,6 +667,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountSecurityRouteImport
       parentRoute: typeof AccountRouteRoute
     }
+    '/account/verification': {
+      id: '/account/verification'
+      path: '/verification'
+      fullPath: '/account/verification'
+      preLoaderRoute: typeof AccountVerificationRouteImport
+      parentRoute: typeof AccountRouteRoute
+    }
     '/admin/': {
       id: '/admin/'
       path: '/'
@@ -741,6 +772,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminKycIndexRouteImport
       parentRoute: typeof AdminRoute
     }
+    '/admin/kyc/$verificationId': {
+      id: '/admin/kyc/$verificationId'
+      path: '/kyc/$verificationId'
+      fullPath: '/admin/kyc/$verificationId'
+      preLoaderRoute: typeof AdminKycVerificationIdRouteImport
+      parentRoute: typeof AdminRoute
+    }
     '/admin/kyc/limits': {
       id: '/admin/kyc/limits'
       path: '/kyc/limits'
@@ -759,6 +797,7 @@ interface AccountRouteRouteChildren {
   AccountPrivacyRoute: typeof AccountPrivacyRoute
   AccountProfileRoute: typeof AccountProfileRoute
   AccountSecurityRoute: typeof AccountSecurityRoute
+  AccountVerificationRoute: typeof AccountVerificationRoute
   AccountIndexRoute: typeof AccountIndexRoute
 }
 
@@ -770,6 +809,7 @@ const AccountRouteRouteChildren: AccountRouteRouteChildren = {
   AccountPrivacyRoute: AccountPrivacyRoute,
   AccountProfileRoute: AccountProfileRoute,
   AccountSecurityRoute: AccountSecurityRoute,
+  AccountVerificationRoute: AccountVerificationRoute,
   AccountIndexRoute: AccountIndexRoute,
 }
 
@@ -781,6 +821,7 @@ interface AdminRouteChildren {
   AdminAuditRoute: typeof AdminAuditRoute
   AdminUsersRoute: typeof AdminUsersRoute
   AdminIndexRoute: typeof AdminIndexRoute
+  AdminKycVerificationIdRoute: typeof AdminKycVerificationIdRoute
   AdminKycLimitsRoute: typeof AdminKycLimitsRoute
   AdminKycIndexRoute: typeof AdminKycIndexRoute
 }
@@ -789,6 +830,7 @@ const AdminRouteChildren: AdminRouteChildren = {
   AdminAuditRoute: AdminAuditRoute,
   AdminUsersRoute: AdminUsersRoute,
   AdminIndexRoute: AdminIndexRoute,
+  AdminKycVerificationIdRoute: AdminKycVerificationIdRoute,
   AdminKycLimitsRoute: AdminKycLimitsRoute,
   AdminKycIndexRoute: AdminKycIndexRoute,
 }

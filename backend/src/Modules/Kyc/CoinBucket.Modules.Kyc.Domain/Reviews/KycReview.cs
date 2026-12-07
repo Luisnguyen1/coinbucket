@@ -23,6 +23,9 @@ public sealed class KycReview
 
     public Guid Id { get; private set; }
 
+    /// <summary>The verification being reviewed; the profile and review transition together.</summary>
+    public Guid VerificationId { get; private set; }
+
     /// <summary>The applicant (also on the profile) — compared against the deciding admin.</summary>
     public Guid UserId { get; private set; }
 
@@ -41,11 +44,18 @@ public sealed class KycReview
 
     public string? DecisionNote { get; private set; }
 
-    public static KycReview Create(Guid userId, int tier, string? providerNote, DateTimeOffset now) =>
+    public static KycReview Create(
+        Guid userId,
+        Guid verificationId,
+        int tier,
+        string? providerNote,
+        DateTimeOffset now
+    ) =>
         new()
         {
             Id = Guid.CreateVersion7(),
             UserId = userId,
+            VerificationId = verificationId,
             Tier = tier,
             ProviderNote = string.IsNullOrWhiteSpace(providerNote) ? null : providerNote.Trim(),
             CreatedAt = now,

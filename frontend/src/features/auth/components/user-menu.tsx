@@ -1,8 +1,10 @@
 import { Link, useNavigate } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { LogOut, IdCard } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { useKycStatus } from '@/features/kyc/hooks/use-kyc'
 
 import { useAuth, useLogout } from '../hooks/use-auth'
 
@@ -12,6 +14,8 @@ export function UserMenu() {
   const { status, user } = useAuth()
   const logout = useLogout()
   const navigate = useNavigate()
+  const kyc = useKycStatus({ enabled: status === 'authenticated' })
+  const tier = kyc.data?.currentTier
 
   if (status === 'initializing') return null
 
@@ -46,6 +50,19 @@ export function UserMenu() {
           <span className="hidden sm:inline">{t('auth.unverified')}</span>
         </span>
       )}
+      <Link
+        to="/account/verification"
+        className="hidden rounded-lg px-2.5 py-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:flex sm:items-center sm:gap-1.5"
+        title={t('account.nav.verification')}
+      >
+        <IdCard aria-hidden className="size-4" />
+        <span className="hidden sm:inline">{t('account.nav.verification')}</span>
+        {tier && tier !== 'Tier0' && (
+          <Badge variant="secondary" className="px-1.5 py-0 text-[10px] leading-4">
+            {tier.replace('Tier', 'T')}
+          </Badge>
+        )}
+      </Link>
       <Button
         variant="ghost"
         size="icon"
