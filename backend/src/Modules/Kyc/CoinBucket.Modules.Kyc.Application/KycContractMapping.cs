@@ -1,5 +1,6 @@
 using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain.Applicants;
+using CoinBucket.Modules.Kyc.Domain.Limits;
 using CoinBucket.Modules.Kyc.Domain.Verifications;
 
 namespace CoinBucket.Modules.Kyc.Application;
@@ -7,6 +8,24 @@ namespace CoinBucket.Modules.Kyc.Application;
 /// <summary>Maps domain enums to the public Contracts enums. Domain never references Contracts.</summary>
 internal static class KycContractMapping
 {
+    public static KycLimitOperation ToContract(this LimitOperation operation) =>
+        operation switch
+        {
+            LimitOperation.Trade => KycLimitOperation.Trade,
+            LimitOperation.Deposit => KycLimitOperation.Deposit,
+            LimitOperation.Withdrawal => KycLimitOperation.Withdrawal,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown limit operation."),
+        };
+
+    public static LimitOperation ToDomain(this KycLimitOperation operation) =>
+        operation switch
+        {
+            KycLimitOperation.Trade => LimitOperation.Trade,
+            KycLimitOperation.Deposit => LimitOperation.Deposit,
+            KycLimitOperation.Withdrawal => LimitOperation.Withdrawal,
+            _ => throw new ArgumentOutOfRangeException(nameof(operation), operation, "Unknown limit operation."),
+        };
+
     public static KycTier ToContract(this Tier tier) =>
         tier switch
         {

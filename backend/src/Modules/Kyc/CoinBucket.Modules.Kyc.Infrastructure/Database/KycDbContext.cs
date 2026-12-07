@@ -18,9 +18,15 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
 
     public DbSet<KycReview> KycReviews => Set<KycReview>();
 
-    public DbSet<KycLimit> KycLimits => Set<KycLimit>();
+    public DbSet<TierLimit> TierLimits => Set<TierLimit>();
+
+    public DbSet<LimitUsage> LimitUsages => Set<LimitUsage>();
+
+    public DbSet<LimitConsumption> LimitConsumptions => Set<LimitConsumption>();
 
     public DbSet<KycWebhookEvent> KycWebhookEvents => Set<KycWebhookEvent>();
+
+    private static readonly DateTimeOffset SeedTimestamp = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
         // USD-equivalent caps follow the platform money convention (ADR-0005).
@@ -76,18 +82,42 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
             review.HasIndex(r => r.VerificationId);
         });
 
-        modelBuilder.Entity<KycLimit>(limit =>
+        modelBuilder.Entity<TierLimit>(limit =>
         {
-            limit.ToTable("kyc_limits");
+            limit.ToTable("tier_limits");
             limit.HasKey(l => new
             {
                 l.Tier,
-                l.Action,
+                l.Operation,
                 l.Period,
             });
             limit.Property(l => l.Tier).HasConversion<string>().HasMaxLength(16);
-            limit.Property(l => l.Action).HasConversion<string>().HasMaxLength(16);
+            limit.Property(l => l.Operation).HasConversion<string>().HasMaxLength(16);
             limit.Property(l => l.Period).HasConversion<string>().HasMaxLength(16);
+            limit.HasData(SeedTierLimits());
+        });
+
+        modelBuilder.Entity<LimitUsage>(usage =>
+        {
+            usage.ToTable("limit_usages");
+            usage.HasKey(u => new
+            {
+                u.UserId,
+                u.Operation,
+                u.Period,
+                u.PeriodStart,
+            });
+            usage.Property(u => u.Operation).HasConversion<string>().HasMaxLength(16);
+            usage.Property(u => u.Period).HasConversion<string>().HasMaxLength(16);
+        });
+
+        modelBuilder.Entity<LimitConsumption>(consumption =>
+        {
+            consumption.ToTable("limit_consumptions");
+            consumption.HasKey(c => c.ReferenceId);
+            consumption.Property(c => c.ReferenceId).HasMaxLength(LimitConsumption.ReferenceIdMaxLength);
+            consumption.Property(c => c.Operation).HasConversion<string>().HasMaxLength(16);
+            consumption.HasIndex(c => c.UserId);
         });
 
         modelBuilder.Entity<KycWebhookEvent>(webhook =>
@@ -102,4 +132,37 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
             webhook.Property(w => w.Error).HasMaxLength(KycWebhookEvent.ErrorMaxLength);
         });
     }
+
+    /// <summary>
+    /// KYC-003 seed values (USD-equivalent, daily/monthly). Tier 0 is fully blocked; compliance confirms
+    /// the numbers before go-live and changes them at runtime through PUT /api/admin/kyc/limits.
+    /// </summary>
+    private static TierLimit[] SeedTierLimits() =>
+        [
+            TierLimit.Create(Tier.Tier0, LimitOperation.Trade, LimitPeriod.Daily, 0m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier0, LimitOperation.Trade, LimitPeriod.Monthly, 0m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier0, LimitOperation.Deposit, LimitPeriod.Daily, 0m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier0, LimitOperation.Deposit, LimitPeriod.Monthly, 0m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier0, LimitOperation.Withdrawal, LimitPeriod.Daily, 0m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier0, LimitOperation.Withdrawal, LimitPeriod.Monthly, 0m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier1, LimitOperation.Trade, LimitPeriod.Daily, 50_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier1, LimitOperation.Trade, LimitPeriod.Monthly, 500_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier1, LimitOperation.Deposit, LimitPeriod.Daily, 10_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier1, LimitOperation.Deposit, LimitPeriod.Monthly, 100_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier1, LimitOperation.Withdrawal, LimitPeriod.Daily, 5_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier1, LimitOperation.Withdrawal, LimitPeriod.Monthly, 50_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier2, LimitOperation.Trade, LimitPeriod.Daily, 1_000_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier2, LimitOperation.Trade, LimitPeriod.Monthly, 10_000_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier2, LimitOperation.Deposit, LimitPeriod.Daily, 200_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier2, LimitOperation.Deposit, LimitPeriod.Monthly, 2_000_000m, SeedTimestamp, null),
+            TierLimit.Create(Tier.Tier2, LimitOperation.Withdrawal, LimitPeriod.Daily, 100_000m, SeedTimestamp, null),
+            TierLimit.Create(
+                Tier.Tier2,
+                LimitOperation.Withdrawal,
+                LimitPeriod.Monthly,
+                1_000_000m,
+                SeedTimestamp,
+                null
+            ),
+        ];
 }

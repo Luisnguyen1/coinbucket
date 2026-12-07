@@ -39,6 +39,7 @@ public static class KycModule
 
         services.AddModuleDbContext<KycDbContext>(configuration, KycDbContext.Schema);
         services.AddScoped<IKycDbContext>(sp => sp.GetRequiredService<KycDbContext>());
+        services.AddScoped<ILimitUsageStore, LimitUsageStore>();
 
         // Recheck options for expiry worker (KYC-005)
         var recheck =

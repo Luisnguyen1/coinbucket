@@ -239,7 +239,7 @@ public class KycEndpointsTests(ApiFactory factory)
         var (client, _) = await AuthenticatedClientAsync();
 
         (await client.GetAsync("/api/kyc/admin/reviews", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
-        (await client.GetAsync("/api/kyc/admin/limits", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
+        (await client.GetAsync("/api/admin/kyc/limits", Ct)).StatusCode.ShouldBe(HttpStatusCode.Forbidden);
     }
 
     [Fact]
@@ -283,17 +283,27 @@ public class KycEndpointsTests(ApiFactory factory)
         }
         providerApplicantId.ShouldNotBeNullOrWhiteSpace();
 
-        var body = System.Text.Json.JsonSerializer.Serialize(new
-        {
-            type = "applicantReviewed",
-            applicantId = providerApplicantId,
-            externalUserId = userId.ToString("N"),
-            levelName = "basic-kyc-level",
-            reviewResult = new { reviewAnswer = "GREEN", reviewRejectType = (string?)null, rejectLabels = Array.Empty<string>(), clientComment = (string?)null },
-            correlationId = "corr-1",
-            createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-        });
-        using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes("test-sumsub-webhook-secret"));
+        var body = System.Text.Json.JsonSerializer.Serialize(
+            new
+            {
+                type = "applicantReviewed",
+                applicantId = providerApplicantId,
+                externalUserId = userId.ToString("N"),
+                levelName = "basic-kyc-level",
+                reviewResult = new
+                {
+                    reviewAnswer = "GREEN",
+                    reviewRejectType = (string?)null,
+                    rejectLabels = Array.Empty<string>(),
+                    clientComment = (string?)null,
+                },
+                correlationId = "corr-1",
+                createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            }
+        );
+        using var hmac = new System.Security.Cryptography.HMACSHA256(
+            System.Text.Encoding.UTF8.GetBytes("test-sumsub-webhook-secret")
+        );
         var digest = Convert.ToHexStringLower(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(body)));
 
         async Task<HttpResponseMessage> SendAsync()
@@ -307,15 +317,19 @@ public class KycEndpointsTests(ApiFactory factory)
             return await factory.CreateHttpsClient().SendAsync(req, Ct);
         }
 
-        var r1 = await SendAsync(); var b1 = await r1.Content.ReadAsStringAsync(Ct);
+        var r1 = await SendAsync();
+        var b1 = await r1.Content.ReadAsStringAsync(Ct);
         r1.StatusCode.ShouldBe(HttpStatusCode.OK, b1);
-        var r2 = await SendAsync(); var b2 = await r2.Content.ReadAsStringAsync(Ct);
+        var r2 = await SendAsync();
+        var b2 = await r2.Content.ReadAsStringAsync(Ct);
         r2.StatusCode.ShouldBe(HttpStatusCode.OK, b2);
 
         await using (var scope = factory.Services.CreateAsyncScope())
         {
             var audit = scope.ServiceProvider.GetRequiredService<AuditDbContext>();
-            var tierChanges = await audit.AuditEntries.AsNoTracking().CountAsync(e => e.SubjectId == userId && e.Action == "kyc.tier.changed", Ct);
+            var tierChanges = await audit
+                .AuditEntries.AsNoTracking()
+                .CountAsync(e => e.SubjectId == userId && e.Action == "kyc.tier.changed", Ct);
             tierChanges.ShouldBe(1);
         }
 
@@ -339,17 +353,27 @@ public class KycEndpointsTests(ApiFactory factory)
 
         async Task SendDecisionAsync(string rejectType)
         {
-            var body = System.Text.Json.JsonSerializer.Serialize(new
-            {
-                type = "applicantReviewed",
-                applicantId = providerApplicantId,
-                externalUserId = userId.ToString("N"),
-                levelName = "basic-kyc-level",
-                reviewResult = new { reviewAnswer = "RED", reviewRejectType = rejectType, rejectLabels = new[] { "DOC_BAD" }, clientComment = "bad doc" },
-                correlationId = Guid.NewGuid().ToString("N"),
-                createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-            });
-            using var hmac = new System.Security.Cryptography.HMACSHA256(System.Text.Encoding.UTF8.GetBytes("test-sumsub-webhook-secret"));
+            var body = System.Text.Json.JsonSerializer.Serialize(
+                new
+                {
+                    type = "applicantReviewed",
+                    applicantId = providerApplicantId,
+                    externalUserId = userId.ToString("N"),
+                    levelName = "basic-kyc-level",
+                    reviewResult = new
+                    {
+                        reviewAnswer = "RED",
+                        reviewRejectType = rejectType,
+                        rejectLabels = new[] { "DOC_BAD" },
+                        clientComment = "bad doc",
+                    },
+                    correlationId = Guid.NewGuid().ToString("N"),
+                    createdAtMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                }
+            );
+            using var hmac = new System.Security.Cryptography.HMACSHA256(
+                System.Text.Encoding.UTF8.GetBytes("test-sumsub-webhook-secret")
+            );
             var digest = Convert.ToHexStringLower(hmac.ComputeHash(System.Text.Encoding.UTF8.GetBytes(body)));
             var req = new HttpRequestMessage(HttpMethod.Post, "/api/kyc/webhooks/sumsub")
             {

@@ -85,32 +85,256 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                     b.ToTable("applicants", "kyc");
                 });
 
-            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Limits.KycLimit", b =>
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Limits.LimitConsumption", b =>
                 {
-                    b.Property<string>("Tier")
-                        .HasMaxLength(16)
-                        .HasColumnType("character varying(16)")
-                        .HasColumnName("tier");
+                    b.Property<string>("ReferenceId")
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)")
+                        .HasColumnName("reference_id");
 
-                    b.Property<string>("Action")
+                    b.Property<decimal>("AmountUsd")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("amount_usd");
+
+                    b.Property<DateTimeOffset>("ConsumedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("consumed_at");
+
+                    b.Property<string>("Operation")
+                        .IsRequired()
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
-                        .HasColumnName("action");
+                        .HasColumnName("operation");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("released_at");
+
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("ReferenceId")
+                        .HasName("pk_limit_consumptions");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_limit_consumptions_user_id");
+
+                    b.ToTable("limit_consumptions", "kyc");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Limits.LimitUsage", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("Operation")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("operation");
 
                     b.Property<string>("Period")
                         .HasMaxLength(16)
                         .HasColumnType("character varying(16)")
                         .HasColumnName("period");
 
-                    b.Property<decimal>("LimitUsd")
+                    b.Property<DateOnly>("PeriodStart")
+                        .HasColumnType("date")
+                        .HasColumnName("period_start");
+
+                    b.Property<decimal>("UsedAmountUsd")
                         .HasPrecision(38, 18)
                         .HasColumnType("numeric(38,18)")
-                        .HasColumnName("limit_usd");
+                        .HasColumnName("used_amount_usd");
 
-                    b.HasKey("Tier", "Action", "Period")
-                        .HasName("pk_kyc_limits");
+                    b.HasKey("UserId", "Operation", "Period", "PeriodStart")
+                        .HasName("pk_limit_usages");
 
-                    b.ToTable("kyc_limits", "kyc");
+                    b.ToTable("limit_usages", "kyc");
+                });
+
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Limits.TierLimit", b =>
+                {
+                    b.Property<string>("Tier")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("tier");
+
+                    b.Property<string>("Operation")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("operation");
+
+                    b.Property<string>("Period")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)")
+                        .HasColumnName("period");
+
+                    b.Property<decimal?>("MaxAmountUsd")
+                        .HasPrecision(38, 18)
+                        .HasColumnType("numeric(38,18)")
+                        .HasColumnName("max_amount_usd");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at");
+
+                    b.Property<Guid?>("UpdatedBy")
+                        .HasColumnType("uuid")
+                        .HasColumnName("updated_by");
+
+                    b.HasKey("Tier", "Operation", "Period")
+                        .HasName("pk_tier_limits");
+
+                    b.ToTable("tier_limits", "kyc");
+
+                    b.HasData(
+                        new
+                        {
+                            Tier = "Tier0",
+                            Operation = "Trade",
+                            Period = "Daily",
+                            MaxAmountUsd = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier0",
+                            Operation = "Trade",
+                            Period = "Monthly",
+                            MaxAmountUsd = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier0",
+                            Operation = "Deposit",
+                            Period = "Daily",
+                            MaxAmountUsd = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier0",
+                            Operation = "Deposit",
+                            Period = "Monthly",
+                            MaxAmountUsd = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier0",
+                            Operation = "Withdrawal",
+                            Period = "Daily",
+                            MaxAmountUsd = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier0",
+                            Operation = "Withdrawal",
+                            Period = "Monthly",
+                            MaxAmountUsd = 0m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier1",
+                            Operation = "Trade",
+                            Period = "Daily",
+                            MaxAmountUsd = 50000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier1",
+                            Operation = "Trade",
+                            Period = "Monthly",
+                            MaxAmountUsd = 500000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier1",
+                            Operation = "Deposit",
+                            Period = "Daily",
+                            MaxAmountUsd = 10000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier1",
+                            Operation = "Deposit",
+                            Period = "Monthly",
+                            MaxAmountUsd = 100000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier1",
+                            Operation = "Withdrawal",
+                            Period = "Daily",
+                            MaxAmountUsd = 5000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier1",
+                            Operation = "Withdrawal",
+                            Period = "Monthly",
+                            MaxAmountUsd = 50000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier2",
+                            Operation = "Trade",
+                            Period = "Daily",
+                            MaxAmountUsd = 1000000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier2",
+                            Operation = "Trade",
+                            Period = "Monthly",
+                            MaxAmountUsd = 10000000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier2",
+                            Operation = "Deposit",
+                            Period = "Daily",
+                            MaxAmountUsd = 200000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier2",
+                            Operation = "Deposit",
+                            Period = "Monthly",
+                            MaxAmountUsd = 2000000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier2",
+                            Operation = "Withdrawal",
+                            Period = "Daily",
+                            MaxAmountUsd = 100000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        },
+                        new
+                        {
+                            Tier = "Tier2",
+                            Operation = "Withdrawal",
+                            Period = "Monthly",
+                            MaxAmountUsd = 1000000m,
+                            UpdatedAt = new DateTimeOffset(new DateTime(2026, 1, 1, 0, 0, 0, 0, DateTimeKind.Unspecified), new TimeSpan(0, 0, 0, 0, 0))
+                        });
                 });
 
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Reviews.KycReview", b =>

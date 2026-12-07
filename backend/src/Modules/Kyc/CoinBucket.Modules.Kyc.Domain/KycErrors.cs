@@ -52,11 +52,20 @@ public static class KycErrors
         "A reviewer cannot decide their own KYC application."
     );
 
-    public static Error LimitExceeded(decimal amountUsd, decimal limitUsd, string period) =>
-        Error.Failure(
+    /// <summary>KYC-003: the rolling usage plus the requested amount would exceed the tier cap (HTTP 403).</summary>
+    public static Error LimitExceeded(decimal? remainingUsd, string operation, string period) =>
+        Error.Forbidden(
             "Kyc.LimitExceeded",
-            $"The amount ({amountUsd:N2} USD) exceeds the {period} limit ({limitUsd:N2} USD) for your KYC tier."
+            remainingUsd is { } remaining
+                ? $"The {operation} amount exceeds your {period} limit. Remaining: {remaining:N2} USD."
+                : $"The {operation} amount exceeds your {period} limit for your KYC tier."
         );
+
+    /// <summary>KYC-003: the tier's cap is zero, so the operation is not allowed at all (HTTP 403).</summary>
+    public static readonly Error TierInsufficient = Error.Forbidden(
+        "Kyc.TierInsufficient",
+        "Your KYC tier does not allow this operation. Verify your identity to raise your limits."
+    );
 
     public static readonly Error InvalidAction = Error.Failure(
         "Kyc.InvalidAction",

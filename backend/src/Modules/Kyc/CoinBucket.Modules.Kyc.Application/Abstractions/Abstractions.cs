@@ -2,8 +2,8 @@ using CoinBucket.Modules.Kyc.Domain.Applicants;
 using CoinBucket.Modules.Kyc.Domain.Limits;
 using CoinBucket.Modules.Kyc.Domain.Reviews;
 using CoinBucket.Modules.Kyc.Domain.Verifications;
-using DomainWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 using Microsoft.EntityFrameworkCore;
+using DomainWebhookEvent = CoinBucket.Modules.Kyc.Domain.Webhooks.KycWebhookEvent;
 
 namespace CoinBucket.Modules.Kyc.Application.Abstractions;
 
@@ -16,7 +16,11 @@ public interface IKycDbContext
 
     DbSet<KycReview> KycReviews { get; }
 
-    DbSet<KycLimit> KycLimits { get; }
+    DbSet<TierLimit> TierLimits { get; }
+
+    DbSet<LimitUsage> LimitUsages { get; }
+
+    DbSet<LimitConsumption> LimitConsumptions { get; }
 
     DbSet<DomainWebhookEvent> KycWebhookEvents { get; }
 

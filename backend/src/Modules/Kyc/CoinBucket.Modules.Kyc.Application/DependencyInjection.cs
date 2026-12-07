@@ -17,6 +17,7 @@ public static class DependencyInjection
         services.AddScoped<ProviderResultApplier>();
         services.AddScoped<KycStatusChanger>();
         services.AddScoped<IKycApi, KycApi>();
+        services.AddScoped<IKycLimitService, KycLimitService>();
         return services;
     }
 }

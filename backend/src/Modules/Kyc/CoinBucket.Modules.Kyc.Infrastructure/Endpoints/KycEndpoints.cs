@@ -5,10 +5,12 @@ using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.Modules.Kyc.Application.Abstractions;
+using CoinBucket.Modules.Kyc.Application.Limits;
 using CoinBucket.Modules.Kyc.Application.Profiles;
 using CoinBucket.Modules.Kyc.Application.Simulate;
 using CoinBucket.Modules.Kyc.Application.Status;
 using CoinBucket.Modules.Kyc.Application.Webhooks;
+using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Kyc.Domain;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers;
 using CoinBucket.Modules.Kyc.Infrastructure.Providers.Fake;
@@ -44,6 +46,29 @@ internal sealed class GetMyKycProfileEndpoint : IEndpoint
             .WithTags(Tags.Kyc)
             .RequireAuthorization()
             .Produces<KycMeDto>()
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+}
+
+internal sealed class GetMyKycLimitsEndpoint : IEndpoint
+{
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapGet(
+                "api/kyc/me/limits",
+                async (
+                    IUserContext user,
+                    [Microsoft.AspNetCore.Mvc.FromServices]
+                        IQueryHandler<GetMyLimitsQuery, IReadOnlyList<KycLimitUsageDto>> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var result = await handler.Handle(new GetMyLimitsQuery(user.UserId), cancellationToken);
+                    return result.Match(Results.Ok);
+                }
+            )
+            .WithName("GetMyKycLimits")
+            .WithTags(Tags.Kyc)
+            .RequireAuthorization()
+            .Produces<IReadOnlyList<KycLimitUsageDto>>()
             .ProducesProblem(StatusCodes.Status401Unauthorized);
 }
 

@@ -85,14 +85,31 @@ public class GetKycReviewQueueValidatorTests
     }
 }
 
-public class UpdateKycLimitsValidatorTests
+public class UpdateTierLimitsValidatorTests
 {
-    private readonly UpdateKycLimitsValidator _validator = new();
+    private readonly UpdateTierLimitsValidator _validator = new();
 
     [Fact]
-    public void Accepts_valid_items()
+    public void Accepts_valid_items_and_a_reason()
     {
-        var command = new UpdateKycLimitsCommand(Guid.NewGuid(), [new KycLimitItem(1, "withdraw", "daily", 20_000m)]);
+        var command = new UpdateTierLimitsCommand(
+            Guid.NewGuid(),
+            [new TierLimitItem("Tier1", "Withdrawal", "Daily", "20000")],
+            "Quarterly compliance review"
+        );
+
+        var result = _validator.TestValidate(command);
+        result.ShouldNotHaveAnyValidationErrors();
+    }
+
+    [Fact]
+    public void Accepts_null_amount_as_unlimited()
+    {
+        var command = new UpdateTierLimitsCommand(
+            Guid.NewGuid(),
+            [new TierLimitItem("Tier2", "Trade", "Monthly", null)],
+            "Unlimited monthly trade"
+        );
 
         var result = _validator.TestValidate(command);
         result.ShouldNotHaveAnyValidationErrors();
@@ -101,27 +118,43 @@ public class UpdateKycLimitsValidatorTests
     [Fact]
     public void Rejects_empty_item_list()
     {
-        var command = new UpdateKycLimitsCommand(Guid.NewGuid(), []);
+        var command = new UpdateTierLimitsCommand(Guid.NewGuid(), [], "reason text");
 
         var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor(c => c.Items);
+        result.ShouldHaveValidationErrorFor(c => c.Limits);
     }
 
     [Fact]
-    public void Rejects_unknown_action_or_period_or_negative_amount()
+    public void Requires_a_reason()
     {
-        var command = new UpdateKycLimitsCommand(
+        var command = new UpdateTierLimitsCommand(
             Guid.NewGuid(),
-            [
-                new KycLimitItem(1, "transfer", "daily", 1m),
-                new KycLimitItem(1, "trade", "yearly", 1m),
-                new KycLimitItem(1, "trade", "daily", -1m),
-            ]
+            [new TierLimitItem("Tier1", "Trade", "Daily", "1")],
+            ""
         );
 
         var result = _validator.TestValidate(command);
-        result.ShouldHaveValidationErrorFor("Items[0].Action");
-        result.ShouldHaveValidationErrorFor("Items[1].Period");
-        result.ShouldHaveValidationErrorFor("Items[2].LimitUsd");
+        result.ShouldHaveValidationErrorFor(c => c.Reason);
+    }
+
+    [Fact]
+    public void Rejects_unknown_operation_period_tier_or_negative_amount()
+    {
+        var command = new UpdateTierLimitsCommand(
+            Guid.NewGuid(),
+            [
+                new TierLimitItem("Tier1", "Transfer", "Daily", "1"),
+                new TierLimitItem("Tier1", "Trade", "Yearly", "1"),
+                new TierLimitItem("Tier9", "Trade", "Daily", "1"),
+                new TierLimitItem("Tier1", "Trade", "Daily", "-1"),
+            ],
+            "reason text"
+        );
+
+        var result = _validator.TestValidate(command);
+        result.ShouldHaveValidationErrorFor("Limits[0].Operation");
+        result.ShouldHaveValidationErrorFor("Limits[1].Period");
+        result.ShouldHaveValidationErrorFor("Limits[2].Tier");
+        result.ShouldHaveValidationErrorFor("Limits[3].MaxAmountUsd");
     }
 }

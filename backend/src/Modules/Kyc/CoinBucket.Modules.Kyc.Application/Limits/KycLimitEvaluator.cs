@@ -5,58 +5,85 @@ using CoinBucket.Modules.Kyc.Domain.Limits;
 
 namespace CoinBucket.Modules.Kyc.Application.Limits;
 
-/// <summary>Result of a cap evaluation (pure domain logic; unit-tested without EF).</summary>
+/// <summary>Result of a cap evaluation (pure logic; unit-tested without EF).</summary>
 public sealed record LimitEvaluation(bool Allowed, Tier EffectiveTier, decimal? RemainingUsd, Error? Error)
 {
     public static LimitEvaluation Deny(Tier tier, Error error) => new(false, tier, null, error);
 }
 
 /// <summary>
-/// Pure cap check (KYC-003): the requested USD-equivalent amount against the caps configured for the
-/// user's effective tier. The applicant's tier is only raised after an approved verification, so the
-/// caller passes the current granted tier. Until the Ledger module tracks rolling usage, the amount
-/// itself is compared with the daily and monthly caps; later waves pass usage in and reuse this evaluator.
+/// Pure cap check (KYC-003): the requested USD-equivalent amount against a tier's daily and monthly caps
+/// and the usage already accumulated in each period. Null caps mean unlimited; a zero cap blocks the
+/// operation with Kyc.TierInsufficient.
 /// </summary>
 public static class KycLimitEvaluator
 {
     public static LimitEvaluation Evaluate(
-        Tier effectiveTier,
-        KycLimitAction action,
+        Tier tier,
+        LimitOperation operation,
         decimal amountUsd,
-        IReadOnlyDictionary<(Tier Tier, KycLimitAction Action, KycLimitPeriod Period), decimal> limits
+        decimal? dailyLimit,
+        decimal? monthlyLimit,
+        decimal dailyUsed,
+        decimal monthlyUsed
     )
     {
         ArgumentOutOfRangeException.ThrowIfNegative(amountUsd);
 
-        if (!limits.TryGetValue((effectiveTier, action, KycLimitPeriod.Daily), out var dailyLimit))
+        if (dailyLimit == 0m || monthlyLimit == 0m)
         {
-            // No configured cap = unrestricted for that tier/action.
-            return new LimitEvaluation(true, effectiveTier, null, null);
+            return LimitEvaluation.Deny(tier, KycErrors.TierInsufficient);
         }
 
-        if (amountUsd > dailyLimit)
+        if (dailyLimit is { } dailyRemainingCap)
         {
-            return LimitEvaluation.Deny(effectiveTier, KycErrors.LimitExceeded(amountUsd, dailyLimit, "daily"));
+            var remaining = dailyRemainingCap - dailyUsed;
+            if (amountUsd > remaining)
+            {
+                return LimitEvaluation.Deny(tier, KycErrors.LimitExceeded(remaining, operation.ToString(), "daily"));
+            }
         }
 
-        // With no usage tracking yet, a monthly cap stricter than the daily one also gates the single amount.
-        if (
-            limits.TryGetValue((effectiveTier, action, KycLimitPeriod.Monthly), out var monthlyLimit)
-            && amountUsd > monthlyLimit
-        )
+        if (monthlyLimit is { } monthlyRemainingCap)
         {
-            return LimitEvaluation.Deny(effectiveTier, KycErrors.LimitExceeded(amountUsd, monthlyLimit, "monthly"));
+            var remaining = monthlyRemainingCap - monthlyUsed;
+            if (amountUsd > remaining)
+            {
+                return LimitEvaluation.Deny(tier, KycErrors.LimitExceeded(remaining, operation.ToString(), "monthly"));
+            }
         }
 
-        return new LimitEvaluation(true, effectiveTier, dailyLimit - amountUsd, null);
+        var dailyRoom = dailyLimit is { } d ? d - dailyUsed : (decimal?)null;
+        var monthlyRoom = monthlyLimit is { } m ? m - monthlyUsed : (decimal?)null;
+        var room = Min(dailyRoom, monthlyRoom);
+
+        return new LimitEvaluation(true, tier, room, null);
     }
 
-    public static KycLimitAction? ParseAction(string? action) =>
-        (action ?? string.Empty).Trim().ToLowerInvariant() switch
+    /// <summary>Case-insensitive parser for the admin/legacy wire names ("trade" | "deposit" | "withdraw").</summary>
+    public static LimitOperation? ParseOperation(string? operation) =>
+        (operation ?? string.Empty).Trim().ToLowerInvariant() switch
         {
-            "trade" => KycLimitAction.Trade,
-            "deposit" => KycLimitAction.Deposit,
-            "withdraw" => KycLimitAction.Withdraw,
+            "trade" => LimitOperation.Trade,
+            "deposit" => LimitOperation.Deposit,
+            "withdraw" or "withdrawal" => LimitOperation.Withdrawal,
             _ => null,
+        };
+
+    public static LimitPeriod? ParsePeriod(string? period) =>
+        (period ?? string.Empty).Trim().ToLowerInvariant() switch
+        {
+            "daily" => LimitPeriod.Daily,
+            "monthly" => LimitPeriod.Monthly,
+            _ => null,
+        };
+
+    private static decimal? Min(decimal? a, decimal? b) =>
+        (a, b) switch
+        {
+            (null, null) => null,
+            (null, _) => b,
+            (_, null) => a,
+            _ => decimal.Min(a!.Value, b!.Value),
         };
 }
