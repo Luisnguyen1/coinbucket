@@ -136,6 +136,22 @@ export function formatNumber(value: Nullable<number>, locale: Locale = 'en-US'):
   if (value == null || !Number.isFinite(value)) return EMPTY
   return new Intl.NumberFormat(locale, { maximumFractionDigits: 0 }).format(value)
 }
+
+/**
+ * Formats an invariant decimal string from the KYC limits API as USD: "5000" → $5,000.00.
+ * The API sends strings to avoid float drift; limits stay small enough for a safe Number cast here.
+ */
+export function formatUsdString(value: Nullable<string>, locale: Locale = 'en-US'): string {
+  if (value == null || value.trim() === '') return EMPTY
+  const amount = Number(value)
+  if (!Number.isFinite(amount)) return EMPTY
+  return new Intl.NumberFormat(locale, {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  }).format(amount)
+}
 /** Direction of a change, used for coloring. */
 export function trendOf(value: Nullable<number>): 'up' | 'down' | 'flat' {
   if (value == null || value === 0 || !Number.isFinite(value)) return 'flat'

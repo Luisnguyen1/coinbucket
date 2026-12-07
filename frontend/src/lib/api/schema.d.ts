@@ -964,15 +964,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/kyc/admin/limits": {
+    "/api/admin/kyc/limits": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        get: operations["GetKycLimits"];
-        put: operations["UpdateKycLimits"];
+        get: operations["GetTierLimits"];
+        put: operations["UpdateTierLimits"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1020,6 +1020,22 @@ export interface paths {
             cookie?: never;
         };
         get: operations["GetMyKycProfile"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/kyc/me/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["GetMyKycLimits"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2609,20 +2625,12 @@ export interface components {
             /** Format: int32 */
             durationMs: number;
         };
-        KycLimitDto: {
-            tier: string;
-            action: string;
+        KycLimitUsageDto: {
+            operation: string;
             period: string;
-            /** Format: double */
-            limitUsd: number;
-        };
-        KycLimitItem: {
-            /** Format: int32 */
-            tier: number;
-            action: string;
-            period: string;
-            /** Format: double */
-            limitUsd: number;
+            maxAmountUsd: null | string;
+            usedAmountUsd: string;
+            remainingAmountUsd: null | string;
         };
         KycMeDto: {
             /** Format: uuid */
@@ -3282,6 +3290,22 @@ export interface components {
             symbol: string;
             price: string;
         };
+        TierLimitDto: {
+            tier: string;
+            operation: string;
+            period: string;
+            maxAmountUsd: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+            /** Format: uuid */
+            updatedBy: null | string;
+        };
+        TierLimitItem: {
+            tier: string;
+            operation: string;
+            period: string;
+            maxAmountUsd: null | string;
+        };
         TradeV1Dto: {
             id: string;
             price: string;
@@ -3357,9 +3381,6 @@ export interface components {
             /** Format: int32 */
             takerBps: number;
         };
-        UpdateKycLimitsRequest: {
-            items: components["schemas"]["KycLimitItem"][];
-        };
         UpdateNotificationPreferencesRequest: {
             items: components["schemas"]["NotificationPreferenceItem"][];
         };
@@ -3376,6 +3397,10 @@ export interface components {
             language: string;
             theme: string;
             timeZone: string;
+        };
+        UpdateTierLimitsRequest: {
+            limits: components["schemas"]["TierLimitItem"][];
+            reason: string;
         };
         UserDataExportDto: {
             /** Format: uuid */
@@ -6068,7 +6093,7 @@ export interface operations {
             };
         };
     };
-    GetKycLimits: {
+    GetTierLimits: {
         parameters: {
             query?: never;
             header?: never;
@@ -6083,7 +6108,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["KycLimitDto"][];
+                    "application/json": components["schemas"]["TierLimitDto"][];
                 };
             };
             /** @description Unauthorized */
@@ -6106,7 +6131,7 @@ export interface operations {
             };
         };
     };
-    UpdateKycLimits: {
+    UpdateTierLimits: {
         parameters: {
             query?: never;
             header?: never;
@@ -6115,7 +6140,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["UpdateKycLimitsRequest"];
+                "application/json": components["schemas"]["UpdateTierLimitsRequest"];
             };
         };
         responses: {
@@ -6125,7 +6150,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["KycLimitDto"][];
+                    "application/json": components["schemas"]["TierLimitDto"][];
                 };
             };
             /** @description Bad Request */
@@ -6293,6 +6318,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["KycMeDto"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetMyKycLimits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["KycLimitUsageDto"][];
                 };
             };
             /** @description Unauthorized */

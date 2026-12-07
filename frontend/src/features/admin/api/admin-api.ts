@@ -6,8 +6,8 @@ import type {
   AdminUserSummary,
   AuditChainVerification,
   AuditEntry,
-  KycLimit,
-  KycLimitItem,
+  TierLimit,
+  TierLimitItem,
   KycReview,
   PagedResult,
   ProblemDetails,
@@ -114,7 +114,7 @@ export const adminQueries = {
   kycLimits: () =>
     queryOptions({
       queryKey: adminKeys.kyc.limits(),
-      queryFn: () => unwrap(api.GET('/api/kyc/admin/limits')),
+      queryFn: () => unwrap(api.GET('/api/admin/kyc/limits')),
     }),
   usersSearch: (params: AdminUsersSearchParams) =>
     queryOptions({
@@ -173,8 +173,8 @@ export const adminApi = {
         body: { decision: input.decision, reason: input.reason?.trim() || null },
       }),
     ),
-  updateKycLimits: (items: KycLimitItem[]) =>
-    unwrap(api.PUT('/api/kyc/admin/limits', { body: { items } })),
+  updateTierLimits: (limits: TierLimitItem[], reason: string) =>
+    unwrap(api.PUT('/api/admin/kyc/limits', { body: { limits, reason } })),
   freezeUser: (input: { userId: string; reason: string }) =>
     unwrap(
       api.POST('/api/auth/admin/users/{id}/freeze', {
@@ -214,7 +214,7 @@ export type {
   AdminUserSummary,
   AuditChainVerification,
   AuditEntry,
-  KycLimit,
-  KycLimitItem,
+  TierLimit,
+  TierLimitItem,
   KycReview,
 }

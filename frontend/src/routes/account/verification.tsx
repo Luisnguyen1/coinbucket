@@ -7,6 +7,7 @@ import { AlertCircle, Loader2 } from 'lucide-react'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { LimitsCard } from '@/features/kyc/components/limits-card'
 import { TierProgress } from '@/features/kyc/components/tier-progress'
 import { DevSimulatePanel } from '@/features/kyc/components/dev-simulate-panel'
 import { kycKeys } from '@/features/kyc/api/kyc-api'
@@ -120,6 +121,11 @@ function VerificationPage() {
         canStart={canStart}
         startPending={startVerification.isPending}
         onStartVerification={handleStart}
+      />
+
+      <LimitsCard
+        currentTier={currentTier}
+        active={status === 'initiated' || status === 'pending' || status === 'in_review'}
       />
 
       {(status === 'initiated' || status === 'pending' || status === 'in_review') && widgetToken && (

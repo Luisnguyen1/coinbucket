@@ -892,6 +892,19 @@
       "description": "Trạng thái xác minh danh tính hiện tại của bạn.",
       "currentTier": "Hạng hiện tại:",
       "tierName": "Hạng {{tier}}",
+      "limits": {
+        "title": "Hạn mức của bạn",
+        "description": "Hạn mức ngày và tháng theo hạng hiện tại, cùng số đã sử dụng.",
+        "operation": "Thao tác",
+        "daily": "Trong ngày",
+        "monthly": "Trong tháng",
+        "unlimited": "Không giới hạn",
+        "used": "Đã dùng {{used}}",
+        "remaining": "Còn {{remaining}}",
+        "upgradeCta": "Nâng cấp hạng để tăng hạn mức.",
+        "empty": "Chưa có hạn mức cho hạng của bạn.",
+        "error": "Không tải được hạn mức."
+      },
       "submittedAt": "Nộp hồ sơ: {{time}}",
       "decidedAt": "Có kết quả: {{time}}",
       "rejectedDefaultReason": "Hồ sơ không đáp ứng yêu cầu xác minh.",
@@ -1215,7 +1228,20 @@
         "saved": "Đã lưu giới hạn.",
         "invalid": "Nhập số lớn hơn hoặc bằng 0.",
         "saveError": "Không lưu được giới hạn: {{message}}",
-        "empty": "Chưa có giới hạn nào được cấu hình."
+        "empty": "Chưa có giới hạn nào được cấu hình.",
+        "reasonTitle": "Lý do thay đổi hạn mức",
+        "reasonLabel": "Lý do",
+        "reasonPlaceholder": "Vì sao thay đổi hạn mức? (bắt buộc)",
+        "reasonRequired": "Cần nhập lý do ít nhất 2 ký tự.",
+        "confirm": "Xác nhận và lưu",
+        "cancel": "Huỷ",
+        "unlimitedHint": "Để trống = không giới hạn",
+        "formatError": "Chỉ nhập số với tối đa 2 chữ số thập phân, hoặc để trống = không giới hạn.",
+        "monotonicError": "Hạng cao hơn không được có hạn mức thấp hơn.",
+        "monthlyError": "Hạn mức tháng phải lớn hơn hoặc bằng hạn mức ngày.",
+        "changed": "Đã đổi",
+        "readOnly": "Bạn chỉ có thể xem, không thể sửa hạn mức.",
+        "tierLabel": "Hạng {{tier}}"
       }
     },
     "users": {

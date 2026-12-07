@@ -892,6 +892,19 @@
       "description": "Your current identity verification state.",
       "currentTier": "Current tier:",
       "tierName": "Tier {{tier}}",
+      "limits": {
+        "title": "Your limits",
+        "description": "Daily and monthly caps for your current tier, and how much you have used.",
+        "operation": "Operation",
+        "daily": "Daily",
+        "monthly": "Monthly",
+        "unlimited": "Unlimited",
+        "used": "{{used}} used",
+        "remaining": "{{remaining}} left",
+        "upgradeCta": "Upgrade your tier to raise these limits.",
+        "empty": "No limits available for your tier yet.",
+        "error": "Could not load your limits."
+      },
       "submittedAt": "Submitted: {{time}}",
       "decidedAt": "Decided: {{time}}",
       "rejectedDefaultReason": "The submission did not meet verification requirements.",
@@ -1215,7 +1228,20 @@
         "saved": "Limits saved.",
         "invalid": "Enter a number greater than or equal to 0.",
         "saveError": "Could not save limits: {{message}}",
-        "empty": "No limits configured yet."
+        "empty": "No limits configured yet.",
+        "reasonTitle": "Reason for changing limits",
+        "reasonLabel": "Reason",
+        "reasonPlaceholder": "Why are these limits changing? (required)",
+        "reasonRequired": "A reason of at least 2 characters is required.",
+        "confirm": "Confirm and save",
+        "cancel": "Cancel",
+        "unlimitedHint": "Leave blank for unlimited",
+        "formatError": "Use digits with up to 2 decimals, or leave blank for unlimited.",
+        "monotonicError": "A higher tier cannot have a lower limit.",
+        "monthlyError": "The monthly limit must be at least the daily limit.",
+        "changed": "Changed",
+        "readOnly": "You can view these limits but not edit them.",
+        "tierLabel": "Tier {{tier}}"
       }
     },
     "users": {

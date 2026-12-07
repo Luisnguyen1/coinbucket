@@ -32,6 +32,14 @@ export function useStartVerification() {
   })
 }
 
+/** Tier caps and current usage (KYC-003); polls while a verification is in flight so an approval raises them. */
+export function useMyLimits(active = false) {
+  return useQuery({
+    ...kycQueries.myLimits(),
+    refetchInterval: active ? 10_000 : false,
+  })
+}
+
 export function useRefreshAccessToken() {
   return useMutation({ mutationFn: () => kycApi.refreshAccessToken() })
 }

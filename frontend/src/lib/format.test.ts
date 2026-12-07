@@ -7,6 +7,7 @@ import {
   formatDate,
   formatNumber,
   formatPercent,
+  formatUsdString,
   formatPrice,
   trendOf,
 } from './format'
@@ -59,6 +60,19 @@ describe('formatNumber', () => {
   it('groups thousands per locale', () => {
     expect(formatNumber(2_468)).toBe('2,468')
     expect(formatNumber(2_468, 'vi-VN')).toBe('2.468')
+  })
+})
+
+describe('formatUsdString', () => {
+  it('formats API decimal strings as USD', () => {
+    expect(formatUsdString('5000')).toBe('$5,000.00')
+    expect(formatUsdString('1234.5', 'vi-VN')).toBe('1.234,50\u00A0US$')
+  })
+
+  it('renders a dash for missing or blank caps', () => {
+    expect(formatUsdString(null)).toBe('—')
+    expect(formatUsdString('  ')).toBe('—')
+    expect(formatUsdString('not-a-number')).toBe('—')
   })
 })
 
