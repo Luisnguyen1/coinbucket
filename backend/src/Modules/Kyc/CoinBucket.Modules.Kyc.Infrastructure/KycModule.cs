@@ -65,6 +65,8 @@ public static class KycModule
             {
                 Tier1Validity = TimeSpan.FromDays(recheck.Tier1ValidityDays),
                 Tier2Validity = TimeSpan.FromDays(recheck.Tier2ValidityDays),
+                ReminderDaysBefore = recheck.ReminderDaysBefore.Length == 0 ? [30, 7, 1] : recheck.ReminderDaysBefore,
+                GracePeriodDays = recheck.GracePeriodDays,
             }
         );
 
@@ -126,7 +128,7 @@ public static class KycModule
                 }
             )
         );
-        services.AddHostedService<KycReverificationWorker>();
+        services.AddHostedService<KycExpiryWorker>();
 
         // Reconciliation worker (KYC-002-BE2)
         var reconciliation =

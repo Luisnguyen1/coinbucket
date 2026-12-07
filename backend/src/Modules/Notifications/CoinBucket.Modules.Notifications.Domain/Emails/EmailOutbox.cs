@@ -17,6 +17,8 @@ public enum EmailTemplate
     SecurityAlert = 2,
     KycStatusChanged = 3,
     PriceAlert = 4,
+    KycExpiring = 5,
+    KycExpired = 6,
 }
 
 /// <summary>

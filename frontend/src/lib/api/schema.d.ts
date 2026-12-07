@@ -2652,6 +2652,7 @@ export interface components {
             tierExpiresAt: null | string;
             nextTier: null | components["schemas"]["KycTier"];
             canStartVerification: boolean;
+            reverificationRequired: boolean;
             verifications: components["schemas"]["KycVerificationDto"][];
         };
         KycProfileDto: {

@@ -235,6 +235,21 @@ public sealed class KycStatusChanger(
             cancellationToken
         );
 
+        await auditLog.AppendAsync(
+            new AuditEntryInput(
+                KycAuditActions.TierDowngraded,
+                actor.Type,
+                actor.Id,
+                "KycApplicant",
+                applicant.UserId,
+                ipAddress,
+                userAgent,
+                $"{{\"tier\":\"{previousTier}\"}}",
+                $"{{\"tier\":\"{applicant.CurrentTier}\",\"reason\":\"{Escape(reason)}\"}}"
+            ),
+            cancellationToken
+        );
+
         if (verification is not null)
         {
             await auditLog.AppendAsync(

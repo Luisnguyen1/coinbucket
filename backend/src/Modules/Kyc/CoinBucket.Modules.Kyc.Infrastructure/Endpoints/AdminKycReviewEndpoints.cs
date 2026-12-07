@@ -2,7 +2,9 @@ using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
+using CoinBucket.Modules.Kyc.Application.Expiry;
 using CoinBucket.Modules.Kyc.Application.Reviews;
+using CoinBucket.Modules.Kyc.Contracts;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -254,4 +256,53 @@ internal sealed class GetAdminUserKycEndpoint : IEndpoint
             .ProducesProblem(StatusCodes.Status401Unauthorized)
             .ProducesProblem(StatusCodes.Status403Forbidden)
             .ProducesProblem(StatusCodes.Status404NotFound);
+}
+
+internal sealed class RequestReverificationEndpoint : IEndpoint
+{
+    public sealed record RequestReverificationRequest(string Tier, string Reason);
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/admin/kyc/users/{userId:guid}/request-reverification",
+                async (
+                    Guid userId,
+                    [FromBody] RequestReverificationRequest request,
+                    IUserContext user,
+                    HttpContext http,
+                    [FromServices] ICommandHandler<RequestReverificationCommand> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    if (!Enum.TryParse<KycTier>(request.Tier, ignoreCase: true, out var tier))
+                    {
+                        return Results.ValidationProblem(new Dictionary<string, string[]>
+                        {
+                            ["tier"] = ["Unknown KYC tier."],
+                        });
+                    }
+
+                    var result = await handler.Handle(
+                        new RequestReverificationCommand(
+                            userId,
+                            tier,
+                            request.Reason,
+                            user.UserId,
+                            http.Connection.RemoteIpAddress?.ToString(),
+                            http.Request.Headers.UserAgent.ToString()
+                        ),
+                        cancellationToken
+                    );
+                    return result.Match(() => Results.NoContent());
+                }
+            )
+            .WithName("RequestKycReverification")
+            .WithTags(Tags.KycAdmin)
+            .RequireAuthorization(KycAuthorizationPolicies.Admin)
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status401Unauthorized)
+            .ProducesProblem(StatusCodes.Status403Forbidden)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
 }

@@ -436,6 +436,38 @@ namespace CoinBucket.Modules.Kyc.Infrastructure.Database.Migrations
                     b.ToTable("review_notes", "kyc");
                 });
 
+            modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Verifications.KycExpiryReminder", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uuid")
+                        .HasColumnName("id");
+
+                    b.Property<int>("DaysBefore")
+                        .HasColumnType("integer")
+                        .HasColumnName("days_before");
+
+                    b.Property<DateTimeOffset>("SentAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("sent_at");
+
+                    b.Property<Guid>("VerificationId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("verification_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_expiry_reminders");
+
+                    b.HasIndex("SentAt")
+                        .HasDatabaseName("ix_expiry_reminders_sent_at");
+
+                    b.HasIndex("VerificationId", "DaysBefore")
+                        .IsUnique()
+                        .HasDatabaseName("ix_expiry_reminders_verification_id_days_before");
+
+                    b.ToTable("expiry_reminders", "kyc");
+                });
+
             modelBuilder.Entity("CoinBucket.Modules.Kyc.Domain.Verifications.KycVerification", b =>
                 {
                     b.Property<Guid>("Id")

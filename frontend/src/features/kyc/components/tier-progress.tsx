@@ -36,6 +36,7 @@ export function TierProgress({
   submittedAt,
   decidedAt,
   tierExpiresAt,
+  reverificationRequired = false,
   canStart,
   startPending,
   onStartVerification,
@@ -49,6 +50,7 @@ export function TierProgress({
   submittedAt?: string
   decidedAt?: string
   tierExpiresAt?: string
+  reverificationRequired?: boolean
   canStart: boolean
   startPending: boolean
   onStartVerification: (targetTier: 1 | 2) => void
@@ -150,6 +152,7 @@ export function TierProgress({
               : 'account.kyc.statusCard.status.none'
 
   const showAction = canStart && !!nextTier && (verificationStatus === undefined || verificationStatus === 'none' || verificationStatus === 'rejected' || verificationStatus === 'expired' || verificationStatus === 'resubmission_requested' || verificationStatus === 'approved')
+  const reverificationTier = reverificationRequired && (currentTier === 1 || currentTier === 2) ? currentTier : undefined
 
   return (
     <Card className="overflow-hidden">
@@ -163,6 +166,26 @@ export function TierProgress({
         </div>
       </CardHeader>
       <CardContent className="p-0">
+        {reverificationRequired && reverificationTier && (
+          <div className="m-5 mb-0 flex flex-col gap-3 rounded-lg border border-warning/40 bg-warning/10 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="min-w-0">
+              <p className="font-medium">{t('account.kyc.reverify.bannerTitle')}</p>
+              <p className="text-sm text-muted-foreground">
+                {t('account.kyc.reverify.bannerBody', {
+                  date: tierExpiresAt ? dateTime(tierExpiresAt) : '',
+                })}
+              </p>
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={startPending || !canStart}
+              onClick={() => onStartVerification(reverificationTier)}
+            >
+              {startPending ? t('account.kyc.startCard.starting') : t('account.kyc.reverify.action')}
+            </Button>
+          </div>
+        )}
         <ol className="grid divide-y sm:grid-cols-3 sm:divide-x sm:divide-y-0">
           {tiers.map(({ tier, icon: Icon, label, desc, reached }) => {
             const processing = active && nextTier === tier && !reached

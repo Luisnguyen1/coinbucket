@@ -40,6 +40,7 @@ public sealed record KycMeDto(
     DateTimeOffset? TierExpiresAt,
     KycTier? NextTier,
     bool CanStartVerification,
+    bool ReverificationRequired,
     IReadOnlyList<KycVerificationDto> Verifications
 );
 
@@ -99,6 +100,13 @@ internal sealed class GetMyKycStatusHandler(IKycDbContext db, IIdentityApi ident
         var latest = verifications.FirstOrDefault();
         var nextTier = NextTier(applicant.CurrentTier);
         var hasActiveForNext = verifications.Any(v => v.TargetTier == nextTier?.ToContract() && IsActive(v.Status));
+        var reverificationRequired =
+            applicant.CurrentTier != Tier.Tier0
+            && applicant.TierExpiresAt is { } expiresAt
+            && expiresAt <= now.AddDays(30);
+        var canStartCurrentTierReverification =
+            reverificationRequired
+            && !verifications.Any(v => v.TargetTier == applicant.CurrentTier.ToContract() && IsActive(v.Status));
 
         return new KycMeDto(
             applicant.UserId,
@@ -113,7 +121,9 @@ internal sealed class GetMyKycStatusHandler(IKycDbContext db, IIdentityApi ident
             applicant.EmailVerified,
             applicant.TierExpiresAt,
             nextTier?.ToContract(),
-            nextTier is not null && applicant.EnsureTierPrerequisite(nextTier.Value).IsSuccess && !hasActiveForNext,
+            (nextTier is not null && applicant.EnsureTierPrerequisite(nextTier.Value).IsSuccess && !hasActiveForNext)
+                || canStartCurrentTierReverification,
+            reverificationRequired,
             verifications
         );
     }

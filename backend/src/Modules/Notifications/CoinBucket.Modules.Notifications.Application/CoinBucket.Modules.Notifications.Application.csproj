@@ -8,6 +8,7 @@
     <ProjectReference Include="..\CoinBucket.Modules.Notifications.Contracts\CoinBucket.Modules.Notifications.Contracts.csproj" />
     <!-- Contracts only: locale resolution for emails subscribes to Identity's public preferences API. -->
     <ProjectReference Include="..\..\Identity\CoinBucket.Modules.Identity.Contracts\CoinBucket.Modules.Identity.Contracts.csproj" />
+    <ProjectReference Include="../../Kyc/CoinBucket.Modules.Kyc.Contracts/CoinBucket.Modules.Kyc.Contracts.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="CoinBucket.Modules.Notifications.UnitTests" />

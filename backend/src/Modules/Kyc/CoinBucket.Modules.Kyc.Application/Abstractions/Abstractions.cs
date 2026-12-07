@@ -26,6 +26,8 @@ public interface IKycDbContext
 
     DbSet<DomainWebhookEvent> KycWebhookEvents { get; }
 
+    DbSet<KycExpiryReminder> ExpiryReminders { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
 

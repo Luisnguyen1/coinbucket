@@ -84,6 +84,13 @@ public sealed class RecheckOptions
     /// <summary>How often the expiry worker scans for due approvals. 0 disables the worker.</summary>
     [Range(0, 86_400)]
     public int ScanIntervalSeconds { get; init; } = 3600;
+
+    /// <summary>Days before expiry to send a reminder (KYC-005). Duplicates are prevented by DB key.</summary>
+    public int[] ReminderDaysBefore { get; init; } = [30, 7, 1];
+
+    /// <summary>Grace period after compliance requests re-verification (KYC-005).</summary>
+    [Range(1, 365)]
+    public int GracePeriodDays { get; init; } = 14;
 }
 
 /// <summary>Redis leader gate so only one replica runs the recheck worker.</summary>

@@ -118,6 +118,13 @@ public sealed class KycApplicant
         return Result.Success();
     }
 
+    /// <summary>Shortens/sets the current tier expiry (KYC-005 re-verification request).</summary>
+    public void SetTierExpiry(DateTimeOffset expiresAt, DateTimeOffset now)
+    {
+        TierExpiresAt = expiresAt;
+        UpdatedAt = now;
+    }
+
     /// <summary>Checks the tier prerequisites without changing state (used before starting a verification).</summary>
     public Result EnsureTierPrerequisite(Tier tier) =>
         tier switch

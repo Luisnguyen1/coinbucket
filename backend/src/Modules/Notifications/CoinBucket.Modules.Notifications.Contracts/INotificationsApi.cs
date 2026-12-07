@@ -27,6 +27,12 @@ public enum NotificationEmailTemplate
 
     /// <summary>Price alert (GRW-001 placeholder): title is the headline, body the detail.</summary>
     PriceAlert = 4,
+
+    /// <summary>KYC verification is expiring soon (KYC-005).</summary>
+    KycExpiring = 5,
+
+    /// <summary>KYC tier expired and was downgraded (KYC-005).</summary>
+    KycExpired = 6,
 }
 
 /// <summary>

@@ -118,6 +118,7 @@ function VerificationPage() {
         submittedAt={latest?.submittedAt ?? undefined}
         decidedAt={latest?.decidedAt ?? undefined}
         tierExpiresAt={profile?.tierExpiresAt ?? undefined}
+        reverificationRequired={profile?.reverificationRequired ?? false}
         canStart={canStart}
         startPending={startVerification.isPending}
         onStartVerification={handleStart}

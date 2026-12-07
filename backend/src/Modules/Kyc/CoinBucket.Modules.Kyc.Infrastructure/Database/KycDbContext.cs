@@ -28,6 +28,8 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
 
     public DbSet<KycWebhookEvent> KycWebhookEvents => Set<KycWebhookEvent>();
 
+    public DbSet<KycExpiryReminder> ExpiryReminders => Set<KycExpiryReminder>();
+
     private static readonly DateTimeOffset SeedTimestamp = new(2026, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder) =>
@@ -141,6 +143,14 @@ public sealed class KycDbContext(DbContextOptions<KycDbContext> options) : DbCon
             webhook.Property(w => w.ProviderApplicantId).HasMaxLength(128);
             webhook.Property(w => w.Status).HasMaxLength(KycWebhookEvent.StatusMaxLength).IsRequired();
             webhook.Property(w => w.Error).HasMaxLength(KycWebhookEvent.ErrorMaxLength);
+        });
+
+        modelBuilder.Entity<KycExpiryReminder>(reminder =>
+        {
+            reminder.ToTable("expiry_reminders");
+            reminder.HasKey(r => r.Id);
+            reminder.HasIndex(r => new { r.VerificationId, r.DaysBefore }).IsUnique();
+            reminder.HasIndex(r => r.SentAt);
         });
     }
 

@@ -22,6 +22,12 @@ public sealed class KycRecheckOptions
     /// <summary>How long a Tier2 approval stays valid before re-verification is due (KYC-005).</summary>
     public TimeSpan Tier2Validity { get; init; } = TimeSpan.FromDays(365);
 
+    /// <summary>Days before expiry to send reminders (KYC-005).</summary>
+    public IReadOnlyList<int> ReminderDaysBefore { get; init; } = [30, 7, 1];
+
+    /// <summary>Grace period after compliance requests re-verification (KYC-005).</summary>
+    public int GracePeriodDays { get; init; } = 14;
+
     /// <summary>Validity window for the tier the verification was granted for.</summary>
     public TimeSpan ValidityFor(Tier tier) => tier == Tier.Tier2 ? Tier2Validity : Tier1Validity;
 }

@@ -73,7 +73,12 @@ internal sealed class StartVerificationHandler(
             db.Applicants.Add(applicant);
         }
 
-        if (applicant.CurrentTier >= tier)
+        var reverificationWindow =
+            applicant.CurrentTier == tier
+            && applicant.TierExpiresAt is { } expiresAt
+            && expiresAt <= now.AddDays(30);
+
+        if (applicant.CurrentTier > tier || (applicant.CurrentTier == tier && !reverificationWindow))
         {
             return KycErrors.TierAlreadyGranted;
         }

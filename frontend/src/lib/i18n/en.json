@@ -997,6 +997,11 @@
         "emailNotVerified": "Email verification required",
         "emailNotVerifiedDesc": "You must verify your email address before starting identity verification."
       },
+      "reverify": {
+        "bannerTitle": "Re-verification required",
+        "bannerBody": "Your current tier expires on {{date}}. Re-verify now to keep your limits.",
+        "action": "Re-verify now"
+      },
       "expiryInfo": {
         "title": "Expiry information",
         "description": "Your verification has an expiry date. Resubmit before it expires to keep your limits.",

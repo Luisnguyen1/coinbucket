@@ -997,6 +997,11 @@
         "emailNotVerified": "Cần xác minh email trước",
         "emailNotVerifiedDesc": "Bạn phải xác minh địa chỉ email trước khi bắt đầu xác minh danh tính."
       },
+      "reverify": {
+        "bannerTitle": "Cần xác minh lại",
+        "bannerBody": "Hạng hiện tại sẽ hết hạn vào {{date}}. Xác minh lại ngay để giữ nguyên hạn mức.",
+        "action": "Xác minh lại"
+      },
       "expiryInfo": {
         "title": "Thông tin hết hạn",
         "description": "Xác minh của bạn có thời hạn. Hãy nộp lại trước khi hết hạn để duy trì hạn mức.",
