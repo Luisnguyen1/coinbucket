@@ -45,7 +45,7 @@ export function NotificationsBell() {
   const { isAuthenticated } = useAuth()
   const { dateTime } = useFormat()
   const unread = useUnreadNotificationsCount(isAuthenticated)
-  const latest = useNotifications(1)
+  const latest = useNotifications(1, true, isAuthenticated)
   const markAll = useMarkAllNotificationsRead()
   const now = useNowTicker(isAuthenticated)
 

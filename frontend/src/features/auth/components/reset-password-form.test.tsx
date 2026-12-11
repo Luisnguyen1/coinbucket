@@ -59,7 +59,7 @@ describe('ResetPasswordForm', () => {
     await userEvent.type(await screen.findByLabelText('Confirm new password'), 'weakpass')
     await userEvent.click(screen.getByRole('button', { name: /set new password/i }))
 
-    expect(await screen.findByText(/must contain a digit/i)).toBeInTheDocument()
+    expect(await screen.findByText(/at least 12 characters/i)).toBeInTheDocument()
     expect(resetPassword).not.toHaveBeenCalled()
   })
 

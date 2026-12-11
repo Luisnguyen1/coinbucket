@@ -12,13 +12,17 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AccountRouteRouteImport } from './routes/account/route'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AnalystRouteImport } from './routes/analyst'
 import { Route as AssetsRouteImport } from './routes/assets'
+import { Route as CompareRouteImport } from './routes/compare'
 import { Route as ConvertRouteImport } from './routes/convert'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as InsightsRouteImport } from './routes/insights'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as PortfolioRouteImport } from './routes/portfolio'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ScreenerRouteImport } from './routes/screener'
 import { Route as SettingsRouteImport } from './routes/settings'
 import { Route as VerifyEmailRouteImport } from './routes/verify-email'
 import { Route as WalletRouteImport } from './routes/wallet'
@@ -64,9 +68,19 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AnalystRoute = AnalystRouteImport.update({
+  id: '/analyst',
+  path: '/analyst',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AssetsRoute = AssetsRouteImport.update({
   id: '/assets',
   path: '/assets',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CompareRoute = CompareRouteImport.update({
+  id: '/compare',
+  path: '/compare',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConvertRoute = ConvertRouteImport.update({
@@ -77,6 +91,11 @@ const ConvertRoute = ConvertRouteImport.update({
 const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
   id: '/forgot-password',
   path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const InsightsRoute = InsightsRouteImport.update({
+  id: '/insights',
+  path: '/insights',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -97,6 +116,11 @@ const RegisterRoute = RegisterRouteImport.update({
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ScreenerRoute = ScreenerRouteImport.update({
+  id: '/screener',
+  path: '/screener',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SettingsRoute = SettingsRouteImport.update({
@@ -249,13 +273,17 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/account': typeof AccountRouteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/analyst': typeof AnalystRoute
   '/assets': typeof AssetsRoute
+  '/compare': typeof CompareRoute
   '/convert': typeof ConvertRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/insights': typeof InsightsRoute
   '/login': typeof LoginRoute
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/screener': typeof ScreenerRoute
   '/settings': typeof SettingsRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
@@ -288,13 +316,17 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/analyst': typeof AnalystRoute
   '/assets': typeof AssetsRoute
+  '/compare': typeof CompareRoute
   '/convert': typeof ConvertRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/insights': typeof InsightsRoute
   '/login': typeof LoginRoute
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/screener': typeof ScreenerRoute
   '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
   '/watchlist': typeof WatchlistRoute
@@ -329,13 +361,17 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/account': typeof AccountRouteRouteWithChildren
   '/admin': typeof AdminRouteWithChildren
+  '/analyst': typeof AnalystRoute
   '/assets': typeof AssetsRoute
+  '/compare': typeof CompareRoute
   '/convert': typeof ConvertRoute
   '/forgot-password': typeof ForgotPasswordRoute
+  '/insights': typeof InsightsRoute
   '/login': typeof LoginRoute
   '/portfolio': typeof PortfolioRoute
   '/register': typeof RegisterRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/screener': typeof ScreenerRoute
   '/settings': typeof SettingsRouteWithChildren
   '/verify-email': typeof VerifyEmailRoute
   '/wallet': typeof WalletRoute
@@ -372,13 +408,17 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/analyst'
     | '/assets'
+    | '/compare'
     | '/convert'
     | '/forgot-password'
+    | '/insights'
     | '/login'
     | '/portfolio'
     | '/register'
     | '/reset-password'
+    | '/screener'
     | '/settings'
     | '/verify-email'
     | '/wallet'
@@ -411,13 +451,17 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/analyst'
     | '/assets'
+    | '/compare'
     | '/convert'
     | '/forgot-password'
+    | '/insights'
     | '/login'
     | '/portfolio'
     | '/register'
     | '/reset-password'
+    | '/screener'
     | '/verify-email'
     | '/wallet'
     | '/watchlist'
@@ -451,13 +495,17 @@ export interface FileRouteTypes {
     | '/'
     | '/account'
     | '/admin'
+    | '/analyst'
     | '/assets'
+    | '/compare'
     | '/convert'
     | '/forgot-password'
+    | '/insights'
     | '/login'
     | '/portfolio'
     | '/register'
     | '/reset-password'
+    | '/screener'
     | '/settings'
     | '/verify-email'
     | '/wallet'
@@ -493,13 +541,17 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AccountRouteRoute: typeof AccountRouteRouteWithChildren
   AdminRoute: typeof AdminRouteWithChildren
+  AnalystRoute: typeof AnalystRoute
   AssetsRoute: typeof AssetsRoute
+  CompareRoute: typeof CompareRoute
   ConvertRoute: typeof ConvertRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
+  InsightsRoute: typeof InsightsRoute
   LoginRoute: typeof LoginRoute
   PortfolioRoute: typeof PortfolioRoute
   RegisterRoute: typeof RegisterRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ScreenerRoute: typeof ScreenerRoute
   SettingsRoute: typeof SettingsRouteWithChildren
   VerifyEmailRoute: typeof VerifyEmailRoute
   WalletRoute: typeof WalletRoute
@@ -534,11 +586,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/analyst': {
+      id: '/analyst'
+      path: '/analyst'
+      fullPath: '/analyst'
+      preLoaderRoute: typeof AnalystRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/assets': {
       id: '/assets'
       path: '/assets'
       fullPath: '/assets'
       preLoaderRoute: typeof AssetsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/compare': {
+      id: '/compare'
+      path: '/compare'
+      fullPath: '/compare'
+      preLoaderRoute: typeof CompareRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/convert': {
@@ -553,6 +619,13 @@ declare module '@tanstack/react-router' {
       path: '/forgot-password'
       fullPath: '/forgot-password'
       preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/insights': {
+      id: '/insights'
+      path: '/insights'
+      fullPath: '/insights'
+      preLoaderRoute: typeof InsightsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -581,6 +654,13 @@ declare module '@tanstack/react-router' {
       path: '/reset-password'
       fullPath: '/reset-password'
       preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/screener': {
+      id: '/screener'
+      path: '/screener'
+      fullPath: '/screener'
+      preLoaderRoute: typeof ScreenerRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/settings': {
@@ -861,13 +941,17 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AccountRouteRoute: AccountRouteRouteWithChildren,
   AdminRoute: AdminRouteWithChildren,
+  AnalystRoute: AnalystRoute,
   AssetsRoute: AssetsRoute,
+  CompareRoute: CompareRoute,
   ConvertRoute: ConvertRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
+  InsightsRoute: InsightsRoute,
   LoginRoute: LoginRoute,
   PortfolioRoute: PortfolioRoute,
   RegisterRoute: RegisterRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ScreenerRoute: ScreenerRoute,
   SettingsRoute: SettingsRouteWithChildren,
   VerifyEmailRoute: VerifyEmailRoute,
   WalletRoute: WalletRoute,

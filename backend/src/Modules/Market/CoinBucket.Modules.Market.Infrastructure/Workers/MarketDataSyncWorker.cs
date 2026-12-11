@@ -127,6 +127,9 @@ internal sealed partial class MarketDataSyncWorker(
                 await using var scope = scopeFactory.CreateAsyncScope();
                 var services = scope.ServiceProvider;
 
+                var categories = services.GetRequiredService<CategorySyncService>();
+                await categories.SyncCategoriesAsync(stoppingToken);
+
                 if (settings.BackfillTopCoins > 0)
                 {
                     await services
@@ -134,8 +137,6 @@ internal sealed partial class MarketDataSyncWorker(
                         .BackfillHistoryAsync(settings.BackfillTopCoins, settings.BackfillDays, stoppingToken);
                 }
 
-                var categories = services.GetRequiredService<CategorySyncService>();
-                await categories.SyncCategoriesAsync(stoppingToken);
                 if (settings.CategoryCoinsPerSync > 0)
                 {
                     await categories.SyncCoinAssignmentsAsync(

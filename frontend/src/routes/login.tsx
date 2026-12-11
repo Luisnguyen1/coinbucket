@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { z } from 'zod'
 
 import { AuthSplitLayout } from '@/features/auth/components/auth-split-layout'
+import { DemoLoginButton } from '@/features/auth/components/demo-login-button'
 import { LoginForm } from '@/features/auth/components/login-form'
 import { useAuthStore } from '@/features/auth/store'
 import { seoMeta } from '@/lib/seo'
@@ -60,6 +61,7 @@ function LoginPage() {
         </p>
       )}
       <LoginForm redirectTo={redirect} />
+      <DemoLoginButton redirectTo={redirect} />
     </AuthSplitLayout>
   )
 }

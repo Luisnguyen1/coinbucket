@@ -1,23 +1,32 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Search, TriangleAlert } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { GitCompareArrows, Search, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react'
+import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { CategoryPills } from '@/features/market/components/category-pills'
 import { CoinTable } from '@/features/market/components/coin-table'
+import {
+  CompareTray,
+  type CompareSelectionCoin,
+} from '@/features/market/components/compare-tray'
 import { GlobalStatsBar } from '@/features/market/components/global-stats-bar'
+import { HighlightsStrip } from '@/features/market/components/highlights-strip'
 import { HubStatusBadge } from '@/features/market/components/hub-status-badge'
-import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 import { Pagination } from '@/features/market/components/pagination'
+import { TickerMarquee } from '@/features/market/components/ticker-marquee'
 import { useCoins, useGlobalStats, useSparklines } from '@/features/market/hooks/use-market-queries'
+import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
 import { useFormat } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
+import { cn } from '@/lib/utils'
 
 const PAGE_SIZE = 50
+const MAX_COMPARE = 4
 
 // `.default()` makes params optional for <Link to="/">; `.catch()` repairs hand-edited URLs.
 const searchSchema = z.object({
@@ -35,6 +44,7 @@ const searchSchema = z.object({
     .default('rank')
     .catch('rank'),
   q: z.string().optional().catch(undefined),
+  category: z.string().optional().catch(undefined),
 })
 
 export const Route = createFileRoute('/')({
@@ -42,20 +52,20 @@ export const Route = createFileRoute('/')({
   // The market index is the landing page: keyword-rich VI title/description.
   head: () =>
     seoMeta({
-      title: 'Giá Bitcoin, Ethereum & tiền mã hoá hôm nay | CoinBucket',
+      title: 'Tra cứu Giá Bitcoin, Ethereum & Phân tích Tiền mã hóa | CoinBucket',
       description:
-        'Bảng giá tiền mã hoá theo thời gian thực: giá Bitcoin (BTC), Ethereum (ETH), vốn hóa thị trường, khối lượng 24h và biến động giá — cập nhật liên tục, giao diện tiếng Việt.',
+        'Nền tảng tra cứu dữ liệu, so sánh tiền mã hóa, theo dõi danh sách và phân tích cùng trợ lý AI — cập nhật theo thời gian thực, phi lưu ký, giao diện tiếng Việt.',
     }),
   component: MarketsPage,
 })
 
 function MarketsPage() {
   const { t } = useTranslation()
-  const { page, sort, q } = Route.useSearch()
+  const { page, sort, q, category } = Route.useSearch()
   const navigate = Route.useNavigate()
   // Star column for everyone: server set signed in, localStorage guest set otherwise (WCH-002).
   const watchedSlugs = useVisitorWatchedSlugs()
-  const { compactNumber, number } = useFormat()
+  const { compactCurrency, number } = useFormat()
   const globalStats = useGlobalStats()
 
   // Debounce the search box into the URL.
@@ -73,7 +83,35 @@ function MarketsPage() {
     pageSize: PAGE_SIZE,
     sort,
     search: q,
+    category,
   })
+
+  // Quick-compare selection (up to 4 coins), retaining chip metadata across page/filter changes.
+  const [compareSelection, setCompareSelection] = useState<CompareSelectionCoin[]>([])
+  const selectedCompareSlugs = useMemo(
+    () => new Set(compareSelection.map((c) => c.slug)),
+    [compareSelection],
+  )
+
+  const handleToggleCompare = (slug: string) => {
+    setCompareSelection((prev) => {
+      if (prev.some((c) => c.slug === slug)) {
+        return prev.filter((c) => c.slug !== slug)
+      }
+      if (prev.length >= MAX_COMPARE) return prev
+      const match = data?.items.find((c) => c.slug === slug)
+      if (!match) return prev
+      return [
+        ...prev,
+        {
+          slug: match.slug,
+          symbol: match.symbol,
+          name: match.name,
+          imageUrl: match.imageUrl,
+        },
+      ]
+    })
+  }
 
   // 7-day trend series for this page of coins (one batched call; absent series
   // render as em dashes — the column never invents data).
@@ -82,12 +120,11 @@ function MarketsPage() {
   const sparklines = useSparklines(slugs)
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className={cn('flex flex-col gap-6', compareSelection.length > 0 && 'pb-16')}>
       {/* Single ambient brand glow, page top, dark theme only (DESIGN.md elevation layer). */}
       <div aria-hidden className="ambient-glow" />
 
-      {/* Hero moment (Persuade, this page only): the headline plus the live pulse.
-          Right of the copy stays quiet — the search omnibox lives in the header. */}
+      {/* Hero moment (Persuade, this page only): the headline plus research CTAs and live pulse. */}
       <section className="enter-up flex flex-col gap-5 pt-2 md:pt-6">
         <div className="flex max-w-3xl flex-col gap-2.5">
           <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-5xl md:leading-[1.08]">
@@ -96,38 +133,61 @@ function MarketsPage() {
           <p className="text-sm text-muted-foreground md:text-base">
             {globalStats.data
               ? t('market.hero.subtitleLive', {
-                  marketCap: compactNumber(globalStats.data.totalMarketCap),
+                  marketCap: compactCurrency(globalStats.data.totalMarketCap),
                   coins: number(globalStats.data.activeCoins),
                 })
               : t('market.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          <Link to="/trade" className={buttonVariants({ size: 'lg' })}>
-            {t('market.hero.startTrading')}
-            <ArrowRight aria-hidden className="size-4" />
+          <Link to={'/compare' as string} className={buttonVariants({ size: 'lg' })}>
+            <GitCompareArrows aria-hidden className="size-4" />
+            {t('market.hero.compareCta')}
+          </Link>
+          <Link
+            to={'/analyst' as string}
+            className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          >
+            <Sparkles aria-hidden className="size-4 text-link" />
+            {t('market.hero.analystCta')}
           </Link>
           <HubStatusBadge />
+          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-medium text-muted-foreground">
+            <ShieldCheck aria-hidden className="size-3.5 text-link" />
+            {t('market.hero.complianceBadge')}
+          </span>
         </div>
       </section>
 
+      <TickerMarquee coins={data?.items ?? []} isLoading={isLoading} />
+
       <GlobalStatsBar className="enter-up enter-delay-1" />
 
-      <Card className="enter-up enter-delay-2 gap-3 py-3">
-        <div className="flex items-center justify-between gap-3 px-3">
-          <div className="relative w-full max-w-xs">
-            <Search
-              aria-hidden
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              value={searchText}
-              onChange={(e) => setSearchText(e.target.value)}
-              placeholder={t('market.search.placeholder')}
-              aria-label={t('market.search.label')}
-              className="pl-8"
-            />
+      <HighlightsStrip className="enter-up enter-delay-2" />
+
+      <Card className="enter-up enter-delay-3 gap-3 py-3">
+        <div className="flex flex-col gap-3 px-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="relative w-full max-w-xs">
+              <Search
+                aria-hidden
+                className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                value={searchText}
+                onChange={(e) => setSearchText(e.target.value)}
+                placeholder={t('market.search.placeholder')}
+                aria-label={t('market.search.label')}
+                className="pl-8"
+              />
+            </div>
           </div>
+          <CategoryPills
+            selectedCategory={category}
+            onSelectCategory={(nextCategory) =>
+              void navigate({ search: (prev) => ({ ...prev, category: nextCategory, page: 1 }) })
+            }
+          />
         </div>
 
         {isError ? (
@@ -159,6 +219,9 @@ function MarketsPage() {
             }
             watchedSlugs={watchedSlugs}
             sparklines={sparklines.data ?? {}}
+            selectedCompareSlugs={selectedCompareSlugs}
+            onToggleCompare={handleToggleCompare}
+            maxCompare={MAX_COMPARE}
           />
         )}
 
@@ -175,6 +238,13 @@ function MarketsPage() {
           </div>
         )}
       </Card>
+
+      <CompareTray
+        selectedCoins={compareSelection}
+        maxCount={MAX_COMPARE}
+        onRemove={(slug) => setCompareSelection((prev) => prev.filter((c) => c.slug !== slug))}
+        onClear={() => setCompareSelection([])}
+      />
     </div>
   )
 }

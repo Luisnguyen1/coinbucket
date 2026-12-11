@@ -2,14 +2,22 @@ import { useEffect } from 'react'
 import { queryOptions, useQuery } from '@tanstack/react-query'
 
 import { api, unwrap } from '@/lib/api/client'
+import type { components } from '@/lib/api/schema'
 import { setFxRates } from '@/lib/currency'
 import type { CandleInterval, CoinSort, FxSnapshot } from '@/lib/api/types'
+
+type Schemas = components['schemas']
+
+export type HighlightCoin = Schemas['HighlightCoinDto']
+export type MarketHighlights = Schemas['HighlightsDto']
+export type CategorySummary = Schemas['CategorySummaryDto']
 
 export type CoinListParams = {
   page: number
   pageSize: number
   sort: CoinSort
   search?: string
+  category?: string
 }
 
 /** Query key factory — every market query key starts with ['market']. */
@@ -21,6 +29,8 @@ export const marketKeys = {
   candles: (slug: string, interval: CandleInterval) =>
     [...marketKeys.all, 'candles', slug, interval] as const,
   global: () => [...marketKeys.all, 'global'] as const,
+  highlights: (currency?: string) => [...marketKeys.all, 'highlights', currency ?? 'USD'] as const,
+  categories: (currency?: string) => [...marketKeys.all, 'categories', currency ?? 'USD'] as const,
   fx: () => [...marketKeys.all, 'fx'] as const,
   watchlist: () => [...marketKeys.all, 'watchlist'] as const,
   sparklines: (slugsCsv: string) => [...marketKeys.all, 'sparklines', slugsCsv] as const,
@@ -33,7 +43,13 @@ export const marketQueries = {
       queryFn: () =>
         unwrap(
           api.GET('/api/market/coins', {
-            params: { query: { ...params, search: params.search || undefined } },
+            params: {
+              query: {
+                ...params,
+                search: params.search || undefined,
+                category: params.category || undefined,
+              },
+            },
           }),
         ),
     }),
@@ -59,6 +75,31 @@ export const marketQueries = {
       queryFn: () => unwrap(api.GET('/api/market/global')),
       refetchInterval: 60_000,
     }),
+  highlights: (currency?: string) =>
+    queryOptions({
+      queryKey: marketKeys.highlights(currency),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/market/highlights', {
+            params: { query: currency ? { currency } : undefined },
+          }),
+        ),
+      staleTime: 60_000,
+      refetchInterval: 60_000,
+    }),
+  categories: (currency?: string) =>
+    queryOptions({
+      queryKey: marketKeys.categories(currency),
+      queryFn: () =>
+        unwrap(
+          api.GET('/api/market/categories', {
+            params: { query: currency ? { currency } : undefined },
+          }),
+        ),
+      staleTime: 5 * 60_000,
+    }),
+  recordView: (slug: string) =>
+    unwrap(api.POST('/api/market/coins/{slug}/view', { params: { path: { slug } } })),
   fx: () =>
     queryOptions({
       queryKey: marketKeys.fx(),

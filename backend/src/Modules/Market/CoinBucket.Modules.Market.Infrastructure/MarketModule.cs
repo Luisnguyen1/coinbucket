@@ -2,6 +2,7 @@ using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.Modules.Market.Application;
 using CoinBucket.Modules.Market.Application.Abstractions;
+using CoinBucket.Modules.Market.Infrastructure.Ai;
 using CoinBucket.Modules.Market.Infrastructure.Database;
 using CoinBucket.Modules.Market.Infrastructure.Locking;
 using CoinBucket.Modules.Market.Infrastructure.Providers;
@@ -36,6 +37,27 @@ public static class MarketModule
             .Bind(configuration.GetSection(MarketReadsOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
+
+        var openRouterSection = configuration.GetSection(OpenRouterOptions.SectionName);
+        services.AddOptions<OpenRouterOptions>().Bind(openRouterSection).ValidateDataAnnotations().ValidateOnStart();
+        var openRouterOptions = openRouterSection.Get<OpenRouterOptions>() ?? new OpenRouterOptions();
+
+        services.AddHttpClient<IOpenRouterClient, OpenRouterClient>(client =>
+        {
+            var baseUrl = openRouterOptions.BaseUrl.TrimEnd('/') + "/";
+            client.BaseAddress = new Uri(baseUrl);
+            client.Timeout = TimeSpan.FromSeconds(openRouterOptions.TimeoutSeconds);
+            client.DefaultRequestHeaders.UserAgent.ParseAdd("CoinBucket/1.0");
+            client.DefaultRequestHeaders.Add("HTTP-Referer", "https://coinbucket.local");
+            client.DefaultRequestHeaders.Add("X-Title", "CoinBucket Crypto Intelligence");
+            if (!string.IsNullOrWhiteSpace(openRouterOptions.ApiKey))
+            {
+                client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue(
+                    "Bearer",
+                    openRouterOptions.ApiKey
+                );
+            }
+        });
 
         services.AddModuleDbContext<MarketDbContext>(configuration, MarketDbContext.Schema);
         services.AddScoped<IMarketDbContext>(sp => sp.GetRequiredService<MarketDbContext>());

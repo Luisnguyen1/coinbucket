@@ -4,17 +4,20 @@ import { useTranslation } from 'react-i18next'
 
 import { LanguageInlineSwitcher } from '@/components/layout/language-switcher'
 
-/** Existing routes only, mirroring the header's grouping. */
+/** Core research & account routes, mirroring the non-custodial header grouping. */
 const PRODUCT_LINKS = [
   { to: '/', key: 'nav.markets' },
+  { to: '/insights', key: 'nav.insights' },
+  { to: '/screener', key: 'nav.screener' },
+  { to: '/compare', key: 'nav.compare' },
+  { to: '/analyst', key: 'nav.analyst' },
   { to: '/watchlist', key: 'nav.watchlist' },
-  { to: '/assets', key: 'nav.assets' },
 ] as const
 
 const SERVICE_LINKS = [
-  { to: '/wallet', key: 'nav.wallet' },
-  { to: '/portfolio', key: 'nav.portfolio' },
-  { to: '/convert', key: 'nav.convert' },
+  { to: '/account/alerts', key: 'nav.alerts' },
+  { to: '/login', key: 'nav.login' },
+  { to: '/register', key: 'nav.register' },
 ] as const
 
 /** Literal keys only — typed i18next rejects bare `string`. */

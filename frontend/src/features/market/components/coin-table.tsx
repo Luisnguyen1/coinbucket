@@ -1,7 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowUp, ArrowUpDown, SearchX, Star } from 'lucide-react'
+import { ArrowDown, ArrowUp, ArrowUpDown, Check, GitCompareArrows, SearchX, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -66,6 +67,10 @@ type CoinTableProps = {
    * series simply show an em dash.
    */
   sparklines?: Record<string, number[]>
+  /** When both are provided, renders a quick-compare toggle column (max 4 coins by default). */
+  selectedCompareSlugs?: Set<string>
+  onToggleCompare?: (slug: string) => void
+  maxCompare?: number
 }
 
 export function CoinTable({
@@ -76,12 +81,16 @@ export function CoinTable({
   watchedSlugs,
   watchDisabled,
   sparklines,
+  selectedCompareSlugs,
+  onToggleCompare,
+  maxCompare = 4,
 }: CoinTableProps) {
   const { t } = useTranslation()
   const { compactCurrency } = useFormat()
   const showWatch = watchedSlugs !== undefined
   const showSpark = sparklines !== undefined
-  const columnCount = (showWatch ? 1 : 0) + 6 + (showSpark ? 1 : 0)
+  const showCompare = selectedCompareSlugs !== undefined && onToggleCompare !== undefined
+  const columnCount = (showWatch ? 1 : 0) + 6 + (showSpark ? 1 : 0) + (showCompare ? 1 : 0)
 
   const header = (column: SortableColumn, label: string, className?: string) => {
     if (!sort || !onSortChange) return <TableHead className={className}>{label}</TableHead>
@@ -132,6 +141,9 @@ export function CoinTable({
               className="hidden w-[136px] lg:table-cell"
             />
           )}
+          {showCompare && (
+            <TableHead className="w-24 text-right">{t('market.compare.column')}</TableHead>
+          )}
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -172,10 +184,18 @@ export function CoinTable({
                     <Skeleton className="h-8 w-[120px]" />
                   </TableCell>
                 )}
+                {showCompare && (
+                  <TableCell className="text-right">
+                    <Skeleton className="ml-auto h-7 w-16 rounded-md" />
+                  </TableCell>
+                )}
               </TableRow>
             ))
           : coins.map((coin) => {
               const series = sparklines?.[coin.slug]
+              const isCompareSelected = selectedCompareSlugs?.has(coin.slug) ?? false
+              const isCompareDisabled =
+                !isCompareSelected && (selectedCompareSlugs?.size ?? 0) >= maxCompare
               return (
                 <TableRow key={coin.id} className="group">
                   {showWatch && (
@@ -236,6 +256,38 @@ export function CoinTable({
                       ) : (
                         <span className="text-muted-foreground/50">—</span>
                       )}
+                    </TableCell>
+                  )}
+                  {showCompare && (
+                    <TableCell className="text-right">
+                      <Button
+                        type="button"
+                        variant={isCompareSelected ? 'default' : 'outline'}
+                        size="sm"
+                        disabled={isCompareDisabled}
+                        aria-pressed={isCompareSelected}
+                        aria-label={t(
+                          isCompareSelected ? 'market.compare.remove' : 'market.compare.add',
+                          { name: coin.name },
+                        )}
+                        title={
+                          isCompareDisabled
+                            ? t('market.compare.maxReached', { max: maxCompare })
+                            : undefined
+                        }
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          onToggleCompare(coin.slug)
+                        }}
+                        className="h-7 gap-1 px-2 text-xs"
+                      >
+                        {isCompareSelected ? (
+                          <Check aria-hidden className="size-3.5" />
+                        ) : (
+                          <GitCompareArrows aria-hidden className="size-3.5" />
+                        )}
+                        <span className="hidden sm:inline">{t('market.compare.column')}</span>
+                      </Button>
                     </TableCell>
                   )}
                 </TableRow>

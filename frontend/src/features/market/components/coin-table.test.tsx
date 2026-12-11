@@ -80,4 +80,27 @@ describe('CoinTable', () => {
     renderWithProviders(<CoinTable coins={[]} />)
     expect(await screen.findByText('No coins found.')).toBeInTheDocument()
   })
+
+  it('renders quick-compare toggles and enforces maxCompare limit', async () => {
+    const onToggleCompare = vi.fn()
+    renderWithProviders(
+      <CoinTable
+        coins={coins}
+        selectedCompareSlugs={new Set(['bitcoin'])}
+        onToggleCompare={onToggleCompare}
+        maxCompare={1}
+      />,
+    )
+
+    const btcCompare = await screen.findByRole('button', { name: 'Remove Bitcoin from comparison' })
+    expect(btcCompare).toHaveAttribute('aria-pressed', 'true')
+    expect(btcCompare).not.toBeDisabled()
+
+    const ethCompare = screen.getByRole('button', { name: 'Add Ethereum to comparison' })
+    expect(ethCompare).toHaveAttribute('aria-pressed', 'false')
+    expect(ethCompare).toBeDisabled()
+
+    await userEvent.click(btcCompare)
+    expect(onToggleCompare).toHaveBeenCalledWith('bitcoin')
+  })
 })

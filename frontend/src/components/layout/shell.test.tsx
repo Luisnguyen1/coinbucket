@@ -11,7 +11,14 @@ describe('app shell', () => {
     renderWithProviders(<Header hubStatus="live" />)
 
     expect(await screen.findByRole('link', { name: 'Markets' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Screener' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Compare' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'AI Analyst' })).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Watchlist' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Ask AI' })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Trade' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Wallet' })).not.toBeInTheDocument()
     // Live indicator with localized label (desktop copy).
     expect(screen.getByTitle('Real-time price feed')).toHaveTextContent('Live')
     // Preference controls expose localized names.
@@ -27,5 +34,10 @@ describe('app shell', () => {
     ).toBeInTheDocument()
     expect(screen.getByText(/All rights reserved/)).toBeInTheDocument()
     expect(screen.getAllByRole('link', { name: 'Markets' }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('link', { name: 'Insights' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Screener' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Compare' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'AI Analyst' })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Price Alerts' })).toBeInTheDocument()
   })
 })

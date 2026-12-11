@@ -85,11 +85,11 @@ describe('SessionsCard', () => {
     const user = userEvent.setup()
     renderWithProviders(<SessionsCard />)
 
-    await user.click(await screen.findByRole('button', { name: 'Sign out all' }))
+    await user.click(await screen.findByRole('button', { name: /sign out all devices/i }))
     const dialog = await screen.findByRole('alertdialog')
     expect(within(dialog).getByText('Sign out all devices?')).toBeInTheDocument()
 
-    await user.click(within(dialog).getByRole('button', { name: 'Sign out all' }))
+    await user.click(within(dialog).getByRole('button', { name: /sign out all devices/i }))
     await vi.waitFor(() => expect(securityApi.revokeAllSessions).toHaveBeenCalledWith(true))
   })
 

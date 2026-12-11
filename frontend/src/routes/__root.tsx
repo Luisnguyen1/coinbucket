@@ -10,6 +10,9 @@ import { Footer } from '@/components/layout/footer'
 import { Header } from '@/components/layout/header'
 import { buttonVariants } from '@/components/ui/button'
 import { NotificationsBridge } from '@/features/account/components/notifications-bridge'
+import { AiAnalystDrawer } from '@/features/analysis/components/ai-analyst-drawer'
+import type { AnalysisMethodology } from '@/features/analysis/types'
+import { useAiDrawer } from '@/features/analysis/use-ai-drawer'
 import { useFxRates } from '@/features/market/api/market-api'
 import { useMarketHub } from '@/features/market/hooks/use-market-hub'
 import { DEFAULT_DESCRIPTION, DEFAULT_TITLE, seoMeta } from '@/lib/seo'
@@ -55,6 +58,18 @@ function RootLayout() {
     if (meta) meta.content = theme === 'dark' ? '#0b0e11' : '#fafbfc'
   }, [theme])
 
+  // Global custom event bridge so Header ("Hỏi AI") or any widget can open the AI drawer.
+  useEffect(() => {
+    const onOpenAiDrawer = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{ slugs?: string[]; methodology?: AnalysisMethodology }>
+      ).detail
+      useAiDrawer.getState().openWith(detail?.slugs, detail?.methodology)
+    }
+    window.addEventListener('coinbucket:open-ai-drawer', onOpenAiDrawer)
+    return () => window.removeEventListener('coinbucket:open-ai-drawer', onOpenAiDrawer)
+  }, [])
+
   return (
     <MarketHubContext.Provider value={hub}>
       <HeadContent />
@@ -83,6 +98,7 @@ function RootLayout() {
             <Footer />
           </>
         )}
+        <AiAnalystDrawer />
         <Toaster theme={theme} position="top-right" closeButton />
         {import.meta.env.DEV && (
           <>

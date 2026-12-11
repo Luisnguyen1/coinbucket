@@ -1,20 +1,28 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowLeft, SearchX } from 'lucide-react'
-import { useState } from 'react'
+import { ArrowLeft, GitCompareArrows, SearchX, Sparkles } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
+import { analysisApi } from '@/features/analysis/analysis-api'
+import { IndicatorPanel } from '@/features/analysis/components/indicator-panel'
+import { OscillatorChart } from '@/features/analysis/components/oscillator-chart'
+import { useAiDrawer } from '@/features/analysis/use-ai-drawer'
+import { useCoinAnalysis } from '@/features/analysis/use-analysis-queries'
 import { useAuth } from '@/features/auth/hooks/use-auth'
 import { AlertsDialogButton } from '@/features/alerts/components/alerts-dialog'
 import { marketQueries } from '@/features/market/api/market-api'
 import { CandleChart } from '@/features/market/components/candle-chart'
+import { OVERLAY_COLORS, type CandleChartOverlays } from '@/features/market/components/chart-overlays'
 import { CoinIcon } from '@/features/market/components/coin-icon'
 import { CoinStats } from '@/features/market/components/coin-stats'
+import { DcaSimulator } from '@/features/market/components/dca-simulator'
 import { LivePrice } from '@/features/market/components/live-price'
 import { PriceChange } from '@/features/market/components/price-change'
+import { ReferenceConverter } from '@/features/market/components/reference-converter'
 import { WatchButton } from '@/features/market/components/watch-button'
 import { useCandles, useCoin } from '@/features/market/hooks/use-market-queries'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
@@ -25,6 +33,17 @@ import { cn } from '@/lib/utils'
 import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 
 const INTERVALS: CandleInterval[] = ['15m', '1h', '4h', '1d']
+
+const OVERLAY_OPTIONS: Array<{
+  key: keyof CandleChartOverlays
+  label: string
+  color: string
+}> = [
+  { key: 'sma7', label: 'SMA 7', color: OVERLAY_COLORS.sma7 },
+  { key: 'sma25', label: 'SMA 25', color: OVERLAY_COLORS.sma25 },
+  { key: 'ema12', label: 'EMA 12', color: OVERLAY_COLORS.ema12 },
+  { key: 'bollinger', label: 'Bollinger', color: OVERLAY_COLORS.bollinger },
+]
 
 export const Route = createFileRoute('/coins/$slug')({
   // Start fetching while the route chunk loads; errors are handled by the component.
@@ -60,12 +79,29 @@ function CoinPage() {
   const { t } = useTranslation()
   const { slug } = Route.useParams()
   const [interval, setCandleInterval] = useState<CandleInterval>('1h')
+  const [overlays, setOverlays] = useState<CandleChartOverlays>({
+    sma7: true,
+    sma25: false,
+    ema12: false,
+    bollinger: false,
+  })
+  const openAiDrawer = useAiDrawer((s) => s.openWith)
   const { isAuthenticated } = useAuth()
   // Star column semantics for everyone (server set signed in, guest set otherwise).
   const watchedSlugs = useVisitorWatchedSlugs()
   const coin = useCoin(slug)
   const candles = useCandles(slug, interval)
+  const analysisQuery = useCoinAnalysis(slug, interval)
   useTickerSubscription([slug])
+
+  // Record a page-view beacon once per slug visit for Market Trending counters.
+  useEffect(() => {
+    analysisApi.recordView(slug)
+  }, [slug])
+
+  const toggleOverlay = (key: keyof CandleChartOverlays) => {
+    setOverlays((prev) => ({ ...prev, [key]: !prev[key] }))
+  }
 
   if (coin.isError) {
     const notFound = coin.error instanceof ApiError && coin.error.status === 404
@@ -174,33 +210,85 @@ function CoinPage() {
             )}
           </div>
         </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to="/compare"
+            search={{ coins: `${slug},${slug === 'bitcoin' ? 'ethereum' : 'bitcoin'}` }}
+            className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          >
+            <GitCompareArrows aria-hidden className="size-4" />
+            {t('market.analysis.compareAction')}
+          </Link>
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => openAiDrawer([slug], 'comprehensive')}
+          >
+            <Sparkles aria-hidden className="size-4" />
+            {t('market.analysis.askAiAction')}
+          </Button>
+        </div>
       </header>
 
       <div className="grid gap-6 lg:grid-cols-3">
         <Card className="enter-up enter-delay-1 lg:col-span-2">
-          <CardHeader className="flex-row items-center justify-between">
+          <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle>{t('market.coin.chartTitle')}</CardTitle>
-            <div
-              className="flex gap-0.5 rounded-lg border bg-muted/40 p-0.5"
-              role="group"
-              aria-label={t('market.coin.intervalLabel')}
-            >
-              {INTERVALS.map((i) => (
-                <button
-                  key={i}
-                  type="button"
-                  aria-pressed={i === interval}
-                  onClick={() => setCandleInterval(i)}
-                  className={cn(
-                    'h-7 rounded-md px-2.5 text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                    i === interval
-                      ? 'bg-card text-foreground'
-                      : 'text-muted-foreground hover:text-foreground',
-                  )}
-                >
-                  {i}
-                </button>
-              ))}
+            <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex flex-wrap items-center gap-1"
+                role="group"
+                aria-label={t('market.analysis.overlays')}
+              >
+                {OVERLAY_OPTIONS.map((opt) => {
+                  const active = Boolean(overlays[opt.key])
+                  return (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleOverlay(opt.key)}
+                      className={cn(
+                        'inline-flex h-7 items-center gap-1.5 rounded-md border px-2 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                        active
+                          ? 'border-foreground/25 bg-secondary text-foreground'
+                          : 'border-border bg-transparent text-muted-foreground hover:text-foreground',
+                      )}
+                    >
+                      <span
+                        aria-hidden
+                        className="size-2 rounded-full"
+                        style={{ backgroundColor: opt.color, opacity: active ? 1 : 0.4 }}
+                      />
+                      {opt.label}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div
+                className="flex gap-0.5 rounded-lg border bg-muted/40 p-0.5"
+                role="group"
+                aria-label={t('market.coin.intervalLabel')}
+              >
+                {INTERVALS.map((i) => (
+                  <button
+                    key={i}
+                    type="button"
+                    aria-pressed={i === interval}
+                    onClick={() => setCandleInterval(i)}
+                    className={cn(
+                      'h-7 rounded-md px-2.5 text-xs font-medium tabular-nums transition-colors duration-150 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                      i === interval
+                        ? 'bg-card text-foreground'
+                        : 'text-muted-foreground hover:text-foreground',
+                    )}
+                  >
+                    {i}
+                  </button>
+                ))}
+              </div>
             </div>
           </CardHeader>
           <CardContent className={cn(candles.isFetching && 'opacity-70 transition-opacity')}>
@@ -213,7 +301,10 @@ function CoinPage() {
                 {t('market.coin.noHistory')}
               </p>
             ) : candles.data ? (
-              <CandleChart candles={candles.data} />
+              <>
+                <CandleChart candles={candles.data} overlays={overlays} />
+                <OscillatorChart series={analysisQuery.data?.series} />
+              </>
             ) : (
               <Skeleton className="h-[380px]" />
             )}
@@ -229,6 +320,18 @@ function CoinPage() {
           </CardContent>
         </Card>
       </div>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <ReferenceConverter coin={data} />
+        <DcaSimulator coin={data} candles={candles.data ?? []} />
+      </div>
+
+      <IndicatorPanel
+        slug={slug}
+        symbol={data.symbol}
+        interval={interval}
+        onAskAi={() => openAiDrawer([slug], 'technical')}
+      />
     </div>
   )
 }

@@ -13,6 +13,23 @@ import type {
   ProblemDetails,
 } from '@/lib/api/types'
 
+/**
+ * Escape hatch for `/api/admin/kyc/*` paths that are missing from the generated
+ * OpenAPI schema (`src/lib/api/schema.d.ts`). Regenerate with `npm run gen:api`
+ * (API must be running), then replace `rawApi` calls with the typed `api` client.
+ */
+type RawApiResult = { data?: unknown; error?: unknown; response: Response }
+const rawApi = api as unknown as {
+  GET: (
+    path: string,
+    init?: { params?: { query?: Record<string, unknown>; path?: Record<string, string> } },
+  ) => Promise<RawApiResult>
+  POST: (
+    path: string,
+    init?: { params?: { path?: Record<string, string> }; body?: Record<string, unknown> },
+  ) => Promise<RawApiResult>
+}
+
 /** Filter shape of GET /api/audit and /api/audit/export (dates are `yyyy-MM-dd` inputs). */
 export type AuditFilters = {
   actorUserId?: string
@@ -29,11 +46,16 @@ export type ReviewQueueStatus = 'InReview' | 'Pending' | 'ResubmissionRequested'
 export type AuditSearchParams = AuditFilters & { page: number; pageSize: number }
 
 export type KycQueueParams = { status?: KycQueueStatus; page: number; pageSize: number }
-export type ReviewQueueParams = { status?: ReviewQueueStatus; assignedToMe?: boolean; page: number; pageSize: number }
+export type ReviewQueueParams = {
+  status?: ReviewQueueStatus
+  assignedToMe?: boolean
+  page: number
+  pageSize: number
+}
 
 export type AdminUsersSearchParams = { search?: string; page: number; pageSize: number }
 
-/** Query key factory — every admin query key starts with ['admin']. */
+/** Query key factory â€” every admin query key starts with ['admin']. */
 export const adminKeys = {
   all: ['admin'] as const,
   audit: {
@@ -45,7 +67,8 @@ export const adminKeys = {
     root: () => [...adminKeys.all, 'kyc'] as const,
     reviews: () => [...adminKeys.kyc.root(), 'reviews'] as const,
     reviewList: (params: KycQueueParams) => [...adminKeys.kyc.reviews(), params] as const,
-    reviewQueue: (params: ReviewQueueParams) => [...adminKeys.kyc.reviews(), 'queue', params] as const,
+    reviewQueue: (params: ReviewQueueParams) =>
+      [...adminKeys.kyc.reviews(), 'queue', params] as const,
     reviewDetail: (id: string) => [...adminKeys.kyc.reviews(), 'detail', id] as const,
     /** Counters share the reviews namespace so decisions invalidate them too. */
     reviewCount: (status: KycQueueStatus) => [...adminKeys.kyc.reviews(), 'count', status] as const,
@@ -60,7 +83,7 @@ export const adminKeys = {
   },
 }
 
-/** `yyyy-MM-dd` → API instant. `from` starts at midnight UTC, `to` ends at the close of the day. */
+/** `yyyy-MM-dd` â†’ API instant. `from` starts at midnight UTC, `to` ends at the close of the day. */
 function toInstant(date: string | undefined, edge: 'start' | 'end'): string | undefined {
   if (!date) return undefined
   return edge === 'start' ? `${date}T00:00:00.000Z` : `${date}T23:59:59.999Z`
@@ -126,8 +149,14 @@ export const adminQueries = {
       queryKey: adminKeys.kyc.reviewQueue(params),
       queryFn: () =>
         unwrap(
-          (api as any).GET('/api/admin/kyc/reviews', {
-            params: { query: { status: params.status, assignedToMe: params.assignedToMe, ...paging(params) } },
+          rawApi.GET('/api/admin/kyc/reviews', {
+            params: {
+              query: {
+                status: params.status,
+                assignedToMe: params.assignedToMe,
+                ...paging(params),
+              },
+            },
           }),
         ) as Promise<PagedResult<ReviewQueueItem>>,
     }),
@@ -135,13 +164,19 @@ export const adminQueries = {
     queryOptions({
       queryKey: adminKeys.kyc.reviewDetail(verificationId),
       queryFn: () =>
-        unwrap((api as any).GET('/api/admin/kyc/reviews/{verificationId}', { params: { path: { verificationId } } })) as Promise<ReviewDetail>,
+        unwrap(
+          rawApi.GET('/api/admin/kyc/reviews/{verificationId}', {
+            params: { path: { verificationId } },
+          }),
+        ) as Promise<ReviewDetail>,
     }),
   userKyc: (userId: string) =>
     queryOptions({
       queryKey: adminKeys.kyc.userKyc(userId),
       queryFn: () =>
-        unwrap((api as any).GET('/api/admin/kyc/users/{userId}', { params: { path: { userId } } })) as Promise<UserKycSummary>,
+        unwrap(
+          rawApi.GET('/api/admin/kyc/users/{userId}', { params: { path: { userId } } }),
+        ) as Promise<UserKycSummary>,
     }),
   usersSearch: (params: AdminUsersSearchParams) =>
     queryOptions({
@@ -167,7 +202,7 @@ function paging(params: { page: number; pageSize: number }) {
   return { page: params.page, pageSize: params.pageSize }
 }
 
-/** True when an error is the API's 403 (role requirement) — drives the no-permission state. */
+/** True when an error is the API's 403 (role requirement) â€” drives the no-permission state. */
 export function isForbidden(error: unknown): error is ApiError {
   return error instanceof ApiError && error.status === 403
 }
@@ -201,13 +236,41 @@ export const adminApi = {
       }),
     ),
   claimReview: (verificationId: string) =>
-    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/claim', { params: { path: { verificationId } } })),
+    unwrap(
+      rawApi.POST('/api/admin/kyc/reviews/{verificationId}/claim', {
+        params: { path: { verificationId } },
+      }),
+    ),
   addReviewNote: (input: { verificationId: string; note: string }) =>
-    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/notes', { params: { path: { verificationId: input.verificationId } }, body: { note: input.note } })),
+    unwrap(
+      rawApi.POST('/api/admin/kyc/reviews/{verificationId}/notes', {
+        params: { path: { verificationId: input.verificationId } },
+        body: { note: input.note },
+      }),
+    ),
   approveReview: (input: { verificationId: string; reason: string; note?: string }) =>
-    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/approve', { params: { path: { verificationId: input.verificationId } }, body: { reason: input.reason, note: input.note || null } })),
-  rejectReview: (input: { verificationId: string; reason: string; allowResubmission: boolean; note?: string }) =>
-    unwrap((api as any).POST('/api/admin/kyc/reviews/{verificationId}/reject', { params: { path: { verificationId: input.verificationId } }, body: { reason: input.reason, allowResubmission: input.allowResubmission, note: input.note || null } })),
+    unwrap(
+      rawApi.POST('/api/admin/kyc/reviews/{verificationId}/approve', {
+        params: { path: { verificationId: input.verificationId } },
+        body: { reason: input.reason, note: input.note || null },
+      }),
+    ),
+  rejectReview: (input: {
+    verificationId: string
+    reason: string
+    allowResubmission: boolean
+    note?: string
+  }) =>
+    unwrap(
+      rawApi.POST('/api/admin/kyc/reviews/{verificationId}/reject', {
+        params: { path: { verificationId: input.verificationId } },
+        body: {
+          reason: input.reason,
+          allowResubmission: input.allowResubmission,
+          note: input.note || null,
+        },
+      }),
+    ),
   updateTierLimits: (limits: TierLimitItem[], reason: string) =>
     unwrap(api.PUT('/api/admin/kyc/limits', { body: { limits, reason } })),
   freezeUser: (input: { userId: string; reason: string }) =>

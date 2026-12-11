@@ -6,11 +6,12 @@ import { accountKeys, notificationsApi } from '../api/account-api'
 
 export const NOTIFICATIONS_PAGE_SIZE = 10
 
-export function useNotifications(page: number, unreadFirst = true) {
+export function useNotifications(page: number, unreadFirst = true, enabled = true) {
   return useQuery({
     queryKey: accountKeys.notifications.list(page, NOTIFICATIONS_PAGE_SIZE, unreadFirst),
     queryFn: () => notificationsApi.list(page, NOTIFICATIONS_PAGE_SIZE, unreadFirst),
     placeholderData: keepPreviousData,
+    enabled,
   })
 }
 

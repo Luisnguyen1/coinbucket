@@ -17,7 +17,7 @@ export function UserMenu() {
 
   if (!user) {
     return (
-      <div className="flex items-center gap-2">
+      <div className="flex shrink-0 items-center gap-1.5">
         <Link to="/login" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
           {t('nav.login')}
         </Link>
@@ -29,10 +29,10 @@ export function UserMenu() {
   }
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex shrink-0 items-center gap-1.5">
       <Link
         to="/account/profile"
-        className="hidden rounded-md px-1.5 py-0.5 text-sm text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none sm:inline"
+        className="hidden max-w-[110px] truncate rounded-md px-1.5 py-0.5 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none lg:inline"
         title={t('auth.account')}
       >
         {user.displayName}
@@ -43,7 +43,7 @@ export function UserMenu() {
           className="inline-flex items-center gap-1.5 rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-xs font-medium text-link"
         >
           <span aria-hidden className="size-1.5 shrink-0 rounded-full bg-primary" />
-          <span className="hidden sm:inline">{t('auth.unverified')}</span>
+          <span className="hidden 2xl:inline">{t('auth.unverified')}</span>
         </span>
       )}
       <Button

@@ -1,8 +1,18 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-/** /trade → /trade/BTCUSDT (default pair; wire symbols are uppercase). */
+import { ComplianceRedirectNotice } from '@/features/market/components/compliance-redirect-notice'
+import { seoMeta } from '@/lib/seo'
+
 export const Route = createFileRoute('/trade/')({
-  beforeLoad: () => {
-    throw redirect({ to: '/trade/$pair', params: { pair: 'BTCUSDT' } })
-  },
+  head: () =>
+    seoMeta({
+      title: 'Thông báo tuân thủ | CoinBucket',
+      description: 'CoinBucket vận hành như nền tảng tra cứu dữ liệu và nghiên cứu thị trường tiền mã hóa phi lưu ký.',
+      noIndex: true,
+    }),
+  component: TradeCompliancePage,
 })
+
+function TradeCompliancePage() {
+  return <ComplianceRedirectNotice />
+}

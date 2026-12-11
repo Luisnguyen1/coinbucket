@@ -1,13 +1,18 @@
-import { createFileRoute, redirect } from '@tanstack/react-router'
+import { createFileRoute } from '@tanstack/react-router'
 
-import { WalletPage } from '@/features/wallet/components/wallet-page'
+import { ComplianceRedirectNotice } from '@/features/market/components/compliance-redirect-notice'
+import { seoMeta } from '@/lib/seo'
 
 export const Route = createFileRoute('/wallet')({
-  // Protected route: bounce anonymous users to login and come back afterwards.
-  beforeLoad: ({ context, location }) => {
-    if (!context.isAuthenticated()) {
-      throw redirect({ to: '/login', search: { redirect: location.href } })
-    }
-  },
-  component: WalletPage,
+  head: () =>
+    seoMeta({
+      title: 'Thông báo tuân thủ | CoinBucket',
+      description: 'CoinBucket vận hành như nền tảng tra cứu dữ liệu và nghiên cứu thị trường tiền mã hóa phi lưu ký.',
+      noIndex: true,
+    }),
+  component: WalletCompliancePage,
 })
+
+function WalletCompliancePage() {
+  return <ComplianceRedirectNotice />
+}

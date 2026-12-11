@@ -88,9 +88,7 @@ export function ResetPasswordForm({ uid, token }: { uid: string; token: string }
     <Card className="w-full max-w-sm">
       <CardHeader>
         <CardTitle className="text-xl">Choose a new password</CardTitle>
-        <CardDescription>
-          Use at least 8 characters with a digit, a lowercase and an uppercase letter.
-        </CardDescription>
+        <CardDescription>Choose a new password for your account.</CardDescription>
       </CardHeader>
       <CardContent>
         <form onSubmit={onSubmit} className="grid gap-4" noValidate>

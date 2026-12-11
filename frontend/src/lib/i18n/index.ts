@@ -43,11 +43,11 @@ void i18next
       vi: { translation: vi },
       en: { translation: en },
     },
-    fallbackLng: 'en',
+    fallbackLng: 'vi',
     load: 'languageOnly',
     interpolation: { escapeValue: false }, // React already escapes
     detection: {
-      order: ['localStorage', 'navigator'],
+      order: ['localStorage'],
       lookupLocalStorage: LANGUAGE_STORAGE_KEY,
       caches: ['localStorage'],
     },

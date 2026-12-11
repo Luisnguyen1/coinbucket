@@ -71,12 +71,12 @@ export function Omnibox() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="inline-flex h-9 w-9 items-center justify-center gap-2 rounded-md border border-border bg-background/60 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none md:w-64 md:justify-start md:px-3"
+        className="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-md border border-border bg-background/60 text-xs text-muted-foreground transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none xl:w-40 xl:justify-start xl:px-2.5"
         aria-label={t('palette.open')}
       >
-        <Search aria-hidden className="size-4 shrink-0" />
-        <span className="hidden md:inline">{t('palette.label')}</span>
-        <kbd className="ml-auto hidden rounded border bg-muted px-1.5 py-0.5 font-sans text-[10px] text-muted-foreground md:inline">
+        <Search aria-hidden className="size-3.5 shrink-0" />
+        <span className="hidden truncate xl:inline">{t('palette.label')}</span>
+        <kbd className="ml-auto hidden rounded border bg-muted px-1 py-0.5 font-sans text-[10px] text-muted-foreground xl:inline">
           {t('palette.hint')}
         </kbd>
       </button>

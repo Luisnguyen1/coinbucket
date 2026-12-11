@@ -1,15 +1,13 @@
 import { Link } from '@tanstack/react-router'
-import { Bell, BellRing, FileLock2, IdCard, KeyRound, Settings, ShieldCheck } from 'lucide-react'
+import { Bell, BellRing, FileLock2, Settings, ShieldCheck } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { cn } from '@/lib/utils'
 
 const NAV_ITEMS = [
   { to: '/account/security', key: 'account.nav.security', icon: ShieldCheck },
-  { to: '/account/api-keys', key: 'account.nav.apiKeys', icon: KeyRound },
-  { to: '/account/verification', key: 'account.nav.verification', icon: IdCard },
-  { to: '/account/notifications', key: 'account.nav.notifications', icon: Bell },
   { to: '/account/alerts', key: 'account.nav.alerts', icon: BellRing },
+  { to: '/account/notifications', key: 'account.nav.notifications', icon: Bell },
   { to: '/account/profile', key: 'account.nav.profile', icon: Settings },
   { to: '/account/privacy', key: 'account.nav.privacy', icon: FileLock2 },
 ] as const
