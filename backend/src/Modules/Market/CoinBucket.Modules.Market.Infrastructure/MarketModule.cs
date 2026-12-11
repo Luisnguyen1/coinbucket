@@ -42,6 +42,7 @@ public static class MarketModule
         services.AddScoped<ICandleReader, TimescaleCandleReader>();
         services.AddScoped<ISparklineReader, TimescaleSparklineReader>();
         services.AddScoped<TimescaleMaintenance>();
+        services.AddSingleton<IMarketFeedInfo, MarketFeedInfo>();
         services.AddSingleton<SignalRTickerPublisher>();
         services.AddSingleton<ITickerPublisher>(sp => sp.GetRequiredService<SignalRTickerPublisher>());
         services.AddSingleton<ITickerSnapshotStore>(sp => sp.GetRequiredService<SignalRTickerPublisher>());

@@ -14,6 +14,7 @@ import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscr
 import { Pagination } from '@/features/market/components/pagination'
 import { useCoins, useGlobalStats, useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
+import { StaleBadge } from '@/features/market/components/stale-badge'
 import { useFormat } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 
@@ -114,7 +115,7 @@ function MarketsPage() {
       <GlobalStatsBar className="enter-up enter-delay-1" />
 
       <Card className="enter-up enter-delay-2 gap-3 py-3">
-        <div className="flex items-center justify-between gap-3 px-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-3">
           <div className="relative w-full max-w-xs">
             <Search
               aria-hidden
@@ -128,6 +129,7 @@ function MarketsPage() {
               className="pl-8"
             />
           </div>
+          <StaleBadge/>
         </div>
 
         {isError ? (

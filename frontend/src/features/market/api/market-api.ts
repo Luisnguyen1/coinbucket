@@ -24,6 +24,7 @@ export const marketKeys = {
   fx: () => [...marketKeys.all, 'fx'] as const,
   watchlist: () => [...marketKeys.all, 'watchlist'] as const,
   sparklines: (slugsCsv: string) => [...marketKeys.all, 'sparklines', slugsCsv] as const,
+    feedStatus: () => [...marketKeys.all, 'feed-status'] as const,
 }
 
 export const marketQueries = {
@@ -66,6 +67,13 @@ export const marketQueries = {
       queryFn: (): Promise<FxSnapshot> => unwrap(api.GET('/api/market/fx')),
       staleTime: 10 * 60_000,
       refetchInterval: 15 * 60_000,
+    }),
+  
+    feedStatus: () =>
+    queryOptions({
+      queryKey: marketKeys.feedStatus(),
+      queryFn: () => unwrap(api.GET('/api/market/feed-status')),
+      staleTime: 5 * 60_000,
     }),
   watchlist: () =>
     queryOptions({

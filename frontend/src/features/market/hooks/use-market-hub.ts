@@ -1,39 +1,41 @@
 import { type HubConnection, HubConnectionState } from '@microsoft/signalr'
 import { useQueryClient } from '@tanstack/react-query'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 
 import type { Ticker } from '@/lib/api/types'
 import { createHubConnection } from '@/lib/signalr'
 
 import { applyTickers } from '../api/apply-tickers'
+import { useMarketFeedStore } from '../store'
 import type { MarketHubApi } from './market-hub-context.tsx'
 
 export type HubStatus = 'connecting' | 'live' | 'reconnecting' | 'offline'
 
 /**
- * Module-level mirror of the hub status, published by the single connection the
- * root layout owns. Surfaces like the home hero read it through `useHubStatus`
- * without ever opening a second SignalR connection.
+ * Reads the market hub status published by the single connection the root layout owns
+ * (no second SignalR connection). The state itself lives in `useMarketFeedStore`.
  */
-let publishedStatus: HubStatus = 'connecting'
-const statusListeners = new Set<() => void>()
-
-function publishStatus(status: HubStatus) {
-  if (publishedStatus === status) return
-  publishedStatus = status
-  statusListeners.forEach((notify) => notify())
+export function useHubStatus(): HubStatus {
+  return useMarketFeedStore((state) => state.hubStatus)
 }
 
-/** Reads the market hub status opened once by the root layout (no new connection). */
-export function useHubStatus(): HubStatus {
-  return useSyncExternalStore(
-    (notify) => {
-      statusListeners.add(notify)
-      return () => statusListeners.delete(notify)
-    },
-    () => publishedStatus,
-    () => publishedStatus,
-  )
+/** Set by the mounted `useMarketHub`; lets any component retry a dead connection. */
+let reconnectActive: (() => void) | null = null
+
+/** Restarts the market hub when it is fully disconnected (no-op while connecting/reconnecting). */
+export function reconnectMarketHub() {
+  reconnectActive?.()
+}
+
+/** Newest ticker timestamp (epoch ms) of a batch; falls back to now if none can be parsed. */
+function latestTimestamp(tickers: Ticker[]): number | null {
+  if (tickers.length === 0) return null
+  let latest = Number.NEGATIVE_INFINITY
+  for (const ticker of tickers) {
+    const ms = Date.parse(ticker.timestamp)
+    if (Number.isFinite(ms) && ms > latest) latest = ms
+  }
+  return Number.isFinite(latest) ? latest : Date.now()
 }
 
 // ---------------------------------------------------------------------------
@@ -210,32 +212,46 @@ function createTickerSubscriptionManager(
 
 /**
  * Connects to the market hub for the lifetime of the calling component (mount once, in the root
- * layout) and merges `TickerUpdated` batches into the TanStack Query cache.
+ * layout), merges `TickerUpdated` batches into the TanStack Query cache and publishes the connection
+ * status and the time of the last tick to `useMarketFeedStore`.
  *
  * The connection uses `subscribe=manual`: the server only sends tickers for slugs registered
  * through `hub.subscribe` (see `useTickerSubscription`). Provide `hub` to the tree with
- * `<MarketHubContext.Provider value={hub}>`.
+ * `<MarketHubContext.Provider value={hub}>`. `reconnect` restarts a fully disconnected hub.
  */
-export function useMarketHub(): { status: HubStatus; hub: MarketHubApi } {
+export function useMarketHub(): { hub: MarketHubApi; reconnect: () => void } {
   const queryClient = useQueryClient()
-  const [status, setStatus] = useState<HubStatus>('connecting')
   // Created once per mount so the context value is stable and survives StrictMode re-runs.
   const [manager] = useState(() =>
     createTickerSubscriptionManager((tickers) => applyTickers(queryClient, tickers)),
   )
 
   useEffect(() => {
+    const { setHubStatus, markTick } = useMarketFeedStore.getState()
     const connection = createHubConnection('/hubs/market?subscribe=manual')
     const detach = manager.attach(connection)
     let disposed = false
 
     const update = (next: HubStatus) => {
-      if (disposed) return
-      setStatus(next)
-      publishStatus(next)
+      if (!disposed) setHubStatus(next)
     }
 
-    connection.on('TickerUpdated', (tickers: Ticker[]) => applyTickers(queryClient, tickers))
+    const connect = () => {
+      update('connecting')
+      connection
+        .start()
+        .then(() => {
+          update('live')
+          if (!disposed) manager.resync()
+        })
+        .catch(() => update('offline'))
+    }
+
+    connection.on('TickerUpdated', (tickers: Ticker[]) => {
+      applyTickers(queryClient, tickers)
+      const latest = latestTimestamp(tickers)
+      if (latest !== null) markTick(latest)
+    })
     connection.onreconnecting(() => update('reconnecting'))
     connection.onreconnected(() => {
       update('live')
@@ -243,20 +259,19 @@ export function useMarketHub(): { status: HubStatus; hub: MarketHubApi } {
     })
     connection.onclose(() => update('offline'))
 
-    connection
-      .start()
-      .then(() => {
-        update('live')
-        if (!disposed) manager.resync()
-      })
-      .catch(() => update('offline'))
+    const reconnect = () => {
+      if (!disposed && connection.state === HubConnectionState.Disconnected) connect()
+    }
+    reconnectActive = reconnect
+    connect()
 
     return () => {
       disposed = true
+      if (reconnectActive === reconnect) reconnectActive = null
       detach()
       if (connection.state !== HubConnectionState.Disconnected) void connection.stop()
     }
   }, [queryClient, manager])
 
-  return { status, hub: manager }
+  return { hub: manager, reconnect: reconnectMarketHub }
 }

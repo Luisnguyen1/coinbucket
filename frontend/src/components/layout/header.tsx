@@ -6,7 +6,7 @@ import { useTranslation } from 'react-i18next'
 import { NotificationsBell } from '@/features/account/components/notifications-bell'
 import { UserMenu } from '@/features/auth/components/user-menu'
 import { Omnibox } from '@/features/market/components/omnibox'
-import type { HubStatus } from '@/features/market/hooks/use-market-hub'
+import { useFeedFreshness } from '@/features/market/hooks/use-feed-freshness'
 import { cn } from '@/lib/utils'
 
 import { CurrencySwitcher } from './currency-switcher'
@@ -30,13 +30,27 @@ const STATUS_KEYS = {
  * Connection pill: live gets a soft ping halo, connecting states pulse, offline is
  * static. One continuous micro-element for the whole page (motion budget).
  */
-function LiveIndicator({ status }: { status: HubStatus }) {
+function LiveIndicator() {
   const { t } = useTranslation()
+  const { status, lastUpdatedAt, now } = useFeedFreshness()
+  const label =
+    status === 'stale'
+      ? t('nav.status.stale', { defaultValue: 'Delayed' })
+      : t(STATUS_KEYS[status])
+  const tooltip =
+    lastUpdatedAt === null
+      ? t('common.liveFeed')
+      : t('nav.status.lastUpdated', {
+          seconds: Math.max(0, Math.round((now - lastUpdatedAt) / 1000)),
+          defaultValue: 'Cập nhật lần cuối {{seconds}} giây trước',
+        })
 
   return (
     <span
+      role="status"
+      aria-label={`${t('common.liveFeed')}: ${label}`}
       className="inline-flex items-center gap-1.5 text-xs text-muted-foreground"
-      title={t('common.liveFeed')}
+      title={tooltip}
     >
       <span className="relative flex size-2 shrink-0">
         {status === 'live' && (
@@ -51,13 +65,14 @@ function LiveIndicator({ status }: { status: HubStatus }) {
             'relative inline-flex size-2 rounded-full',
             status === 'offline' && 'bg-down',
             status === 'live' && 'bg-up',
+            status === 'stale' && 'bg-orange-500',
             (status === 'connecting' || status === 'reconnecting') &&
               'bg-primary motion-safe:animate-pulse',
           )}
         />
       </span>
       {/* Label is desktop-only; the dot keeps live status visible on mobile. */}
-      <span className="hidden sm:inline">{t(STATUS_KEYS[status])}</span>
+      <span className="hidden sm:inline">{label}</span>
     </span>
   )
 }
@@ -101,7 +116,7 @@ const navLinkClass =
 const mobileLinkClass =
   'flex items-center gap-2 border-b py-3.5 text-[15px] text-muted-foreground transition-colors duration-150 last:border-0 hover:text-foreground aria-[current=page]:font-medium aria-[current=page]:text-foreground'
 
-export function Header({ hubStatus }: { hubStatus: HubStatus }) {
+export function Header() {
   const { t } = useTranslation()
   const [menuOpen, setMenuOpen] = useState(false)
   // "Trade" points at the default pair but must highlight for ANY pair route.
@@ -184,7 +199,7 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
         </nav>
 
         <div className="ml-auto flex items-center gap-1 sm:gap-2">
-          <LiveIndicator status={hubStatus} />
+          <LiveIndicator />
           <Omnibox />
           <div className="hidden items-center gap-1 sm:flex">
             <CurrencySwitcher />
@@ -254,7 +269,7 @@ export function Header({ hubStatus }: { hubStatus: HubStatus }) {
               ))}
             </nav>
             <div className="enter-up enter-delay-1 flex items-center justify-between">
-              <LiveIndicator status={hubStatus} />
+              <LiveIndicator  />
               <div className="flex items-center gap-1">
                 <CurrencySwitcher />
                 <LanguageSwitcher />

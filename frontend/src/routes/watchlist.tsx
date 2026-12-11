@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { useAuth } from '@/features/auth/hooks/use-auth'
+import { StaleBadge } from '@/features/market/components/stale-badge'
 import { CoinTable } from '@/features/market/components/coin-table'
 import { useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useGuestWatchlist } from '@/features/market/lib/guest-watchlist'
@@ -35,6 +36,7 @@ function WatchlistPage() {
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('watchlist.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('watchlist.subtitle')}</p>
+          <StaleBadge className="w-fit" />
         </div>
         {!isAuthenticated && <GuestSyncHint />}
       </div>

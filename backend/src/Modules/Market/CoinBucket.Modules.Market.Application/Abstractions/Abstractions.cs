@@ -89,6 +89,16 @@ public interface IMarketDataProvider
     Task<IReadOnlyList<string>> GetCoinCategoryIdsAsync(string externalId, CancellationToken cancellationToken);
 }
 
+/// <summary>Static facts about the market data feed, exposed to clients so they can detect stale data.</summary>
+public interface IMarketFeedInfo
+{
+    /// <summary>Configured pause between market data syncs (<c>MarketData:SyncIntervalSeconds</c>).</summary>
+    int SyncIntervalSeconds { get; }
+
+    /// <summary>Active provider, e.g. "CoinGecko" or "Simulated".</summary>
+    string ProviderName { get; }
+}
+
 /// <summary>Source of fiat FX rates; all rates are "units per 1 USD".</summary>
 public interface IFxRateProvider
 {

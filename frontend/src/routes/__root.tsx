@@ -31,7 +31,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 })
 
 function RootLayout() {
-  const { status: hubStatus, hub } = useMarketHub()
+  const { hub } = useMarketHub()
   // Live FX rates for display-currency conversion (falls back to the bundled snapshot).
   useFxRates()
   const theme = useThemeStore((s) => s.theme)
@@ -56,7 +56,7 @@ function RootLayout() {
   }, [theme])
 
   return (
-    <MarketHubContext.Provider value={hub}>
+    <MarketHubContext.Provider value={hub}> 
       <HeadContent />
       <div className="flex min-h-svh flex-col">
         {/* Single ambient brand glow per page (DESIGN.md): dark theme only, page top. */}
@@ -71,7 +71,7 @@ function RootLayout() {
             >
               {t('common.skipToContent')}
             </a>
-            <Header hubStatus={hubStatus} />
+            <Header />
             {/* Per-user notification hub (unread badge + live list refresh) while signed in. */}
             <NotificationsBridge />
             <main

@@ -17,6 +17,7 @@ import { LivePrice } from '@/features/market/components/live-price'
 import { PriceChange } from '@/features/market/components/price-change'
 import { WatchButton } from '@/features/market/components/watch-button'
 import { useCandles, useCoin } from '@/features/market/hooks/use-market-queries'
+import { StaleBadge } from '@/features/market/components/stale-badge'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
 import { ApiError } from '@/lib/api/client'
 import type { CandleInterval } from '@/lib/api/types'
@@ -153,6 +154,7 @@ function CoinPage() {
                 className="-ml-1 text-3xl font-semibold tracking-tight md:text-4xl"
               />
               <PriceChange value={data.change24hPct} />
+              <StaleBadge className="self-center" />
             </div>
             {data.categories.length > 0 && (
               <div
