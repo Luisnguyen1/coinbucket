@@ -50,6 +50,7 @@ scripts/github/          backlog → GitHub issues/project sync
 
 ## Docs
 
+- [Capstone overview](docs/capstone-overview.md) (báo cáo tổng quan đồ án: tra cứu phi lưu ký + AI grounded) · [Agent orchestration](docs/agent-orchestration.md) (MiniMax M4 orchestrator + Muse Ember implementer, chạy xuyên đêm bằng `/overnight`) · [Overnight progress](docs/overnight-progress.md)
 - [Architecture](docs/architecture.md) · [ADRs](docs/adr/README.md) · [Security](docs/security.md)
 - [Contributing](docs/contributing.md) (branching, commits, Definition of Done)
 - [Feature backlog](docs/backlog/features.md) and [GitHub Project setup](scripts/github/create-project.md)
