@@ -1,5 +1,6 @@
 import { Fingerprint } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
 import { Button } from '@/components/ui/button'
@@ -11,6 +12,7 @@ import { usePasskeys, useCreatePasskey, useDeletePasskey } from '../hooks/use-pa
 import { SecurityCardHeader } from './security-card-header'
 
 export function PasskeysCard() {
+  const { t, i18n } = useTranslation()
   const supported = browserSupportsWebAuthn()
   const passkeys = usePasskeys()
   const createPasskey = useCreatePasskey()
@@ -20,14 +22,19 @@ export function PasskeysCard() {
 
   if (!supported) return null
 
+  const formatDate = (value: string) =>
+    new Date(value).toLocaleDateString(i18n.language || 'vi')
+
   const onAdd = async () => {
     try {
       const result = await createPasskey.mutateAsync(name.trim() || 'Passkey')
       if (result === null) return
-      toast.success('Passkey added.')
+      toast.success(t('account.passkeys.added'))
       setOpen(false)
     } catch (error) {
-      toast.error(error instanceof Error ? error.message : 'Failed to add passkey.')
+      toast.error(
+        error instanceof Error ? error.message : t('account.passkeys.addFailed'),
+      )
     }
   }
 
@@ -35,8 +42,8 @@ export function PasskeysCard() {
     <Card>
       <SecurityCardHeader
         icon={Fingerprint}
-        title="Passkeys"
-        description="Sign in with a device-bound credential. Passkeys are phishing-resistant."
+        title={t('account.passkeys.title')}
+        description={t('account.passkeys.description')}
       />
       <CardContent className="flex flex-col gap-3">
         {passkeys.data?.length ? (
@@ -46,9 +53,13 @@ export function PasskeysCard() {
                 <div className="flex flex-col">
                   <span className="font-medium">{pk.label}</span>
                   <span className="text-xs text-muted-foreground">
-                    Created {new Date(pk.createdAt).toLocaleDateString()}
-                    {pk.lastUsedAt ? ` · Last used ${new Date(pk.lastUsedAt).toLocaleDateString()}` : ''}
+                    {t('account.passkeys.created', { date: formatDate(pk.createdAt) })}
                   </span>
+                  {pk.lastUsedAt ? (
+                    <span className="text-xs text-muted-foreground">
+                      {t('account.passkeys.lastUsed', { date: formatDate(pk.lastUsedAt) })}
+                    </span>
+                  ) : null}
                 </div>
                 <Button
                   size="sm"
@@ -56,32 +67,42 @@ export function PasskeysCard() {
                   onClick={async () => {
                     try {
                       await deletePasskey.mutateAsync(pk.id)
-                      toast.success('Passkey removed.')
+                      toast.success(t('account.passkeys.removed'))
                     } catch (error) {
-                      toast.error(error instanceof Error ? error.message : 'Failed to remove passkey.')
+                      toast.error(
+                        error instanceof Error ? error.message : t('account.passkeys.removeFailed'),
+                      )
                     }
                   }}
                 >
-                  Remove
+                  {t('account.passkeys.remove')}
                 </Button>
               </li>
             ))}
           </ul>
         ) : (
-          <p className="py-4 text-center text-sm text-muted-foreground">No passkeys yet.</p>
+          <p className="py-4 text-center text-sm text-muted-foreground">
+            {t('account.passkeys.empty')}
+          </p>
         )}
         <Dialog open={open} onOpenChange={setOpen}>
           <DialogTrigger asChild>
-            <Button>Add passkey</Button>
+            <Button>{t('account.passkeys.add')}</Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Add a passkey</DialogTitle>
+              <DialogTitle>{t('account.passkeys.addTitle')}</DialogTitle>
             </DialogHeader>
-            <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Passkey name" />
+            <Input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder={t('account.passkeys.nameLabel')}
+            />
             <DialogFooter>
               <Button onClick={onAdd} disabled={createPasskey.isPending}>
-                {createPasskey.isPending ? 'Working…' : 'Continue'}
+                {createPasskey.isPending
+                  ? t('account.passkeys.working')
+                  : t('account.passkeys.continue')}
               </Button>
             </DialogFooter>
           </DialogContent>
