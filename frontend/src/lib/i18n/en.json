@@ -52,21 +52,10 @@
     "subtitle": "Live prices by market cap, updated in real time.",
     "hero": {
       "title": "Crypto Market Lookup & AI Intelligence",
-      "subtitleLive": "Total market cap {{marketCap}} · {{coins}} coins — real-time market intelligence.",
       "startTrading": "Start trading",
       "compareCta": "Compare coins",
       "analystCta": "Ask AI Analyst",
       "complianceBadge": "Non-custodial — research & lookup only"
-    },
-    "marquee": {
-      "label": "Live market ticker"
-    },
-    "highlights": {
-      "topGainers": "Top Gainers 24h",
-      "topLosers": "Top Losers 24h",
-      "trending": "Trending Lookups",
-      "views24h": "{{count}} views",
-      "empty": "No highlights available yet."
     },
     "categories": {
       "all": "All",
@@ -124,9 +113,7 @@
       "overlays": "Chart Overlays",
       "insufficientData": "Not enough candle data to compute this indicator.",
       "notEnoughData": "Not enough data",
-      "momentum24h": "24h Momentum",
-      "factorName": "Metric",
-      "factorValue": "Evidence"
+      "momentum24h": "24h Momentum"
     },
     "converter": {
       "title": "Reference Price Converter",
@@ -296,7 +283,6 @@
   },
   "portfolio": {
     "title": "Portfolio",
-    "subtitle": "Your account value and how it moves over time.",
     "valueLabel": "Portfolio value",
     "change24h": "24h",
     "noChange": "No 24h data yet",
@@ -359,7 +345,6 @@
   },
   "watchlist": {
     "title": "Watchlist",
-    "subtitle": "Coins you are tracking.",
     "emptyTitle": "Nothing starred yet",
     "emptyGuestTitle": "Your local list is empty",
     "empty": "Your watchlist is empty. Star coins on the markets page to track them here.",
@@ -691,12 +676,6 @@
     "demoButton": "Try Demo Account",
     "demoHint": "Instantly explore Watchlist, Price Alerts, and AI Research Analyst without registering.",
     "demoError": "Could not sign in to the Demo account right now. Please try again.",
-    "brand": {
-      "fact": "Prices straight from the market — real-time data, refreshed every second.",
-      "trustTokens": "You stay signed in for 7 days; after 7 days without use we sign you out.",
-      "trustTwoFactor": "Turn on two-step verification for one more check at sign-in.",
-      "footer": "CoinBucket — real-time cryptocurrency market data."
-    },
     "login": {
       "title": "Log in",
       "description": "Welcome back to CoinBucket.",
@@ -812,7 +791,6 @@
   },
   "account": {
     "title": "Account",
-    "subtitle": "Manage your security, notifications and personal settings.",
     "nav": {
       "label": "Account navigation",
       "heading": "Settings",
@@ -1647,7 +1625,6 @@
   },
   "analyst": {
     "title": "AI Research Analyst",
-    "subtitle": "Deep-dive research grounded in live CoinBucket prices, technical indicators, and market context.",
     "drawerTitle": "Ask AI Analyst",
     "drawerSubtitle": "Quick research grounded in live market data",
     "openFullWorkspace": "Open full workspace",
@@ -1713,7 +1690,6 @@
   },
   "insights": {
     "title": "Market overview and signals",
-    "subtitle": "Real-time market sentiment index, breadth balance, liquidity leaders, and sector performance.",
     "sentimentTitle": "Market Sentiment Index",
     "sentimentSubtitle": "Quantitative composite of market breadth, BTC momentum, volatility stability, and liquidity.",
     "sentimentScore": "Sentiment score",
@@ -1751,7 +1727,6 @@
   },
   "screener": {
     "title": "Quantitative & Technical Screener",
-    "subtitle": "Filter cryptocurrencies by RSI(14) zone, MACD momentum state, composite trend signal, liquidity tier, and sector.",
     "rsiFilter": "RSI (14) Zone",
     "macdFilter": "MACD State",
     "trendFilter": "Trend Signal",

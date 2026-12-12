@@ -671,7 +671,6 @@ function ComparePage() {
                 <Layers aria-hidden className="size-4 text-link" />
                 {t('compare.matrixTitle')}
               </CardTitle>
-              <CardDescription>{t('compare.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent>
               <Table className="max-md:[&_td]:px-1.5 max-md:[&_th]:px-1.5">

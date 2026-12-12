@@ -71,7 +71,6 @@ export function PortfolioPage() {
       <div className="ambient-glow" aria-hidden />
       <div className="enter-up flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{t('portfolio.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('portfolio.subtitle')}</p>
       </div>
 
       {summary.isError ? (

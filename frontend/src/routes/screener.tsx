@@ -274,7 +274,6 @@ function ScreenerPage() {
       <div className="enter-up flex flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('screener.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('screener.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">

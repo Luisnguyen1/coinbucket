@@ -52,21 +52,10 @@
     "subtitle": "Giá trực tiếp theo vốn hóa thị trường, cập nhật liên tục.",
     "hero": {
       "title": "Tra cứu & Phân tích Thị trường Tiền mã hóa",
-      "subtitleLive": "Vốn hóa toàn thị trường {{marketCap}} · {{coins}} đồng tiền — dữ liệu cập nhật theo thời gian thực.",
       "startTrading": "Bắt đầu giao dịch",
       "compareCta": "So sánh đồng tiền",
       "analystCta": "Phân tích cùng AI",
       "complianceBadge": "Phi lưu ký — chỉ tra cứu & phân tích dữ liệu"
-    },
-    "marquee": {
-      "label": "Bảng giá thị trường trực tiếp"
-    },
-    "highlights": {
-      "topGainers": "Top Tăng giá 24h",
-      "topLosers": "Top Giảm giá 24h",
-      "trending": "Xu hướng tra cứu",
-      "views24h": "{{count}} lượt xem",
-      "empty": "Chưa có dữ liệu nổi bật."
     },
     "categories": {
       "all": "Tất cả",
@@ -124,9 +113,7 @@
       "overlays": "Lớp chỉ báo biểu đồ",
       "insufficientData": "Chưa đủ dữ liệu nến để tính chỉ báo này.",
       "notEnoughData": "Chưa đủ dữ liệu",
-      "momentum24h": "Đà tăng 24h",
-      "factorName": "Chỉ số",
-      "factorValue": "Chứng cứ"
+      "momentum24h": "Đà tăng 24h"
     },
     "converter": {
       "title": "Quy đổi Giá Tham khảo",
@@ -296,7 +283,6 @@
   },
   "portfolio": {
     "title": "Danh mục",
-    "subtitle": "Tổng giá trị tài khoản và biến động theo thời gian.",
     "valueLabel": "Giá trị danh mục",
     "change24h": "24h",
     "noChange": "Chưa có dữ liệu 24h",
@@ -359,7 +345,6 @@
   },
   "watchlist": {
     "title": "Danh sách theo dõi",
-    "subtitle": "Các đồng tiền bạn đang theo dõi.",
     "emptyTitle": "Chưa có đồng tiền được gắn sao",
     "emptyGuestTitle": "Danh sách trên thiết bị đang trống",
     "empty": "Danh sách theo dõi của bạn đang trống. Hãy gắn sao các đồng tiền ở trang thị trường để theo dõi tại đây.",
@@ -691,12 +676,6 @@
     "demoButton": "Dùng thử tài khoản Demo",
     "demoHint": "Trải nghiệm nhanh các tính năng Danh sách theo dõi, Cảnh báo giá và Trợ lý AI mà không cần đăng ký.",
     "demoError": "Không thể đăng nhập tài khoản Demo lúc này. Vui lòng thử lại sau.",
-    "brand": {
-      "fact": "Giá trực tiếp từ thị trường — dữ liệu thời gian thực, cập nhật từng giây.",
-      "trustTokens": "Phiên đăng nhập giữ trong 7 ngày; quá 7 ngày không dùng, hệ thống tự đăng xuất.",
-      "trustTwoFactor": "Bật xác thực hai bước để thêm một lớp bảo vệ khi đăng nhập.",
-      "footer": "CoinBucket — dữ liệu thị trường tiền mã hoá theo thời gian thực."
-    },
     "login": {
       "title": "Đăng nhập",
       "description": "Chào mừng trở lại CoinBucket.",
@@ -812,7 +791,6 @@
   },
   "account": {
     "title": "Tài khoản",
-    "subtitle": "Quản lý bảo mật, thông báo và thông tin cá nhân của bạn.",
     "nav": {
       "label": "Điều hướng tài khoản",
       "heading": "Cài đặt",
@@ -1647,7 +1625,6 @@
   },
   "analyst": {
     "title": "Trợ lý Nghiên cứu AI",
-    "subtitle": "Phân tích chuyên sâu dựa trên dữ liệu giá, chỉ báo kỹ thuật và ngữ cảnh thị trường trực tiếp trên CoinBucket.",
     "drawerTitle": "Hỏi Trợ lý AI",
     "drawerSubtitle": "Tra cứu nhanh & phân tích dựa trên dữ liệu thị trường trực tiếp",
     "openFullWorkspace": "Mở không gian phân tích đầy đủ",
@@ -1713,7 +1690,6 @@
   },
   "insights": {
     "title": "Tổng quan, tín hiệu thị trường",
-    "subtitle": "Chỉ số tâm lý thị trường, độ rộng tăng/giảm, thanh khoản dẫn đầu và hiệu suất nhóm ngành theo thời gian thực.",
     "sentimentTitle": "Chỉ số Tâm lý Thị trường",
     "sentimentSubtitle": "Tổng hợp định lượng từ độ rộng thị trường, động lượng BTC, độ ổn định biến động và thanh khoản.",
     "sentimentScore": "Điểm tâm lý",
@@ -1751,7 +1727,6 @@
   },
   "screener": {
     "title": "Bộ lọc Kỹ thuật & Định lượng",
-    "subtitle": "Sàng lọc tiền mã hóa theo vùng RSI(14), trạng thái MACD, xu hướng tổng hợp, thanh khoản và nhóm ngành.",
     "rsiFilter": "Vùng RSI (14)",
     "macdFilter": "Trạng thái MACD",
     "trendFilter": "Tín hiệu xu hướng",

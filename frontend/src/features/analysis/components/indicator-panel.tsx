@@ -180,20 +180,6 @@ function hasFinite(...values: Array<number | null | undefined>): boolean {
   return values.some((value) => value != null && Number.isFinite(value))
 }
 
-/** Display labels for the factor keys the analysis API can return. */
-const FACTOR_LABEL_KEYS: Record<
-  string,
-  | 'market.analysis.rsi14'
-  | 'market.analysis.macd'
-  | 'market.analysis.momentum24h'
-  | 'market.analysis.liquidityRatio'
-> = {
-  rsi14: 'market.analysis.rsi14',
-  macd: 'market.analysis.macd',
-  momentum_24h: 'market.analysis.momentum24h',
-  liquidity: 'market.analysis.liquidityRatio',
-}
-
 export function IndicatorPanel({
   slug,
   symbol,
@@ -251,20 +237,6 @@ export function IndicatorPanel({
   const noData = t('common.noData')
   const priceOr = (value: number | null | undefined) =>
     value == null || !Number.isFinite(value) ? noData : price(value)
-  /** Raw enum tokens from the API become display strings (PICKS #6). */
-  const factorText = (valueText: string) =>
-    valueText.replace(/\b(insufficient_data|moderate|high|low)\b/gi, (token) => {
-      switch (token.toLowerCase()) {
-        case 'insufficient_data':
-          return t('market.analysis.notEnoughData')
-        case 'moderate':
-          return t('market.analysis.liquidityModerate')
-        case 'high':
-          return t('market.analysis.liquidityHigh')
-        default:
-          return t('market.analysis.liquidityLow')
-      }
-    })
   const showOscillators = hasFinite(technical.rsi14, technical.macdLine, technical.macdHistogram)
   const showMovingAverages = hasFinite(
     technical.sma7,
@@ -485,9 +457,7 @@ export function IndicatorPanel({
             ) : null}
 
             {!showOscillators && !showMovingAverages && (
-              <p className="rounded-md border border-dashed px-3 py-4 text-xs text-muted-foreground">
-                {noData}
-              </p>
+              <p className="text-xs text-muted-foreground">{noData}</p>
             )}
 
             {/* Support / Resistance */}
@@ -692,44 +662,6 @@ export function IndicatorPanel({
             </div>
           </section>
         </div>
-
-        {/* Evidence & underlying metrics: a two-column table instead of a tag strip (PICKS #6). */}
-        {data.factors.length > 0 && (
-          <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold text-muted-foreground">
-              {t('analyst.evidenceTitle')}
-            </h3>
-            <div className="overflow-hidden rounded-lg border">
-              <table className="w-full text-sm">
-                <thead>
-                  <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
-                    <th scope="col" className="px-3 py-2 text-left font-medium">
-                      {t('market.analysis.factorName')}
-                    </th>
-                    <th scope="col" className="px-3 py-2 text-right font-medium">
-                      {t('market.analysis.factorValue')}
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.factors.map((factor) => {
-                    const labelKey = FACTOR_LABEL_KEYS[factor.key]
-                    return (
-                      <tr key={factor.key} className="border-b last:border-0">
-                        <td className="px-3 py-2 text-muted-foreground">
-                          {labelKey ? t(labelKey) : factor.label}
-                        </td>
-                        <td className="px-3 py-2 text-right font-medium tabular-nums">
-                          {factorText(factor.valueText)}
-                        </td>
-                      </tr>
-                    )
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        )}
       </CardContent>
     </Card>
   )

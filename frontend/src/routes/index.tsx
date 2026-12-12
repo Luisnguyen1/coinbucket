@@ -30,7 +30,6 @@ import {
 } from '@/features/market/components/compare-tray'
 import { GlobalStatsBar } from '@/features/market/components/global-stats-bar'
 import { Pagination } from '@/features/market/components/pagination'
-import { TickerMarquee } from '@/features/market/components/ticker-marquee'
 import { useCoins, useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
@@ -170,8 +169,6 @@ function MarketsPage() {
           </Link>
         </div>
       </section>
-
-      <TickerMarquee coins={data?.items ?? []} isLoading={isLoading} />
 
       <GlobalStatsBar className="enter-up enter-delay-1" />
 

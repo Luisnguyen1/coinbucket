@@ -45,7 +45,6 @@ function WatchlistPage() {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('watchlist.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('watchlist.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {watchedSet.size > 0 && (

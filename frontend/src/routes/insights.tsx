@@ -514,7 +514,6 @@ function InsightsPage() {
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
             {t('insights.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">{t('insights.subtitle')}</p>
         </div>
 
         <Button

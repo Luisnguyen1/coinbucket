@@ -212,7 +212,6 @@ function AnalystPage() {
             <Sparkles aria-hidden className="size-6 text-link" />
             {t('analyst.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">{t('analyst.subtitle')}</p>
         </div>
         <div className="flex flex-wrap items-center gap-2 print:hidden">
           <Button
