@@ -22,6 +22,15 @@ import { OVERLAY_COLORS, type CandleChartOverlays } from './chart-overlays'
 const UP = '#0ECB81'
 const DOWN = '#F6465D'
 
+/**
+ * A short candle history (the seeded database can hold only a handful of buckets)
+ * would otherwise be stretched across the whole chart, one body filling half the
+ * canvas. Past this many bars the regular fit-to-width zoom is fine.
+ */
+const SPARSE_BARS = 40
+/** Readable bar width used instead of fitContent while the history is sparse. */
+const SPARSE_BAR_SPACING = 12
+
 const PALETTE: Record<
   Theme,
   { text: string; grid: string; crosshair: string; vertGrid: string; labelBg: string }
@@ -240,8 +249,10 @@ export function CandleChart({
     })
   }, [theme])
 
-  // Push candlestick data.
+  // Push candlestick data. `theme` is a dependency because switching the theme
+  // recreates the chart instance above (and the series with it).
   useEffect(() => {
+    const chart = chartRef.current
     seriesRef.current?.setData(
       sortedCandles.map((c) => ({
         time: c.time as UTCTimestamp,
@@ -251,8 +262,11 @@ export function CandleChart({
         close: c.close,
       })),
     )
-    chartRef.current?.timeScale().fitContent()
-  }, [sortedCandles])
+    chart?.timeScale().fitContent()
+    if (chart && sortedCandles.length > 0 && sortedCandles.length < SPARSE_BARS) {
+      chart.timeScale().applyOptions({ barSpacing: SPARSE_BAR_SPACING })
+    }
+  }, [sortedCandles, theme])
 
   // Push / toggle technical overlays cleanly.
   useEffect(() => {

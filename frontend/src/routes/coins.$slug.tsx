@@ -20,6 +20,7 @@ import { OVERLAY_COLORS, type CandleChartOverlays } from '@/features/market/comp
 import { CoinIcon } from '@/features/market/components/coin-icon'
 import { CoinStats } from '@/features/market/components/coin-stats'
 import { DcaSimulator } from '@/features/market/components/dca-simulator'
+import { HubStatusBadge } from '@/features/market/components/hub-status-badge'
 import { LivePrice } from '@/features/market/components/live-price'
 import { PriceChange } from '@/features/market/components/price-change'
 import { ReferenceConverter } from '@/features/market/components/reference-converter'
@@ -28,6 +29,7 @@ import { useCandles, useCoin } from '@/features/market/hooks/use-market-queries'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
 import { ApiError } from '@/lib/api/client'
 import type { CandleInterval } from '@/lib/api/types'
+import { useFormat } from '@/lib/format'
 import { DEFAULT_DESCRIPTION, seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
 import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
@@ -77,6 +79,7 @@ function usd(value: number): string {
 
 function CoinPage() {
   const { t } = useTranslation()
+  const { time } = useFormat()
   const { slug } = Route.useParams()
   const [interval, setCandleInterval] = useState<CandleInterval>('1h')
   const [overlays, setOverlays] = useState<CandleChartOverlays>({
@@ -144,6 +147,9 @@ function CoinPage() {
   }
 
   const data = coin.data
+  // The DCA card is hidden entirely while there are not enough candles to simulate (PICKS #5).
+  const dcaReady =
+    (candles.data ?? []).filter((c) => Number.isFinite(c.close) && c.close > 0).length >= 2
 
   return (
     <div className="flex flex-col gap-6">
@@ -186,6 +192,12 @@ function CoinPage() {
                 className="-ml-1 text-3xl font-semibold tracking-tight md:text-4xl"
               />
               <PriceChange value={data.change24hPct} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-xs text-muted-foreground">
+              <HubStatusBadge />
+              <span className="tabular-nums">
+                {t('market.updatedAt', { time: time(data.lastUpdatedAt) })}
+              </span>
             </div>
             {data.categories.length > 0 && (
               <div
@@ -301,7 +313,7 @@ function CoinPage() {
               </p>
             ) : candles.data ? (
               <>
-                <CandleChart candles={candles.data} overlays={overlays} />
+                <CandleChart candles={candles.data} overlays={overlays} height={400} />
                 <OscillatorChart series={analysisQuery.data?.series} />
               </>
             ) : (
@@ -320,17 +332,12 @@ function CoinPage() {
         </Card>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className={cn('grid gap-6', dcaReady && 'lg:grid-cols-2')}>
         <ReferenceConverter coin={data} />
-        <DcaSimulator coin={data} candles={candles.data ?? []} />
+        {dcaReady && <DcaSimulator coin={data} candles={candles.data ?? []} />}
       </div>
 
-      <IndicatorPanel
-        slug={slug}
-        symbol={data.symbol}
-        interval={interval}
-        onAskAi={() => openAiDrawer([slug], 'technical')}
-      />
+      <IndicatorPanel slug={slug} symbol={data.symbol} interval={interval} />
     </div>
   )
 }

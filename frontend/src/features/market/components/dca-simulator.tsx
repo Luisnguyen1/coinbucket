@@ -89,6 +89,9 @@ export function DcaSimulator({
     [candles, amountUsd, stepInterval, coin.price],
   )
 
+  // Not enough candles to simulate: stay out of the layout instead of showing an empty card (PICKS #5).
+  if (!result) return null
+
   return (
     <Card className="enter-up">
       <CardHeader className="flex-row flex-wrap items-start justify-between gap-3">
@@ -157,50 +160,40 @@ export function DcaSimulator({
           </div>
         </div>
 
-        {!result ? (
-          <p className="rounded-lg border border-dashed px-4 py-8 text-center text-sm text-muted-foreground">
-            {t('market.dca.insufficient')}
-          </p>
-        ) : (
-          <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
-            <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
-              <span className="text-xs text-muted-foreground">{t('market.dca.stepsCount')}</span>
-              <span className="text-sm font-semibold tabular-nums">
-                {number(result.stepsCount)}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
-              <span className="text-xs text-muted-foreground">{t('market.dca.totalInvested')}</span>
-              <span className="text-sm font-semibold tabular-nums">
-                {price(result.totalInvestedUsd)}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
-              <span className="text-xs text-muted-foreground">
-                {t('market.dca.accumulatedCoins')}
-              </span>
-              <span className="truncate text-sm font-semibold tabular-nums">
-                {result.accumulatedCoins.toFixed(6)} {symbol}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
-              <span className="text-xs text-muted-foreground">{t('market.dca.avgCost')}</span>
-              <span className="text-sm font-semibold tabular-nums">{price(result.avgCostUsd)}</span>
-            </div>
-            <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
-              <span className="text-xs text-muted-foreground">{t('market.dca.currentValue')}</span>
-              <span className="text-sm font-semibold tabular-nums">
-                {price(result.currentValueUsd)}
-              </span>
-            </div>
-            <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
-              <span className="text-xs text-muted-foreground">{t('market.dca.roi')}</span>
-              <div>
-                <PriceChange value={result.roiPct} />
-              </div>
+        <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3">
+          <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
+            <span className="text-xs text-muted-foreground">{t('market.dca.stepsCount')}</span>
+            <span className="text-sm font-semibold tabular-nums">{number(result.stepsCount)}</span>
+          </div>
+          <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
+            <span className="text-xs text-muted-foreground">{t('market.dca.totalInvested')}</span>
+            <span className="text-sm font-semibold tabular-nums">
+              {price(result.totalInvestedUsd)}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
+            <span className="text-xs text-muted-foreground">{t('market.dca.accumulatedCoins')}</span>
+            <span className="truncate text-sm font-semibold tabular-nums">
+              {result.accumulatedCoins.toFixed(6)} {symbol}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
+            <span className="text-xs text-muted-foreground">{t('market.dca.avgCost')}</span>
+            <span className="text-sm font-semibold tabular-nums">{price(result.avgCostUsd)}</span>
+          </div>
+          <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
+            <span className="text-xs text-muted-foreground">{t('market.dca.currentValue')}</span>
+            <span className="text-sm font-semibold tabular-nums">
+              {price(result.currentValueUsd)}
+            </span>
+          </div>
+          <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
+            <span className="text-xs text-muted-foreground">{t('market.dca.roi')}</span>
+            <div>
+              <PriceChange value={result.roiPct} />
             </div>
           </div>
-        )}
+        </div>
 
         <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">
           <Info aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />

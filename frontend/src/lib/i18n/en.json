@@ -9,7 +9,8 @@
     "switchToLightTheme": "Switch to light theme",
     "switchToDarkTheme": "Switch to dark theme",
     "close": "Close",
-    "none": "None"
+    "none": "None",
+    "noData": "No data yet"
   },
   "nav": {
     "primary": "Primary navigation",
@@ -121,7 +122,11 @@
       "compareAction": "Compare with others",
       "askAiAction": "Analyze with AI",
       "overlays": "Chart Overlays",
-      "insufficientData": "Not enough candle data to compute this indicator."
+      "insufficientData": "Not enough candle data to compute this indicator.",
+      "notEnoughData": "Not enough data",
+      "momentum24h": "24h Momentum",
+      "factorName": "Metric",
+      "factorValue": "Evidence"
     },
     "converter": {
       "title": "Reference Price Converter",

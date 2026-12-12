@@ -7,7 +7,6 @@ import {
   Minus,
   RefreshCw,
   ShieldAlert,
-  Sparkles,
   TrendingDown,
   TrendingUp,
 } from 'lucide-react'
@@ -21,7 +20,7 @@ import { EMPTY, useFormat } from '@/lib/format'
 import type { CandleInterval } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
 
-import type { CoinAnalysisDto, FactorImpact, TrendSignal } from '../types'
+import type { CoinAnalysisDto, TrendSignal } from '../types'
 import { useCoinAnalysis } from '../use-analysis-queries'
 
 const TREND_BADGE_VARIANT: Record<TrendSignal, 'up' | 'down' | 'secondary'> = {
@@ -176,22 +175,33 @@ function SupportResistanceBar({
   )
 }
 
-function FactorBadge({ impact }: { impact: FactorImpact }) {
-  if (impact === 'positive') return 'up'
-  if (impact === 'negative') return 'down'
-  return 'secondary'
+/** True when at least one of the values is a usable finite number. */
+function hasFinite(...values: Array<number | null | undefined>): boolean {
+  return values.some((value) => value != null && Number.isFinite(value))
+}
+
+/** Display labels for the factor keys the analysis API can return. */
+const FACTOR_LABEL_KEYS: Record<
+  string,
+  | 'market.analysis.rsi14'
+  | 'market.analysis.macd'
+  | 'market.analysis.momentum24h'
+  | 'market.analysis.liquidityRatio'
+> = {
+  rsi14: 'market.analysis.rsi14',
+  macd: 'market.analysis.macd',
+  momentum_24h: 'market.analysis.momentum24h',
+  liquidity: 'market.analysis.liquidityRatio',
 }
 
 export function IndicatorPanel({
   slug,
   symbol,
   interval,
-  onAskAi,
 }: {
   slug: string
   symbol: string
   interval: CandleInterval
-  onAskAi?: () => void
 }) {
   const { t } = useTranslation()
   const { price, compactCurrency, compactNumber, percent, relativeTime } = useFormat()
@@ -237,6 +247,39 @@ export function IndicatorPanel({
     fundamental.circulatingSupplyPct != null
       ? Math.max(0, Math.min(100, fundamental.circulatingSupplyPct))
       : null
+  /** One readable empty marker instead of a lone dash (PICKS #9). */
+  const noData = t('common.noData')
+  const priceOr = (value: number | null | undefined) =>
+    value == null || !Number.isFinite(value) ? noData : price(value)
+  /** Raw enum tokens from the API become display strings (PICKS #6). */
+  const factorText = (valueText: string) =>
+    valueText.replace(/\b(insufficient_data|moderate|high|low)\b/gi, (token) => {
+      switch (token.toLowerCase()) {
+        case 'insufficient_data':
+          return t('market.analysis.notEnoughData')
+        case 'moderate':
+          return t('market.analysis.liquidityModerate')
+        case 'high':
+          return t('market.analysis.liquidityHigh')
+        default:
+          return t('market.analysis.liquidityLow')
+      }
+    })
+  const showOscillators = hasFinite(technical.rsi14, technical.macdLine, technical.macdHistogram)
+  const showMovingAverages = hasFinite(
+    technical.sma7,
+    technical.sma25,
+    technical.ema12,
+    technical.ema26,
+    technical.bollingerPercentB,
+    technical.bollingerBandwidthPct,
+  )
+  const showQuantitative = hasFinite(
+    quantitative.periodReturnPct,
+    quantitative.annualizedVolatilityPct,
+    quantitative.maxDrawdownPct,
+    quantitative.sharpeLikeRatio,
+  )
 
   return (
     <Card className="enter-up enter-delay-2">
@@ -275,12 +318,6 @@ export function IndicatorPanel({
             </span>
             <TrendSignalBadge signal={data.trendSignal} />
           </div>
-          {onAskAi && (
-            <Button variant="outline" size="sm" onClick={onAskAi}>
-              <Sparkles aria-hidden className="size-3.5 text-link" />
-              {t('market.analysis.askAiAction')}
-            </Button>
-          )}
         </div>
       </CardHeader>
 
@@ -297,124 +334,161 @@ export function IndicatorPanel({
               <span>{t('analyst.methodologies.technical')}</span>
             </div>
 
-            {/* RSI 14 */}
-            <div className="flex flex-col gap-1.5 rounded-md border bg-card p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">{t('market.analysis.rsi14')}</span>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-sm font-semibold tabular-nums">
-                    {formatRatio(technical.rsi14, 1)}
-                  </span>
-                  {technical.rsiSignal && (
-                    <Badge
-                      variant={
-                        technical.rsiSignal === 'oversold'
-                          ? 'up'
-                          : technical.rsiSignal === 'overbought'
-                            ? 'down'
-                            : 'secondary'
-                      }
-                    >
-                      {technical.rsiSignal === 'oversold'
-                        ? t('market.analysis.rsiOversold')
-                        : technical.rsiSignal === 'overbought'
-                          ? t('market.analysis.rsiOverbought')
-                          : t('market.analysis.rsiNeutral')}
-                    </Badge>
+            {showOscillators ? (
+              <>
+                {/* RSI 14 */}
+                <div className="flex flex-col gap-1.5 rounded-md border bg-card p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {t('market.analysis.rsi14')}
+                    </span>
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-sm font-semibold tabular-nums">
+                        {technical.rsi14 != null ? formatRatio(technical.rsi14, 1) : noData}
+                      </span>
+                      {technical.rsi14 != null &&
+                        technical.rsiSignal &&
+                        technical.rsiSignal !== 'insufficient_data' && (
+                          <Badge
+                            variant={
+                              technical.rsiSignal === 'oversold'
+                                ? 'up'
+                                : technical.rsiSignal === 'overbought'
+                                  ? 'down'
+                                  : 'secondary'
+                            }
+                          >
+                            {technical.rsiSignal === 'oversold'
+                              ? t('market.analysis.rsiOversold')
+                              : technical.rsiSignal === 'overbought'
+                                ? t('market.analysis.rsiOverbought')
+                                : t('market.analysis.rsiNeutral')}
+                          </Badge>
+                        )}
+                    </div>
+                  </div>
+                  {technical.rsi14 != null && <RsiZoneBar rsi={technical.rsi14} />}
+                </div>
+
+                {/* MACD */}
+                <div className="flex flex-col gap-2 rounded-md border bg-card p-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {t('market.analysis.macd')}
+                    </span>
+                    {technical.macdState &&
+                      technical.macdState !== 'insufficient_data' && (
+                        <Badge
+                          variant={
+                            technical.macdState.toLowerCase().includes('bull')
+                              ? 'up'
+                              : technical.macdState.toLowerCase().includes('bear')
+                                ? 'down'
+                                : 'secondary'
+                          }
+                        >
+                          {technical.macdState.toLowerCase().includes('bull')
+                            ? t('market.analysis.macdBullish')
+                            : technical.macdState.toLowerCase().includes('bear')
+                              ? t('market.analysis.macdBearish')
+                              : t('market.analysis.macdNeutral')}
+                        </Badge>
+                      )}
+                  </div>
+                  {hasFinite(
+                    technical.macdLine,
+                    technical.macdSignal,
+                    technical.macdHistogram,
+                  ) ? (
+                    <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
+                      <div>
+                        <div className="text-muted-foreground">MACD</div>
+                        <div className="font-medium">
+                          {technical.macdLine != null
+                            ? formatMacdNumber(technical.macdLine)
+                            : noData}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">Signal</div>
+                        <div className="font-medium">
+                          {technical.macdSignal != null
+                            ? formatMacdNumber(technical.macdSignal)
+                            : noData}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-muted-foreground">Hist</div>
+                        <div
+                          className={cn(
+                            'font-medium',
+                            (technical.macdHistogram ?? 0) > 0
+                              ? 'text-up'
+                              : (technical.macdHistogram ?? 0) < 0
+                                ? 'text-down'
+                                : '',
+                          )}
+                        >
+                          {technical.macdHistogram != null
+                            ? formatMacdNumber(technical.macdHistogram)
+                            : noData}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">{noData}</p>
                   )}
                 </div>
-              </div>
-              <RsiZoneBar rsi={technical.rsi14} />
-            </div>
+              </>
+            ) : null}
 
-            {/* MACD */}
-            <div className="flex flex-col gap-2 rounded-md border bg-card p-3">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs text-muted-foreground">{t('market.analysis.macd')}</span>
-                {technical.macdState && (
-                  <Badge
-                    variant={
-                      technical.macdState.toLowerCase().includes('bull')
-                        ? 'up'
-                        : technical.macdState.toLowerCase().includes('bear')
-                          ? 'down'
-                          : 'secondary'
-                    }
-                  >
-                    {technical.macdState.toLowerCase().includes('bull')
-                      ? t('market.analysis.macdBullish')
-                      : technical.macdState.toLowerCase().includes('bear')
-                        ? t('market.analysis.macdBearish')
-                        : t('market.analysis.macdNeutral')}
-                  </Badge>
-                )}
-              </div>
-              <div className="grid grid-cols-3 gap-2 text-xs tabular-nums">
-                <div>
-                  <div className="text-muted-foreground">MACD</div>
-                  <div className="font-medium">{formatMacdNumber(technical.macdLine)}</div>
+            {/* Moving Averages & Bollinger */}
+            {showMovingAverages ? (
+              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border">
+                <div className="bg-card px-3 py-2">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t('market.analysis.sma7')} / {t('market.analysis.sma25')}
+                  </div>
+                  <div className="text-xs font-medium tabular-nums">
+                    {priceOr(technical.sma7)} / {priceOr(technical.sma25)}
+                  </div>
                 </div>
-                <div>
-                  <div className="text-muted-foreground">Signal</div>
-                  <div className="font-medium">{formatMacdNumber(technical.macdSignal)}</div>
+                <div className="bg-card px-3 py-2">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t('market.analysis.ema12')} / {t('market.analysis.ema26')}
+                  </div>
+                  <div className="text-xs font-medium tabular-nums">
+                    {priceOr(technical.ema12)} / {priceOr(technical.ema26)}
+                  </div>
                 </div>
-                <div>
-                  <div className="text-muted-foreground">Hist</div>
-                  <div
-                    className={cn(
-                      'font-medium',
-                      (technical.macdHistogram ?? 0) > 0
-                        ? 'text-up'
-                        : (technical.macdHistogram ?? 0) < 0
-                          ? 'text-down'
-                          : '',
-                    )}
-                  >
-                    {formatMacdNumber(technical.macdHistogram)}
+                <div className="bg-card px-3 py-2">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t('market.analysis.percentB')}
+                  </div>
+                  <div className="text-xs font-medium tabular-nums">
+                    {technical.bollingerPercentB != null
+                      ? `${(technical.bollingerPercentB * 100).toFixed(1)}%`
+                      : noData}
+                  </div>
+                </div>
+                <div className="bg-card px-3 py-2">
+                  <div className="text-[11px] text-muted-foreground">
+                    {t('market.analysis.bandwidth')}
+                  </div>
+                  <div className="text-xs font-medium tabular-nums">
+                    {technical.bollingerBandwidthPct != null
+                      ? `${technical.bollingerBandwidthPct.toFixed(2)}%`
+                      : noData}
                   </div>
                 </div>
               </div>
-            </div>
+            ) : null}
 
-            {/* Moving Averages & Bollinger */}
-            <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border">
-              <div className="bg-card px-3 py-2">
-                <div className="text-[11px] text-muted-foreground">
-                  {t('market.analysis.sma7')} / {t('market.analysis.sma25')}
-                </div>
-                <div className="text-xs font-medium tabular-nums">
-                  {price(technical.sma7)} / {price(technical.sma25)}
-                </div>
-              </div>
-              <div className="bg-card px-3 py-2">
-                <div className="text-[11px] text-muted-foreground">
-                  {t('market.analysis.ema12')} / {t('market.analysis.ema26')}
-                </div>
-                <div className="text-xs font-medium tabular-nums">
-                  {price(technical.ema12)} / {price(technical.ema26)}
-                </div>
-              </div>
-              <div className="bg-card px-3 py-2">
-                <div className="text-[11px] text-muted-foreground">
-                  {t('market.analysis.percentB')}
-                </div>
-                <div className="text-xs font-medium tabular-nums">
-                  {technical.bollingerPercentB != null
-                    ? `${(technical.bollingerPercentB * 100).toFixed(1)}%`
-                    : EMPTY}
-                </div>
-              </div>
-              <div className="bg-card px-3 py-2">
-                <div className="text-[11px] text-muted-foreground">
-                  {t('market.analysis.bandwidth')}
-                </div>
-                <div className="text-xs font-medium tabular-nums">
-                  {technical.bollingerBandwidthPct != null
-                    ? `${technical.bollingerBandwidthPct.toFixed(2)}%`
-                    : EMPTY}
-                </div>
-              </div>
-            </div>
+            {!showOscillators && !showMovingAverages && (
+              <p className="rounded-md border border-dashed px-3 py-4 text-xs text-muted-foreground">
+                {noData}
+              </p>
+            )}
 
             {/* Support / Resistance */}
             <div className="flex flex-col gap-1.5 rounded-md border bg-card p-3">
@@ -423,8 +497,8 @@ export function IndicatorPanel({
                 <span>{t('market.analysis.resistance')}</span>
               </div>
               <div className="flex items-center justify-between text-xs font-medium tabular-nums">
-                <span className="text-up">{price(technical.supportLevel)}</span>
-                <span className="text-down">{price(technical.resistanceLevel)}</span>
+                <span className="text-up">{priceOr(technical.supportLevel)}</span>
+                <span className="text-down">{priceOr(technical.resistanceLevel)}</span>
               </div>
               <SupportResistanceBar
                 priceValue={data.price}
@@ -441,82 +515,83 @@ export function IndicatorPanel({
               <span>{t('market.analysis.compositeScore')}</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-1">
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
-                <span className="text-xs text-muted-foreground">
-                  {t('market.analysis.periodReturn')}
-                </span>
-                <span
-                  className={cn(
-                    'text-sm font-semibold tabular-nums',
-                    (quantitative.periodReturnPct ?? 0) > 0
-                      ? 'text-up'
-                      : (quantitative.periodReturnPct ?? 0) < 0
-                        ? 'text-down'
-                        : '',
-                  )}
-                >
-                  {percent(quantitative.periodReturnPct)}
-                </span>
-              </div>
+            {showQuantitative ? (
+              <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-1">
+                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                  <span className="text-xs text-muted-foreground">
+                    {t('market.analysis.periodReturn')}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-sm font-semibold tabular-nums',
+                      (quantitative.periodReturnPct ?? 0) > 0
+                        ? 'text-up'
+                        : (quantitative.periodReturnPct ?? 0) < 0
+                          ? 'text-down'
+                          : '',
+                    )}
+                  >
+                    {quantitative.periodReturnPct != null
+                      ? percent(quantitative.periodReturnPct)
+                      : noData}
+                  </span>
+                </div>
 
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
-                <span className="text-xs text-muted-foreground">
-                  {t('market.analysis.volatility')}
-                </span>
-                <span className="text-sm font-semibold tabular-nums">
-                  {quantitative.annualizedVolatilityPct != null
-                    ? `${quantitative.annualizedVolatilityPct.toFixed(2)}%`
-                    : EMPTY}
-                </span>
-              </div>
+                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                  <span className="text-xs text-muted-foreground">
+                    {t('market.analysis.volatility')}
+                  </span>
+                  <span className="text-sm font-semibold tabular-nums">
+                    {quantitative.annualizedVolatilityPct != null
+                      ? `${quantitative.annualizedVolatilityPct.toFixed(2)}%`
+                      : noData}
+                  </span>
+                </div>
 
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
-                <span className="text-xs text-muted-foreground">
-                  {t('market.analysis.maxDrawdown')}
-                </span>
-                <span className="text-sm font-semibold text-down tabular-nums">
-                  {quantitative.maxDrawdownPct != null
-                    ? `${quantitative.maxDrawdownPct.toFixed(2)}%`
-                    : EMPTY}
-                </span>
-              </div>
+                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                  <span className="text-xs text-muted-foreground">
+                    {t('market.analysis.maxDrawdown')}
+                  </span>
+                  <span className="text-sm font-semibold text-down tabular-nums">
+                    {quantitative.maxDrawdownPct != null
+                      ? `${quantitative.maxDrawdownPct.toFixed(2)}%`
+                      : noData}
+                  </span>
+                </div>
 
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
-                <span className="text-xs text-muted-foreground">
-                  {t('market.analysis.sharpe')}
-                </span>
-                <span
-                  className={cn(
-                    'text-sm font-semibold tabular-nums',
-                    (quantitative.sharpeLikeRatio ?? 0) > 0
-                      ? 'text-up'
-                      : (quantitative.sharpeLikeRatio ?? 0) < 0
-                        ? 'text-down'
-                        : '',
-                  )}
-                >
-                  {formatRatio(quantitative.sharpeLikeRatio, 2)}
-                </span>
+                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                  <span className="text-xs text-muted-foreground">
+                    {t('market.analysis.sharpe')}
+                  </span>
+                  <span
+                    className={cn(
+                      'text-sm font-semibold tabular-nums',
+                      (quantitative.sharpeLikeRatio ?? 0) > 0
+                        ? 'text-up'
+                        : (quantitative.sharpeLikeRatio ?? 0) < 0
+                          ? 'text-down'
+                          : '',
+                    )}
+                  >
+                    {quantitative.sharpeLikeRatio != null
+                      ? formatRatio(quantitative.sharpeLikeRatio, 2)
+                      : noData}
+                  </span>
+                </div>
               </div>
-
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
-                <span className="text-xs text-muted-foreground">
-                  {t('market.coinStats.high24h')} / {t('market.coinStats.low24h')}
-                </span>
-                <span className="text-sm font-medium tabular-nums">
-                  {quantitative.range24hPct != null
-                    ? `${quantitative.range24hPct.toFixed(2)}%`
-                    : EMPTY}
-                </span>
-              </div>
-            </div>
+            ) : (
+              <p className="rounded-md border border-dashed px-3 py-4 text-xs text-muted-foreground">
+                {noData}
+              </p>
+            )}
 
             <div className="mt-auto rounded-md border bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
               <div className="flex items-center justify-between">
                 <span>{t('market.analysis.bollinger')}</span>
                 <span className="font-medium text-foreground tabular-nums">
-                  {price(technical.bollingerLower)} đến {price(technical.bollingerUpper)}
+                  {technical.bollingerLower != null && technical.bollingerUpper != null
+                    ? `${price(technical.bollingerLower)} đến ${price(technical.bollingerUpper)}`
+                    : noData}
                 </span>
               </div>
             </div>
@@ -539,19 +614,20 @@ export function IndicatorPanel({
                   <span className="text-sm font-semibold tabular-nums">
                     {fundamental.liquidityRatioPct != null
                       ? `${fundamental.liquidityRatioPct.toFixed(2)}%`
-                      : EMPTY}
+                      : noData}
                   </span>
-                  {fundamental.liquidityTier && (
-                    <Badge variant="outline">
-                      {fundamental.liquidityTier.toLowerCase() === 'high'
-                        ? t('market.analysis.liquidityHigh')
-                        : fundamental.liquidityTier.toLowerCase() === 'moderate'
-                          ? t('market.analysis.liquidityModerate')
-                          : fundamental.liquidityTier.toLowerCase() === 'low'
-                            ? t('market.analysis.liquidityLow')
-                            : fundamental.liquidityTier}
-                    </Badge>
-                  )}
+                  {fundamental.liquidityTier &&
+                    fundamental.liquidityTier !== 'insufficient_data' && (
+                      <Badge variant="outline">
+                        {fundamental.liquidityTier.toLowerCase() === 'high'
+                          ? t('market.analysis.liquidityHigh')
+                          : fundamental.liquidityTier.toLowerCase() === 'moderate'
+                            ? t('market.analysis.liquidityModerate')
+                            : fundamental.liquidityTier.toLowerCase() === 'low'
+                              ? t('market.analysis.liquidityLow')
+                              : fundamental.liquidityTier}
+                      </Badge>
+                    )}
                 </div>
               </div>
 
@@ -562,26 +638,33 @@ export function IndicatorPanel({
                     {t('market.analysis.supplyProgress')}
                   </span>
                   <span className="font-semibold tabular-nums">
-                    {supplyPct != null ? `${supplyPct.toFixed(1)}%` : EMPTY}
+                    {supplyPct != null ? `${supplyPct.toFixed(1)}%` : noData}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    aria-hidden
-                    className="h-full rounded-full bg-primary"
-                    style={{ width: `${supplyPct ?? 0}%` }}
-                  />
-                </div>
-                <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
-                  <span>
-                    {compactNumber(fundamental.circulatingSupply)} {upperSymbol}
-                  </span>
-                  <span>
-                    {fundamental.maxSupply == null
-                      ? '∞'
-                      : `${compactNumber(fundamental.maxSupply)} ${upperSymbol}`}
-                  </span>
-                </div>
+                {supplyPct != null ? (
+                  <>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
+                      <div
+                        aria-hidden
+                        className="h-full rounded-full bg-primary"
+                        style={{ width: `${supplyPct}%` }}
+                      />
+                    </div>
+                    <div className="flex justify-between text-[11px] text-muted-foreground tabular-nums">
+                      <span>
+                        {fundamental.circulatingSupply != null
+                          ? compactNumber(fundamental.circulatingSupply)
+                          : noData}{' '}
+                        {fundamental.circulatingSupply != null && upperSymbol}
+                      </span>
+                      <span>
+                        {fundamental.maxSupply == null
+                          ? '∞'
+                          : `${compactNumber(fundamental.maxSupply)} ${upperSymbol}`}
+                      </span>
+                    </div>
+                  </>
+                ) : null}
               </div>
 
               <div className="flex items-center justify-between bg-card px-3.5 py-3">
@@ -589,8 +672,9 @@ export function IndicatorPanel({
                   {t('market.analysis.fdvRatio')}
                 </span>
                 <span className="text-sm font-medium tabular-nums">
-                  {compactCurrency(fundamental.fdv)}
-                  {fundamental.fdvToMcapRatio != null &&
+                  {fundamental.fdv != null ? compactCurrency(fundamental.fdv) : noData}
+                  {fundamental.fdv != null &&
+                    fundamental.fdvToMcapRatio != null &&
                     ` (${fundamental.fdvToMcapRatio.toFixed(2)}x)`}
                 </span>
               </div>
@@ -602,39 +686,47 @@ export function IndicatorPanel({
                 <span className="text-sm font-semibold text-down tabular-nums">
                   {fundamental.athDrawdownPct != null
                     ? `${fundamental.athDrawdownPct.toFixed(2)}%`
-                    : EMPTY}
+                    : noData}
                 </span>
               </div>
             </div>
           </section>
         </div>
 
-        {/* Factor Signals */}
+        {/* Evidence & underlying metrics: a two-column table instead of a tag strip (PICKS #6). */}
         {data.factors.length > 0 && (
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-semibold text-muted-foreground">
               {t('analyst.evidenceTitle')}
             </h3>
-            <div className="flex flex-wrap gap-2">
-              {data.factors.map((factor) => {
-                const Icon =
-                  factor.impact === 'positive'
-                    ? TrendingUp
-                    : factor.impact === 'negative'
-                      ? TrendingDown
-                      : Minus
-                return (
-                  <Badge
-                    key={factor.key}
-                    variant={FactorBadge({ impact: factor.impact })}
-                    className="gap-1.5 px-2.5 py-1 text-xs"
-                  >
-                    <Icon aria-hidden className="size-3" />
-                    <span>{factor.label}:</span>
-                    <span className="font-semibold">{factor.valueText}</span>
-                  </Badge>
-                )
-              })}
+            <div className="overflow-hidden rounded-lg border">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b bg-muted/40 text-xs text-muted-foreground">
+                    <th scope="col" className="px-3 py-2 text-left font-medium">
+                      {t('market.analysis.factorName')}
+                    </th>
+                    <th scope="col" className="px-3 py-2 text-right font-medium">
+                      {t('market.analysis.factorValue')}
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.factors.map((factor) => {
+                    const labelKey = FACTOR_LABEL_KEYS[factor.key]
+                    return (
+                      <tr key={factor.key} className="border-b last:border-0">
+                        <td className="px-3 py-2 text-muted-foreground">
+                          {labelKey ? t(labelKey) : factor.label}
+                        </td>
+                        <td className="px-3 py-2 text-right font-medium tabular-nums">
+                          {factorText(factor.valueText)}
+                        </td>
+                      </tr>
+                    )
+                  })}
+                </tbody>
+              </table>
             </div>
           </div>
         )}

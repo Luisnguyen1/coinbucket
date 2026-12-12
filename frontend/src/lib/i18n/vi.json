@@ -9,7 +9,8 @@
     "switchToLightTheme": "Chuyển sang giao diện sáng",
     "switchToDarkTheme": "Chuyển sang giao diện tối",
     "close": "Đóng",
-    "none": "Chưa có"
+    "none": "Chưa có",
+    "noData": "Chưa có dữ liệu"
   },
   "nav": {
     "primary": "Điều hướng chính",
@@ -121,7 +122,11 @@
       "compareAction": "So sánh với đồng khác",
       "askAiAction": "Phân tích bằng AI",
       "overlays": "Lớp chỉ báo biểu đồ",
-      "insufficientData": "Chưa đủ dữ liệu nến để tính chỉ báo này."
+      "insufficientData": "Chưa đủ dữ liệu nến để tính chỉ báo này.",
+      "notEnoughData": "Chưa đủ dữ liệu",
+      "momentum24h": "Đà tăng 24h",
+      "factorName": "Chỉ số",
+      "factorValue": "Chứng cứ"
     },
     "converter": {
       "title": "Quy đổi Giá Tham khảo",

@@ -13,6 +13,7 @@ import { useTranslation } from 'react-i18next'
 
 import type { CoinDetail } from '@/lib/api/types'
 import { useFormat } from '@/lib/format'
+import { cn } from '@/lib/utils'
 
 type StatTile = {
   label: string
@@ -61,7 +62,7 @@ export function CoinStats({ coin }: { coin: CoinDetail }) {
     },
     {
       label: t('market.coinStats.ath'),
-      value: coin.ath == null ? '—' : price(coin.ath),
+      value: coin.ath == null ? t('common.noData') : price(coin.ath),
       sub: coin.ath == null ? undefined : date(coin.athDate),
       icon: TrendingUp,
     },
@@ -82,11 +83,15 @@ export function CoinStats({ coin }: { coin: CoinDetail }) {
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs text-muted-foreground">{tile.label}</span>
               <span className="truncate text-sm font-medium tabular-nums">{tile.value}</span>
-              {tile.sub && (
-                <span className="truncate text-[11px] text-muted-foreground tabular-nums">
-                  {tile.sub}
-                </span>
-              )}
+              <span
+                aria-hidden={!tile.sub}
+                className={cn(
+                  'truncate text-[11px] tabular-nums text-muted-foreground',
+                  !tile.sub && 'invisible',
+                )}
+              >
+                {tile.sub ?? '\u00a0'}
+              </span>
             </div>
           </div>
         )

@@ -274,7 +274,7 @@ export function OscillatorChart({
           <span className="text-xs font-semibold text-muted-foreground">
             {t('market.oscillator.title')}
           </span>
-          {tab === 'rsi' ? (
+          {hasDataForTab && (tab === 'rsi' ? (
             <div className="flex items-center gap-2 text-xs tabular-nums">
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ backgroundColor: AMBER }} />
@@ -322,7 +322,7 @@ export function OscillatorChart({
                 </span>
               </span>
             </div>
-          )}
+          ))}
         </div>
 
         <div
