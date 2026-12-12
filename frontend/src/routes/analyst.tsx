@@ -238,7 +238,7 @@ function AnalystPage() {
 
       <div className="grid gap-5 lg:grid-cols-[260px_1fr] print:grid-cols-1">
         {/* Recent Sessions Sidebar */}
-        <aside className="flex flex-col gap-2 rounded-lg border bg-card p-3 lg:h-[calc(100dvh-14rem)] lg:overflow-y-auto print:hidden">
+        <aside className="flex flex-col gap-2 rounded-lg border bg-card p-3 lg:h-[calc(100dvh-13rem)] lg:min-h-[600px] lg:overflow-y-auto print:hidden">
           <div className="flex items-center justify-between px-1 pb-1">
             <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
               {t('analyst.historyTitle')}
@@ -298,7 +298,7 @@ function AnalystPage() {
         </aside>
 
         {/* Active AI Analyst Workspace */}
-        <section className="flex min-h-[680px] flex-col">
+        <section className="flex min-h-[600px] min-w-0 flex-col lg:h-[calc(100dvh-13rem)] lg:min-h-[600px] print:h-auto print:min-h-0">
           <AiAnalystPanel
             focusSlugs={activeThread.focusSlugs}
             onFocusSlugsChange={(nextSlugs) =>

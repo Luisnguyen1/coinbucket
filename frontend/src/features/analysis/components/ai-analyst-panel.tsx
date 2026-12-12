@@ -218,23 +218,24 @@ export function CoinSearchPopover({
 function GroundedDataStrip({
   coins,
   isLoading,
-  compact,
+  expanded,
+  onToggle,
 }: {
   coins: CoinAnalysisDto[]
   isLoading: boolean
-  compact?: boolean
+  expanded: boolean
+  onToggle: () => void
 }) {
   const { t } = useTranslation()
   const { price, percent } = useFormat()
-  const [expanded, setExpanded] = useState(!compact)
 
   if (coins.length === 0 && !isLoading) return null
 
   return (
-    <div className="rounded-lg border bg-background/50">
+    <div className="shrink-0 rounded-lg border bg-background/50">
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={onToggle}
         className="flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground"
       >
         <span className="flex items-center gap-1.5">
@@ -254,7 +255,7 @@ function GroundedDataStrip({
       </button>
 
       {expanded && (
-        <div className="border-t px-3 py-2.5">
+        <div className="max-h-56 overflow-y-auto border-t px-3 py-2.5">
           {isLoading && coins.length === 0 ? (
             <div className="grid gap-2 sm:grid-cols-2">
               <Skeleton className="h-14 rounded-md" />
@@ -457,7 +458,13 @@ export function AiAnalystPanel({
   const [draft, setDraft] = useState('')
   const [copiedId, setCopiedId] = useState<string | null>(null)
   const [methodologyOpen, setMethodologyOpen] = useState(false)
-  const scrollEndRef = useRef<HTMLDivElement>(null)
+  const [stripExpandedOverride, setStripExpandedOverride] = useState<boolean | null>(null)
+  const chatContainerRef = useRef<HTMLDivElement>(null)
+  const latestAssistantRef = useRef<HTMLDivElement>(null)
+  const prevScrollStateRef = useRef<{ lastId: string | undefined; pending: boolean }>({
+    lastId: messages[messages.length - 1]?.id,
+    pending: false,
+  })
 
   const singleSlug = focusSlugs.length === 1 ? (focusSlugs[0] ?? '') : ''
   const singleQuery = useCoinAnalysis(singleSlug, interval)
@@ -471,10 +478,35 @@ export function AiAnalystPanel({
   const groundedLoading =
     focusSlugs.length === 1 ? singleQuery.isFetching : compareQuery.isFetching
   const chatMutation = useAiAnalysisChat()
+  const isStripExpanded = stripExpandedOverride ?? (!compact && messages.length === 0)
+
+  const latestAssistant = useMemo(
+    () => [...messages].reverse().find((m) => m.role === 'assistant'),
+    [messages],
+  )
 
   useEffect(() => {
-    scrollEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' })
-  }, [messages.length, chatMutation.isPending])
+    const container = chatContainerRef.current
+    if (!container) return
+
+    const lastMsg = messages[messages.length - 1]
+    const prev = prevScrollStateRef.current
+    const lastIdChanged = lastMsg?.id !== prev.lastId
+    const startedPending = chatMutation.isPending && !prev.pending
+    prevScrollStateRef.current = { lastId: lastMsg?.id, pending: chatMutation.isPending }
+
+    if (!lastIdChanged && !startedPending) return
+
+    if (lastIdChanged && lastMsg?.role === 'assistant' && latestAssistantRef.current) {
+      const containerRect = container.getBoundingClientRect()
+      const msgRect = latestAssistantRef.current.getBoundingClientRect()
+      const targetTop = container.scrollTop + (msgRect.top - containerRect.top) - 12
+      container.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' })
+      return
+    }
+
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' })
+  }, [messages, chatMutation.isPending])
 
   const starterPrompts = useMemo(() => {
     const coinsLabel =
@@ -621,15 +653,10 @@ export function AiAnalystPanel({
     void sendMessage(lastUser.content)
   }
 
-  const latestAssistant = useMemo(
-    () => [...messages].reverse().find((m) => m.role === 'assistant'),
-    [messages],
-  )
-
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
       {/* Controls block */}
-      <div className="flex flex-col gap-2.5 rounded-lg border bg-card p-3 print:hidden">
+      <div className="flex shrink-0 flex-col gap-2.5 rounded-lg border bg-card p-3 print:hidden">
         {/* Methodology pills */}
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('analyst.methodologyLabel')}>
           {METHODOLOGIES.map(({ id, icon: Icon }) => {
@@ -752,14 +779,16 @@ export function AiAnalystPanel({
       <GroundedDataStrip
         coins={groundedCoins}
         isLoading={groundedLoading}
-        compact={compact}
+        expanded={isStripExpanded}
+        onToggle={() => setStripExpandedOverride(!isStripExpanded)}
       />
 
       {/* Chat Thread */}
       <div
+        ref={chatContainerRef}
         className={cn(
-          'flex flex-col gap-3 rounded-lg border bg-card p-3 sm:p-4',
-          compact ? 'min-h-0 flex-1 overflow-y-auto' : 'min-h-[440px] flex-1 overflow-y-auto',
+          'flex flex-1 flex-col gap-3 overflow-y-auto rounded-lg border bg-card p-3 sm:p-4 print:overflow-visible',
+          compact ? 'min-h-0' : 'min-h-[360px] lg:min-h-0',
         )}
       >
         {messages.length === 0 ? (
@@ -798,6 +827,7 @@ export function AiAnalystPanel({
               ) : (
                 <div
                   key={msg.id}
+                  ref={msg.id === latestAssistant?.id ? latestAssistantRef : undefined}
                   className="flex flex-col gap-2 rounded-lg border bg-background/50 p-3.5"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
@@ -906,7 +936,6 @@ export function AiAnalystPanel({
                 </div>
               )}
 
-            <div ref={scrollEndRef} />
           </div>
         )}
       </div>
@@ -917,7 +946,7 @@ export function AiAnalystPanel({
           event.preventDefault()
           void sendMessage(draft)
         }}
-        className="flex flex-col gap-2 rounded-lg border bg-card p-2.5 print:hidden"
+        className="flex shrink-0 flex-col gap-2 rounded-lg border bg-card p-2.5 print:hidden"
       >
         <div className="flex items-end gap-2">
           <textarea
