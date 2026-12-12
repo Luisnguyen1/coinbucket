@@ -14,7 +14,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import type { CoinSort, CoinSummary } from '@/lib/api/types'
-import { useFormat } from '@/lib/format'
+import { EMPTY, useFormat } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { CoinIcon } from './coin-icon'
@@ -204,7 +204,7 @@ export function CoinTable({
                 )}
               </TableRow>
             ))
-          : coins.map((coin) => {
+          : coins.map((coin, index) => {
               const series = sparklines?.[coin.slug]
               const isCompareSelected = selectedCompareSlugs?.has(coin.slug) ?? false
               const isCompareDisabled =
@@ -226,7 +226,7 @@ export function CoinTable({
                     </TableCell>
                   )}
                   <TableCell className="hidden text-[13px] text-muted-foreground tabular-nums sm:table-cell">
-                    {coin.rank ?? '—'}
+                    {index + 1}
                   </TableCell>
                   <TableCell>
                     <Link
@@ -267,7 +267,7 @@ export function CoinTable({
                       {series ? (
                         <Sparkline prices={series} className="ml-auto h-8 w-[120px]" />
                       ) : (
-                        <span className="text-muted-foreground/50">{t('common.none')}</span>
+                        <span className="text-muted-foreground/50">{EMPTY}</span>
                       )}
                     </TableCell>
                   )}
