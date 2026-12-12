@@ -7,7 +7,8 @@
     "currency": "Display currency",
     "liveFeed": "Real-time price feed",
     "switchToLightTheme": "Switch to light theme",
-    "switchToDarkTheme": "Switch to dark theme"
+    "switchToDarkTheme": "Switch to dark theme",
+    "close": "Close"
   },
   "nav": {
     "primary": "Primary navigation",
@@ -1702,5 +1703,13 @@
       "athDrawdown": "ATH Drawdown",
       "score": "Score & Trend"
     }
+  },
+  "errors": {
+    "sessionExpired": "Your session expired. Sign in again to continue.",
+    "forbidden": "You do not have access to this area.",
+    "notFound": "This item no longer exists.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "server": "The server could not answer. Try again shortly.",
+    "network": "Could not reach the server. Check your connection."
   }
 }

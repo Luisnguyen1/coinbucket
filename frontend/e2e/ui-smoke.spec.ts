@@ -57,6 +57,12 @@ const ROUTES: Route[] = [
   { path: '/admin/kyc/limits', name: 'Quản trị: hạn mức KYC', auth: true },
 ]
 
+/** `SMOKE_ONLY=/coins,/login` narrows the run to one package's routes. */
+const ONLY = process.env.SMOKE_ONLY
+  ? new RegExp(process.env.SMOKE_ONLY.split(',').map((p) => p.trim().replace(/[/.]/g, '\\$&')).join('|'))
+  : null
+const SELECTED = ONLY ? ROUTES.filter((r) => ONLY.test(r.path)) : ROUTES
+
 const DESTRUCTIVE = /(đăng xuất|log ?out|xóa|xoá|delete|remove|hủy|huỷ|revoke|thu hồi|tắt|disable|deactivate)/i
 const NOISE_4XX = /\/api\/auth\/refresh$|\/hubs\/|\/api\/market\/fx$/
 
@@ -92,9 +98,9 @@ function flush(done: number) {
   const out = [
     '# NÚT TRƯỚC — kiểm nút/route trước khi sửa UI (Hallmark CB4-0)',
     '',
-    `- Chạy: ${new Date().toISOString()} · Playwright (channel chrome) · ${ROUTES.length} route · tài khoản **demo@coinbucket.local** (không dùng tài khoản thật).`,
+    `- Chạy: ${new Date().toISOString()} · Playwright (channel chrome) · ${SELECTED.length} route · tài khoản **demo@coinbucket.local** (không dùng tài khoản thật).`,
     '- Nguồn: `frontend/e2e/ui-smoke.spec.ts` · lệnh: `npx playwright test`.',
-    `- Đã đi qua: **${Math.min(done, ROUTES.length)}/${ROUTES.length} route**${done < ROUTES.length ? ' (lượt chạy chưa xong: bảng dưới là phần đã chạy)' : ''}.`,
+    `- Đã đi qua: **${Math.min(done, SELECTED.length)}/${SELECTED.length} route**${done < SELECTED.length ? ' (lượt chạy chưa xong: bảng dưới là phần đã chạy)' : ''}.`,
     '',
     `Tổng: **${issues.length} phát hiện** trên ${rows.length} phép kiểm.`,
     '',
@@ -118,15 +124,13 @@ async function loginDemo(page: Page) {
   await page.waitForTimeout(1200)
 }
 
-/** Client-side navigation, because the access token lives in memory. */
+/** Client-side navigation, because the access token lives in memory. A plain
+ * anchor click counts as a document load, which drops that token and spends a
+ * refresh token (the API rate-limits refresh, so later routes fall to /login). */
 async function clientGoto(page: Page, to: string) {
   await page.evaluate((href) => {
-    const a = document.createElement('a')
-    a.href = href
-    a.style.display = 'none'
-    document.body.appendChild(a)
-    a.click()
-    a.remove()
+    history.pushState({}, '', href)
+    window.dispatchEvent(new PopStateEvent('popstate', { state: window.history.state }))
   }, to)
 }
 
@@ -209,6 +213,8 @@ async function probeRoute(page: Page, route: Route) {
     if (dialogsAfter > dialogsBefore) {
       await page.keyboard.press('Escape')
       await page.waitForTimeout(250)
+      const leftOpen = await page.locator('[role="dialog"]').count()
+      if (leftOpen >= dialogsAfter) add(route.path, `dialog từ nút "${label}"`, 'Escape đóng được', `${leftOpen} còn mở`, 'không đóng được')
     }
     if (page.url() !== urlAfter) break
   }
@@ -327,8 +333,8 @@ test('ui smoke across every route', async ({ browser }) => {
 
   flush(0)
 
-  for (let r = 0; r < ROUTES.length; r++) {
-    const route = ROUTES[r]
+  for (let r = 0; r < SELECTED.length; r++) {
+    const route = SELECTED[r]
     let page: Page | null = null
     try {
       page = await context.newPage()
@@ -345,10 +351,62 @@ test('ui smoke across every route', async ({ browser }) => {
       }
     }
     flush(r + 1)
-    console.log(`smoke: ${r + 1}/${ROUTES.length} ${route.path}`)
+    console.log(`smoke: ${r + 1}/${SELECTED.length} ${route.path}`)
   }
 
-  const issues = flush(ROUTES.length)
+  const issues = flush(SELECTED.length)
   console.log(`smoke: ${issues} issues, report at ${OUT}`)
+  await context.close()
+})
+
+/**
+ * Narrow-width pass: every selected route at 390 and 768, measured for a page
+ * that scrolls sideways. Cheaper than the button walk, so it runs per package.
+ */
+test('no horizontal spill at 390 and 768', async ({ browser }) => {
+  test.setTimeout(900_000)
+  const context: BrowserContext = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
+  const findings: string[] = []
+  const checked: string[] = []
+
+  await page.goto('/login')
+  await page.waitForTimeout(900)
+  await page.getByRole('button', { name: /demo/i }).first().click({ timeout: 8000 }).catch(() => {})
+  await page.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 25_000 }).catch(() => {})
+  await page.waitForTimeout(1200)
+
+  for (const route of SELECTED) {
+    try {
+      await clientGoto(page, route.path)
+      await page.waitForTimeout(650)
+      for (const width of [390, 768]) {
+        await page.setViewportSize({ width, height: 844 })
+        await page.waitForTimeout(400)
+        const spill = await page.evaluate(
+          () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+        )
+        checked.push(`${route.path} @${width}`)
+        if (spill > 1) findings.push(`| ${route.path} | ${width}px | 0 | ${spill}px | tràn ngang |`)
+      }
+    } catch (e) {
+      findings.push(`| ${route.path} | — | đi qua được | ${String(e).slice(0, 90)} | lỗi khi chạy |`)
+    }
+  }
+
+  const out = [
+    '# NÚT HẸP — tràn ngang ở 390 và 768 (Hallmark)',
+    '',
+    `- Chạy: ${new Date().toISOString()} · Playwright (channel chrome) · ${SELECTED.length} route × 2 cỡ.`,
+    `- Đã đo: **${checked.length}** phép kiểm.`,
+    '',
+    `Tổng: **${findings.length} phát hiện**.`,
+    '',
+    '| Trang | Cỡ | Mong đợi | Thực tế | Lỗi |',
+    '| --- | --- | --- | --- | --- |',
+    ...(findings.length ? findings : ['| — | — | không tràn | không tràn | — |']),
+  ].join('\n')
+  writeFileSync(process.env.SMOKE_NARROW_REPORT ?? 'C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\NUT_HANP.md', out, 'utf8')
+  console.log(`narrow: ${findings.length} spill(s) across ${checked.length} checks`)
   await context.close()
 })

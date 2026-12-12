@@ -7,7 +7,8 @@
     "currency": "Đơn vị tiền tệ",
     "liveFeed": "Nguồn cấp giá trực tiếp",
     "switchToLightTheme": "Chuyển sang giao diện sáng",
-    "switchToDarkTheme": "Chuyển sang giao diện tối"
+    "switchToDarkTheme": "Chuyển sang giao diện tối",
+    "close": "Đóng"
   },
   "nav": {
     "primary": "Điều hướng chính",
@@ -1702,5 +1703,13 @@
       "athDrawdown": "Cách ATH",
       "score": "Điểm & Xu hướng"
     }
+  },
+  "errors": {
+    "sessionExpired": "Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục.",
+    "forbidden": "Bạn không có quyền vào khu vực này.",
+    "notFound": "Mục này không còn tồn tại.",
+    "rateLimited": "Bạn thao tác quá nhanh. Chờ một chút rồi thử lại.",
+    "server": "Máy chủ chưa trả lời được. Thử lại sau ít phút.",
+    "network": "Không kết nối được máy chủ. Kiểm tra mạng giúp mình."
   }
 }
