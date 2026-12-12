@@ -410,3 +410,90 @@ test('no horizontal spill at 390 and 768', async ({ browser }) => {
   console.log(`narrow: ${findings.length} spill(s) across ${checked.length} checks`)
   await context.close()
 })
+
+/**
+ * CB-R4 regression guard: the watch star (★) must stay usable on a 390px phone.
+ * It was hidden below `sm` in CB4-3; the star is a feature, not decoration.
+ */
+test('watch star visible and tappable on 390px', async ({ browser }) => {
+  test.setTimeout(180_000)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
+
+  await page.goto('/login')
+  await page.waitForTimeout(900)
+  await page.getByRole('button', { name: /demo/i }).first().click({ timeout: 8000 }).catch(() => {})
+  await page.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 25_000 }).catch(() => {})
+  await page.waitForTimeout(1000)
+
+  await clientGoto(page, '/')
+  await page.waitForTimeout(1800)
+
+  const row = page.locator('tbody tr', { hasText: 'Bitcoin' }).first()
+  const star = row.locator('button[aria-pressed]').first()
+  const visible = await star.isVisible().catch(() => false)
+  const box = visible ? await star.boundingBox() : null
+  // The star keeps a 28px visual circle and grows its tap area with a ::before
+  // overlay (before:-inset-1.5). boundingBox() only sees the visual circle, so probe
+  // the real hit region with elementFromPoint just outside each edge.
+  const tap = visible
+    ? await star.evaluate((node) => {
+        const btn = node as HTMLElement
+        const r = btn.getBoundingClientRect()
+        const cx = r.left + r.width / 2
+        const cy = r.top + r.height / 2
+        const hit = (x: number, y: number) => {
+          const el = document.elementFromPoint(x, y)
+          return el !== null && (el === btn || btn.contains(el))
+        }
+        const gap = 5
+        return {
+          visual: Math.round(r.width),
+          left: hit(r.left - gap, cy),
+          right: hit(r.right + gap, cy),
+          top: hit(cx, r.top - gap),
+          bottom: hit(cx, r.bottom + gap),
+        }
+      })
+    : null
+  const tapW = tap ? tap.visual + (tap.left ? 6 : 0) + (tap.right ? 6 : 0) : 0
+  const tapH = tap ? tap.visual + (tap.top ? 6 : 0) + (tap.bottom ? 6 : 0) : 0
+  const before = visible ? await star.getAttribute('aria-pressed') : null
+
+  if (visible) {
+    await star.click({ timeout: 5000 }).catch(() => {})
+    await page.waitForTimeout(900)
+  }
+  const after = visible ? await star.getAttribute('aria-pressed') : null
+  const spill = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
+
+  const report = [
+    '# ★ THEO DÕI Ở 390px (CB-R4)',
+    '',
+    `- Chạy: ${new Date().toISOString()} · Playwright · 390×844 · demo account`,
+    `- Thấy nút ★ ở dòng Bitcoin: **${visible ? 'CÓ' : 'KHÔNG'}**`,
+    `- Vùng chạm thật: ${tap ? `${tapW}×${tapH} px (thân ${tap.visual} px + đệm trong suốt 6 px mỗi cạnh)` : '—'} (yêu cầu ≥ 40×40)`,
+    `- Bấm đổi trạng thái: ${before ?? '—'} → ${after ?? '—'} (${before !== after ? 'ĐẠT' : 'KHÔNG ĐỔI'})`,
+    `- Tràn ngang 390px: ${spill}px (yêu cầu ≤ 1)`,
+  ].join('\n')
+  writeFileSync('C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\cb_fix_star_390x844.md', report, 'utf8')
+
+  await page.screenshot({
+    path: 'C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\cb_fix_star_390x844.png',
+    fullPage: false,
+  })
+
+  if (!visible) throw new Error('watch star is not visible at 390px')
+  if (tap && (!tap.left || !tap.right || !tap.top || !tap.bottom)) {
+    throw new Error(`watch star tap area is clipped: ${JSON.stringify(tap)}`)
+  }
+  if (visible && (tapW < 40 || tapH < 40)) {
+    throw new Error(`watch star tap area too small: ${tapW}x${tapH} (visual ${box?.width}x${box?.height})`)
+  }
+  if (before === after) throw new Error('watch star click did not change state')
+  if (spill > 1) throw new Error(`page spills horizontally at 390px: ${spill}px`)
+
+  await context.close()
+})

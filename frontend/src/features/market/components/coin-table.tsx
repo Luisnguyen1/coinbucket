@@ -125,7 +125,7 @@ export function CoinTable({
       <TableHeader className={stickyHeader ? 'sticky top-14 z-10 bg-card' : undefined}>
         <TableRow className="hover:bg-transparent">
           {showWatch && (
-            <TableHead className="hidden w-10 sm:table-cell" aria-label={t('market.table.watchColumn')} />
+            <TableHead className="w-9 pl-2 pr-0 sm:w-10 sm:px-3" aria-label={t('market.table.watchColumn')} />
           )}
           {header('rank', '#', 'hidden w-12 sm:table-cell')}
           <TableHead>{t('market.columns.name')}</TableHead>
@@ -164,7 +164,7 @@ export function CoinTable({
           ? Array.from({ length: 10 }, (_, i) => (
               <TableRow key={i} className="hover:bg-transparent">
                 {showWatch && (
-                  <TableCell className="hidden px-1 sm:table-cell">
+                  <TableCell className="pl-2 pr-0 sm:px-3">
                     <Skeleton className="size-5 rounded-full" />
                   </TableCell>
                 )}
@@ -212,7 +212,7 @@ export function CoinTable({
               return (
                 <TableRow key={coin.id} className="group">
                   {showWatch && (
-                    <TableCell className="hidden px-1 sm:table-cell">
+                    <TableCell className="pl-2 pr-0 sm:px-3">
                       {watchDisabled ? (
                         <span
                           className="inline-flex size-7 items-center justify-center"
