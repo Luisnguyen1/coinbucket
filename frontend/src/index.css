@@ -1,5 +1,6 @@
 /* Hallmark · CoinBucket app · genre: modern-minimal · redesign: polish · shape: app screen · nav: top bar · footer: site footer · surface: absolute · posture: restrained · theme: pinned (dark default) */
 /* Hallmark · dropped onAskAi · the coin page header keeps its one Ask-AI button, so the indicator panel copy was a duplicate action (CB-R3 #2d) */
+/* Hallmark · dropped onMethodologyChange, setModel · the analyst page folds the five pills and the model select into one compact toolbar (CB4-6) */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 

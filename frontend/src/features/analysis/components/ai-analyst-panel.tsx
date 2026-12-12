@@ -12,11 +12,11 @@ import {
   Download,
   GitCompareArrows,
   Landmark,
-  Loader2,
   Plus,
   Printer,
   RotateCcw,
   SendHorizontal,
+  SlidersHorizontal,
   Sparkles,
   Star,
   X,
@@ -152,7 +152,7 @@ export function CoinSearchPopover({
           variant="outline"
           size="sm"
           disabled={disabled || atLimit}
-          className="h-7 gap-1 px-2.5 text-xs"
+          className="h-8 gap-1 px-2.5 text-xs"
         >
           <Plus aria-hidden className="size-3.5" />
           {buttonLabel}
@@ -213,6 +213,21 @@ export function CoinSearchPopover({
       </PopoverContent>
     </Popover>
   )
+}
+
+/** Raw API enum tokens map to translation keys (CB-R3 #8). */
+type MacdStateKey =
+  | 'market.analysis.notEnoughData'
+  | 'market.analysis.macdBullish'
+  | 'market.analysis.macdBearish'
+  | 'market.analysis.macdNeutral'
+
+function macdStateKey(state: string): MacdStateKey {
+  if (state === 'insufficient_data') return 'market.analysis.notEnoughData'
+  const lower = state.toLowerCase()
+  if (lower.includes('bull')) return 'market.analysis.macdBullish'
+  if (lower.includes('bear')) return 'market.analysis.macdBearish'
+  return 'market.analysis.macdNeutral'
 }
 
 function GroundedDataStrip({
@@ -299,7 +314,10 @@ function GroundedDataStrip({
                         RSI: <strong className="font-medium text-foreground">{c.technical.rsi14?.toFixed(1) ?? EMPTY}</strong>
                       </span>
                       <span>
-                        MACD: <strong className="font-medium text-foreground">{c.technical.macdState ?? EMPTY}</strong>
+                        MACD:{' '}
+                        <strong className="font-medium text-foreground">
+                          {c.technical.macdState ? t(macdStateKey(c.technical.macdState)) : EMPTY}
+                        </strong>
                       </span>
                       <span>
                         Vol:{' '}
@@ -386,7 +404,10 @@ function ReferencedCoinsDrawer({ coins }: { coins: CoinAnalysisDto[] }) {
                     RSI(14): <strong className="text-foreground">{coin.technical.rsi14?.toFixed(1) ?? EMPTY}</strong>
                   </span>
                   <span>
-                    MACD: <strong className="text-foreground">{coin.technical.macdState ?? EMPTY}</strong>
+                    MACD:{' '}
+                    <strong className="text-foreground">
+                      {coin.technical.macdState ? t(macdStateKey(coin.technical.macdState)) : EMPTY}
+                    </strong>
                   </span>
                   <span>
                     Support: <strong className="text-up">{price(coin.technical.supportLevel)}</strong>
@@ -439,6 +460,7 @@ export function AiAnalystPanel({
 }: AiAnalystPanelProps) {
   const { t, i18n } = useTranslation()
   const language = normalizeLanguage(i18n.language)
+  const { dateTime, time } = useFormat()
   const watchedSlugs = useVisitorWatchedSlugs()
 
   const [localInterval, setLocalInterval] = useState<Extract<AnalysisInterval, '1h' | '4h' | '1d'>>('1h')
@@ -619,7 +641,7 @@ export function AiAnalystPanel({
           `| ${coin.symbol.toUpperCase()} | ${coin.price} | ${
             coin.change24hPct != null ? `${coin.change24hPct.toFixed(2)}%` : EMPTY
           } | ${coin.technical.rsi14 != null ? coin.technical.rsi14.toFixed(1) : EMPTY} | ${
-            coin.technical.macdState ?? EMPTY
+            coin.technical.macdState ? t(macdStateKey(coin.technical.macdState)) : EMPTY
           } | ${coin.compositeScore > 0 ? `+${coin.compositeScore}` : coin.compositeScore} |`,
         )
       }
@@ -655,33 +677,32 @@ export function AiAnalystPanel({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-3">
-      {/* Controls block */}
-      <div className="flex shrink-0 flex-col gap-2.5 rounded-lg border bg-card p-3 print:hidden">
-        {/* Methodology pills */}
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={t('analyst.methodologyLabel')}>
-          {METHODOLOGIES.map(({ id, icon: Icon }) => {
-            const active = methodology === id
-            return (
-              <button
-                key={id}
-                type="button"
-                aria-pressed={active}
-                onClick={() => onMethodologyChange(id)}
-                className={cn(
-                  'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
-                  active
-                    ? 'border-primary/50 bg-primary/15 text-foreground'
-                    : 'border-border bg-background/50 text-muted-foreground hover:text-foreground',
-                )}
-              >
-                <Icon aria-hidden className={cn('size-3.5', active && 'text-link')} />
-                {t(`analyst.methodologies.${id}`)}
-              </button>
-            )
-          })}
-        </div>
+      {/* One compact toolbar instead of three stacked control rows */}
+      <div className="flex shrink-0 flex-wrap items-center gap-x-2 gap-y-1.5 rounded-lg border bg-card px-2.5 py-2 print:hidden">
+        <Select
+          value={methodology}
+          onValueChange={(value) => onMethodologyChange(value as AnalysisMethodology)}
+        >
+          <SelectTrigger
+            className="h-8 w-auto min-w-[9.5rem] gap-1.5 border-0 bg-transparent px-2 text-xs font-medium"
+            aria-label={t('analyst.methodologyLabel')}
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {METHODOLOGIES.map(({ id, icon: Icon }) => (
+              <SelectItem key={id} value={id} className="text-xs">
+                <span className="flex items-center gap-2">
+                  <Icon aria-hidden className="size-3.5 text-link" />
+                  {t(`analyst.methodologies.${id}`)}
+                </span>
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
-        {/* Focus coins + Watchlist import */}
+        <span aria-hidden className="hidden h-4 w-px bg-border sm:block" />
+
         <div className="flex flex-wrap items-center gap-1.5">
           {focusSlugs.map((slug) => (
             <Badge key={slug} variant="secondary" className="gap-1.5 py-1 pr-1 pl-2 text-xs">
@@ -713,66 +734,52 @@ export function AiAnalystPanel({
             variant="ghost"
             size="sm"
             onClick={handleImportWatchlist}
-            className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+            aria-label={t('analyst.importWatchlist')}
+            title={t('analyst.importWatchlist')}
+            className="h-8 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
           >
             <Star aria-hidden className="size-3.5 text-link" />
-            {t('analyst.importWatchlist')}
+            <span className="hidden sm:inline">{t('analyst.importWatchlist')}</span>
           </Button>
         </div>
 
-        {/* Timeframe + Model selector */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-2.5">
-          <div
-            className="flex gap-0.5 rounded-md border bg-muted/40 p-0.5"
-            role="group"
-            aria-label={t('market.coin.intervalLabel')}
-          >
-            {ANALYST_INTERVALS.map((iv) => (
-              <button
-                key={iv}
-                type="button"
-                aria-pressed={iv === interval}
-                onClick={() => setInterval(iv)}
-                className={cn(
-                  'h-8 rounded px-2 text-xs font-medium tabular-nums transition-colors',
-                  iv === interval
-                    ? 'bg-background text-foreground shadow-xs'
-                    : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {iv}
-              </button>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
+        <div
+          className="ml-auto flex gap-0.5 rounded-md border bg-muted/40 p-0.5"
+          role="group"
+          aria-label={t('market.coin.intervalLabel')}
+        >
+          {ANALYST_INTERVALS.map((iv) => (
+            <button
+              key={iv}
               type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => setMethodologyOpen(true)}
-              className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+              aria-pressed={iv === interval}
+              onClick={() => setInterval(iv)}
+              className={cn(
+                'h-8 rounded px-2 text-xs font-medium tabular-nums transition-colors',
+                iv === interval
+                  ? 'bg-background text-foreground shadow-xs'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
             >
-              <BookOpen aria-hidden className="size-3.5 text-link" />
-              {t('analyst.methodologyGuide')}
-            </Button>
-
-            {models.length > 0 && (
-              <Select value={activeModel} onValueChange={setModel}>
-                <SelectTrigger className="h-7 w-[225px] max-w-full text-xs [&_[data-slot=select-value]]:truncate">
-                  <SelectValue placeholder={t('analyst.modelLabel')} />
-                </SelectTrigger>
-                <SelectContent>
-                  {models.map((m) => (
-                    <SelectItem key={m.id} value={m.id} className="text-xs">
-                      {m.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            )}
-          </div>
+              {iv}
+            </button>
+          ))}
         </div>
+
+        {/* The full page keeps one guide link in its header; the drawer needs its own. */}
+        {compact && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => setMethodologyOpen(true)}
+            aria-label={t('analyst.methodologyGuide')}
+            title={t('analyst.methodologyGuide')}
+            className="size-7 text-muted-foreground hover:text-foreground"
+          >
+            <BookOpen aria-hidden className="size-3.5" />
+          </Button>
+        )}
       </div>
 
       {/* Live Grounded Data Preview Strip */}
@@ -802,14 +809,14 @@ export function AiAnalystPanel({
                 {t('analyst.welcomeDesc')}
               </p>
             </div>
-            <div className="flex w-full max-w-xl flex-col gap-2 pt-1">
-              {starterPrompts.map((prompt) => (
+            <div className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
+              {starterPrompts.slice(0, 3).map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   title={prompt}
                   onClick={() => void sendMessage(prompt)}
-                  className="block w-full truncate rounded-lg border bg-background/60 px-3 py-2 text-left text-xs text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent"
+                  className="shrink-0 whitespace-nowrap rounded-lg border bg-background/60 px-3 py-2 text-left text-xs leading-relaxed text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent sm:max-w-full sm:whitespace-normal"
                 >
                   {prompt}
                 </button>
@@ -818,93 +825,113 @@ export function AiAnalystPanel({
           </div>
         ) : (
           <div className="flex flex-col gap-3.5">
-            {messages.map((msg) =>
-              msg.role === 'user' ? (
-                <div key={msg.id} className="flex justify-end">
-                  <div className="max-w-[85%] rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
-                    {msg.content}
+            {messages.map((msg) => {
+              if (msg.role === 'user') {
+                return (
+                  <div key={msg.id} className="flex justify-end">
+                    <div className="max-w-[85%] rounded-lg border border-primary/25 bg-primary/10 px-3.5 py-2.5 text-sm leading-relaxed text-foreground">
+                      {msg.content}
+                    </div>
                   </div>
-                </div>
-              ) : (
+                )
+              }
+
+              const stamp = msg.analyzedCoins?.[0]?.computedAt ?? msg.generatedAt
+              const sourceSymbols =
+                msg.analyzedCoins && msg.analyzedCoins.length > 0
+                  ? msg.analyzedCoins.map((coin) => coin.symbol.toUpperCase()).join(', ')
+                  : focusSlugs.map((slug) => slug.toUpperCase()).join(', ')
+
+              return (
                 <div
                   key={msg.id}
                   ref={msg.id === latestAssistant?.id ? latestAssistantRef : undefined}
-                  className="flex flex-col gap-2 rounded-lg border bg-background/50 p-3.5"
+                  className="group flex flex-col gap-2 rounded-lg border bg-background/50 p-3.5"
                 >
-                  <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      <Sparkles aria-hidden className="size-3.5 text-link" />
-                      {msg.modelUsed && (
-                        <Badge variant="outline" className="text-[11px]">
-                          {msg.modelUsed}
-                        </Badge>
-                      )}
-                      {msg.usedFallback && (
-                        <Badge variant="warning" className="text-[11px]">
-                          {t('analyst.fallbackBadge')}
-                        </Badge>
-                      )}
-                      {msg.methodology && (
-                        <Badge variant="secondary" className="text-[11px]">
-                          {t(`analyst.methodologies.${msg.methodology as AnalysisMethodology}`, {
-                            defaultValue: msg.methodology,
-                          })}
-                        </Badge>
-                      )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1 print:hidden">
+                  {/* A readable measure: 72 characters regardless of panel width. */}
+                  <div className="max-w-[72ch]">
+                    <MarkdownView content={msg.content} />
+                  </div>
+
+                  {msg.analyzedCoins && msg.analyzedCoins.length > 0 && (
+                    <ReferencedCoinsDrawer coins={msg.analyzedCoins} />
+                  )}
+
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 border-t pt-2 text-[11px] text-muted-foreground">
+                    <span className="flex items-center gap-1.5">
+                      <Database aria-hidden className="size-3 text-link" />
+                      {t('analyst.dataSource')}
+                      {sourceSymbols && <span className="tabular-nums">· {sourceSymbols}</span>}
+                    </span>
+                    {stamp && (
+                      <span title={dateTime(stamp)} className="tabular-nums">
+                        {t('analyst.dataUpdated', { time: time(stamp) })}
+                      </span>
+                    )}
+                    {msg.usedFallback && (
+                      <Badge variant="warning" className="text-[10px]">
+                        {t('analyst.fallbackBadge')}
+                      </Badge>
+                    )}
+
+                    <div className="ml-auto flex items-center gap-0.5 print:hidden md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         onClick={() => void handleCopy(msg.id, msg.content)}
-                        className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        aria-label={t('analyst.copyReport')}
+                        title={t('analyst.copyReport')}
+                        className="size-7 text-muted-foreground hover:text-foreground"
                       >
                         {copiedId === msg.id ? (
                           <Check aria-hidden className="size-3.5 text-up" />
                         ) : (
                           <Copy aria-hidden className="size-3.5" />
                         )}
-                        {t('analyst.copyReport')}
                       </Button>
 
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         onClick={() => handleExportMarkdown(msg)}
-                        className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        aria-label={t('analyst.exportMd')}
+                        title={t('analyst.exportMd')}
+                        className="size-7 text-muted-foreground hover:text-foreground"
                       >
                         <Download aria-hidden className="size-3.5" />
-                        {t('analyst.exportMd')}
                       </Button>
 
                       <Button
                         type="button"
                         variant="ghost"
-                        size="sm"
+                        size="icon"
                         onClick={handlePrintReport}
-                        className="h-7 gap-1 px-2 text-xs text-muted-foreground hover:text-foreground"
+                        aria-label={t('analyst.printReport')}
+                        title={t('analyst.printReport')}
+                        className="size-7 text-muted-foreground hover:text-foreground"
                       >
                         <Printer aria-hidden className="size-3.5" />
-                        {t('analyst.printReport')}
                       </Button>
                     </div>
                   </div>
-
-                  <MarkdownView content={msg.content} />
-
-                  {msg.analyzedCoins && msg.analyzedCoins.length > 0 && (
-                    <ReferencedCoinsDrawer coins={msg.analyzedCoins} />
-                  )}
                 </div>
-              ),
-            )}
+              )
+            })}
 
             {chatMutation.isPending && (
-              <div className="flex items-center gap-2 rounded-lg border bg-background/50 px-3.5 py-3 text-xs text-muted-foreground">
-                <Loader2 aria-hidden className="size-4 animate-spin text-link" />
-                <span>{t('analyst.sending')}</span>
+              <div
+                role="status"
+                aria-live="polite"
+                className="flex items-center gap-2 rounded-lg border bg-background/50 px-3.5 py-3 text-xs text-muted-foreground"
+              >
+                <span aria-hidden className="flex items-center gap-1">
+                  <span className="size-1.5 animate-pulse rounded-full bg-link/70" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-link/70 [animation-delay:150ms]" />
+                  <span className="size-1.5 animate-pulse rounded-full bg-link/70 [animation-delay:300ms]" />
+                </span>
+                <span>{t('analyst.thinking')}</span>
               </div>
             )}
 
@@ -912,32 +939,13 @@ export function AiAnalystPanel({
               <Alert variant="destructive">
                 <AlertCircle aria-hidden className="size-4" />
                 <AlertDescription className="flex flex-wrap items-center justify-between gap-2">
-                  <span>{chatMutation.error.message}</span>
+                  <span>{t('analyst.errorReply')}</span>
                   <Button type="button" variant="outline" size="sm" onClick={retryLastPrompt}>
                     {t('market.errorRetry')}
                   </Button>
                 </AlertDescription>
               </Alert>
             )}
-
-            {!chatMutation.isPending &&
-              latestAssistant?.suggestedPrompts &&
-              latestAssistant.suggestedPrompts.length > 0 && (
-                <div className="flex flex-col gap-1.5 pt-1">
-                  {latestAssistant.suggestedPrompts.map((prompt) => (
-                    <button
-                      key={prompt}
-                      type="button"
-                      title={prompt}
-                      onClick={() => void sendMessage(prompt)}
-                      className="block w-full truncate rounded-md border bg-background/60 px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
-                    >
-                      {prompt}
-                    </button>
-                  ))}
-                </div>
-              )}
-
           </div>
         )}
       </div>
@@ -960,11 +968,50 @@ export function AiAnalystPanel({
                 void sendMessage(draft)
               }
             }}
-            rows={compact ? 2 : 3}
+            rows={2}
+            aria-label={t('analyst.inputPlaceholder')}
             placeholder={t('analyst.inputPlaceholder')}
             className="min-h-[42px] flex-1 resize-none bg-transparent px-1.5 py-1 text-sm outline-none placeholder:text-muted-foreground"
           />
           <div className="flex items-center gap-1.5">
+            {/* Model choice lives beside the composer, not as a full toolbar row. */}
+            {models.length > 0 && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    aria-label={t('analyst.modelMenu')}
+                    title={t('analyst.modelMenu')}
+                  >
+                    <SlidersHorizontal aria-hidden className="size-4" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent align="end" className="w-64 p-1">
+                  <p className="px-2 py-1.5 text-[11px] font-medium text-muted-foreground">
+                    {t('analyst.modelLabel')}
+                  </p>
+                  <div className="flex flex-col">
+                    {models.map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        aria-pressed={m.id === activeModel}
+                        onClick={() => setModel(m.id)}
+                        className={cn(
+                          'flex items-center justify-between gap-2 rounded-sm px-2 py-1.5 text-left text-xs transition-colors hover:bg-accent',
+                          m.id === activeModel ? 'text-foreground' : 'text-muted-foreground',
+                        )}
+                      >
+                        <span className="truncate">{m.label}</span>
+                        {m.id === activeModel && <Check aria-hidden className="size-3.5 text-link" />}
+                      </button>
+                    ))}
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
             {messages.length > 0 && (
               <Button
                 type="button"
