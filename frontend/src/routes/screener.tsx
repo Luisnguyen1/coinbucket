@@ -472,7 +472,7 @@ function ScreenerPage() {
                 {t('screener.columns.athDrawdown')}
               </TableHead>
               <TableHead className="hidden md:table-cell">{t('screener.columns.score')}</TableHead>
-              <TableHead className="hidden text-right md:table-cell">
+              <TableHead className="hidden w-10 text-right md:table-cell">
                 {t('market.compare.column')}
               </TableHead>
             </TableRow>
@@ -527,26 +527,53 @@ function ScreenerPage() {
                   return (
                     <TableRow key={coin.slug} className="group">
                       <TableCell className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
-                        <Link
-                          to="/coins/$slug"
-                          params={{ slug: coin.slug }}
-                          className="flex w-fit items-center gap-3 max-sm:max-w-[8.5rem]"
-                        >
-                          <CoinIcon
-                            src={coin.imageUrl}
-                            symbol={coin.symbol}
-                            slug={coin.slug}
-                            className="size-7"
-                          />
-                          <span className="flex min-w-0 flex-col">
-                            <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
-                              {coin.name}
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            to="/coins/$slug"
+                            params={{ slug: coin.slug }}
+                            className="flex w-fit items-center gap-3 max-sm:max-w-[7rem]"
+                          >
+                            <CoinIcon
+                              src={coin.imageUrl}
+                              symbol={coin.symbol}
+                              slug={coin.slug}
+                              className="size-7"
+                            />
+                            <span className="flex min-w-0 flex-col">
+                              <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
+                                {coin.name}
+                              </span>
+                              <span className="text-[11px] leading-tight text-muted-foreground">
+                                {coin.symbol}
+                              </span>
                             </span>
-                            <span className="text-[11px] leading-tight text-muted-foreground">
-                              {coin.symbol}
-                            </span>
-                          </span>
-                        </Link>
+                          </Link>
+                          {/* Below md the compare column would sit off-screen; keep the action here. */}
+                          <Button
+                            type="button"
+                            variant={isCompareSelected ? 'default' : 'outline'}
+                            size="sm"
+                            disabled={isCompareDisabled}
+                            aria-pressed={isCompareSelected}
+                            aria-label={t(
+                              isCompareSelected ? 'market.compare.remove' : 'market.compare.add',
+                              { name: coin.name },
+                            )}
+                            title={
+                              isCompareDisabled
+                                ? t('market.compare.maxReached', { max: MAX_COMPARE_COINS })
+                                : t('market.compare.column')
+                            }
+                            onClick={() => toggleCompareCoin(coin)}
+                            className="size-7 shrink-0 p-0 md:hidden"
+                          >
+                            {isCompareSelected ? (
+                              <Check aria-hidden className="size-3.5" />
+                            ) : (
+                              <GitCompareArrows aria-hidden className="size-3.5" />
+                            )}
+                          </Button>
+                        </div>
                       </TableCell>
 
                       <TableCell className="text-right text-[13px] font-medium tabular-nums">
@@ -619,7 +646,7 @@ function ScreenerPage() {
                         </div>
                       </TableCell>
 
-                      <TableCell className="hidden text-right md:table-cell">
+                      <TableCell className="w-9 text-right">
                         <Button
                           type="button"
                           variant={isCompareSelected ? 'default' : 'outline'}

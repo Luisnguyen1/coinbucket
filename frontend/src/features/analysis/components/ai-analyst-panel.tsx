@@ -874,7 +874,7 @@ export function AiAnalystPanel({
                       </Badge>
                     )}
 
-                    <div className="ml-auto flex items-center gap-0.5 print:hidden md:opacity-0 md:transition-opacity md:group-hover:opacity-100 md:group-focus-within:opacity-100">
+                    <div className="ml-auto flex items-center gap-0.5 print:hidden [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:transition-opacity [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100">
                       <Button
                         type="button"
                         variant="ghost"

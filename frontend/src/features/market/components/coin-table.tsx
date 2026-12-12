@@ -120,6 +120,42 @@ export function CoinTable({
     )
   }
 
+  /**
+   * One compare button, rendered twice: inside the name cell below `md` (where a
+   * 5th column would overflow 390px) and in its own column from `md` up. Never hidden.
+   */
+  const compareButton = (
+    coin: CoinSummary,
+    selected: boolean,
+    disabled: boolean,
+    className?: string,
+  ) => (
+    <Button
+      type="button"
+      variant={selected ? 'default' : 'outline'}
+      size="sm"
+      disabled={disabled}
+      aria-pressed={selected}
+      aria-label={t(selected ? 'market.compare.remove' : 'market.compare.add', { name: coin.name })}
+      title={
+        disabled
+          ? t('market.compare.maxReached', { max: maxCompare })
+          : t('market.compare.column')
+      }
+      onClick={(e) => {
+        e.stopPropagation()
+        onToggleCompare?.(coin.slug)
+      }}
+      className={cn('size-7 shrink-0 p-0 md:size-8', className)}
+    >
+      {selected ? (
+        <Check aria-hidden className="size-3.5" />
+      ) : (
+        <GitCompareArrows aria-hidden className="size-3.5" />
+      )}
+    </Button>
+  )
+
   return (
     <Table containerClassName={stickyHeader ? 'overflow-x-clip' : undefined}>
       <TableHeader className={stickyHeader ? 'sticky top-14 z-10 bg-card' : undefined}>
@@ -228,27 +264,31 @@ export function CoinTable({
                   <TableCell className="hidden text-[13px] text-muted-foreground tabular-nums sm:table-cell">
                     {index + 1}
                   </TableCell>
-                  <TableCell>
-                    <Link
-                      to="/coins/$slug"
-                      params={{ slug: coin.slug }}
-                      className="flex w-fit items-center gap-3 max-sm:max-w-[6.5rem]"
-                    >
-                      <CoinIcon
-                        src={coin.imageUrl}
-                        symbol={coin.symbol}
-                        slug={coin.slug}
-                        className="size-7"
-                      />
-                      <span className="flex min-w-0 flex-col">
-                        <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
-                          {coin.name}
+                  <TableCell className="max-sm:pr-0">
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        to="/coins/$slug"
+                        params={{ slug: coin.slug }}
+                        className="flex w-fit items-center gap-3 max-sm:max-w-[6rem]"
+                      >
+                        <CoinIcon
+                          src={coin.imageUrl}
+                          symbol={coin.symbol}
+                          slug={coin.slug}
+                          className="size-7"
+                        />
+                        <span className="flex min-w-0 flex-col">
+                          <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
+                            {coin.name}
+                          </span>
+                          <span className="text-[11px] leading-tight text-muted-foreground">
+                            {coin.symbol}
+                          </span>
                         </span>
-                        <span className="text-[11px] leading-tight text-muted-foreground">
-                          {coin.symbol}
-                        </span>
-                      </span>
-                    </Link>
+                      </Link>
+                      {showCompare &&
+                        compareButton(coin, isCompareSelected, isCompareDisabled, 'md:hidden')}
+                    </div>
                   </TableCell>
                   <TableCell className="text-right max-sm:px-1.5">
                     <LivePrice valueUsd={coin.price} className="text-[13px]" />
@@ -272,38 +312,15 @@ export function CoinTable({
                     </TableCell>
                   )}
                   {showCompare && (
-                    <TableCell className="hidden text-right md:table-cell">
-                      <Button
-                        type="button"
-                        variant={isCompareSelected ? 'default' : 'outline'}
-                        size="sm"
-                        disabled={isCompareDisabled}
-                        aria-pressed={isCompareSelected}
-                        aria-label={t(
-                          isCompareSelected ? 'market.compare.remove' : 'market.compare.add',
-                          { name: coin.name },
-                        )}
-                        title={
-                          isCompareDisabled
-                            ? t('market.compare.maxReached', { max: maxCompare })
-                            : t('market.compare.column')
-                        }
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          onToggleCompare(coin.slug)
-                        }}
-                        className={cn(
-                          'size-8 p-0',
-                          !isCompareSelected &&
-                            'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100',
-                        )}
-                      >
-                        {isCompareSelected ? (
-                          <Check aria-hidden className="size-3.5" />
-                        ) : (
-                          <GitCompareArrows aria-hidden className="size-3.5" />
-                        )}
-                      </Button>
+                    <TableCell className="hidden w-10 text-right md:table-cell">
+                      {compareButton(
+                        coin,
+                        isCompareSelected,
+                        isCompareDisabled,
+                        !isCompareSelected
+                          ? '[@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-focus-within:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:focus-visible:opacity-100'
+                          : undefined,
+                      )}
                     </TableCell>
                   )}
                 </TableRow>

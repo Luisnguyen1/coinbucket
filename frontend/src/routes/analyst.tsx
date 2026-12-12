@@ -367,7 +367,7 @@ function AnalystPage() {
                       type="button"
                       aria-label={t('analyst.deleteSession')}
                       onClick={() => handleDeleteThread(thread.id)}
-                      className="rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background hover:text-destructive focus-visible:opacity-100"
+                      className="rounded p-1 text-muted-foreground transition-opacity hover:bg-background hover:text-destructive focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
                     >
                       <Trash2 aria-hidden className="size-3.5" />
                     </button>

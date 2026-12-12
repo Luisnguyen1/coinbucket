@@ -515,3 +515,64 @@ test('watch star visible and tappable on 390px', async ({ browser }) => {
 
   await context.close()
 })
+
+/**
+ * CB4-9a regression guard: the quick-compare button must stay reachable on a 390px phone.
+ * It was hidden below `md` in CB4-3, which made comparing impossible on a phone.
+ */
+test('compare button visible and tappable on 390px', async ({ browser }) => {
+  test.setTimeout(240_000)
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+  const page = await context.newPage()
+
+  await page.goto('/login')
+  await page.waitForTimeout(900)
+  await page.getByRole('button', { name: /demo/i }).first().click({ timeout: 8000 }).catch(() => {})
+  await page.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 25_000 }).catch(() => {})
+  await page.waitForTimeout(1000)
+
+  const results: string[] = []
+  for (const path of ['/', '/screener']) {
+    await clientGoto(page, path)
+    await page.waitForTimeout(2200)
+    const row = page.locator('tbody tr', { hasText: 'Bitcoin' }).first()
+    const btn = row.getByRole('button', { name: /danh sach so sanh|danh sách so sánh/i }).first()
+    const visible = await btn.isVisible().catch(() => false)
+    const box = visible ? await btn.boundingBox() : null
+    if (visible) {
+      await btn.scrollIntoViewIfNeeded()
+      await btn.click({ timeout: 5000 }).catch(() => {})
+      await page.waitForTimeout(800)
+    }
+    const pressed = visible ? await btn.getAttribute('aria-pressed') : null
+    const spill = await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    )
+    results.push(
+      `- ${path}: nút So sánh ${visible ? 'CÓ' : 'KHÔNG'}` +
+        (box ? ` (${Math.round(box.width)}×${Math.round(box.height)} px)` : '') +
+        `, aria-pressed sau khi bấm: ${pressed ?? '-'}, tràn ngang ${spill}px`,
+    )
+    if (!visible) throw new Error(`compare button is not visible at 390px on ${path}`)
+    if (pressed !== 'true') throw new Error(`compare button did not toggle on ${path}`)
+    if (spill > 1) throw new Error(`page spills horizontally at 390px on ${path}: ${spill}px`)
+  }
+
+  const report = [
+    '# NÚT SO SÁNH 390px (CB4-9a)',
+    '',
+    `- Chạy: ${new Date().toISOString()} · Playwright · 390×844 · tài khoản demo`,
+    ...results,
+  ].join('\n')
+  writeFileSync(
+    'C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\cb_fix_compare_390x844.md',
+    report,
+    'utf8',
+  )
+  await page.screenshot({
+    path: 'C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\cb_fix_compare_390x844.png',
+    fullPage: false,
+  })
+
+  await context.close()
+})
