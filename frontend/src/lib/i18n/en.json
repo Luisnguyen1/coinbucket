@@ -8,7 +8,8 @@
     "liveFeed": "Real-time price feed",
     "switchToLightTheme": "Switch to light theme",
     "switchToDarkTheme": "Switch to dark theme",
-    "close": "Close"
+    "close": "Close",
+    "none": "None"
   },
   "nav": {
     "primary": "Primary navigation",
@@ -153,6 +154,20 @@
       "placeholder": "Search coins…",
       "label": "Search coins"
     },
+    "coinCount": "{{total}} coins",
+    "updatedAt": "Updated {{time}}",
+    "sort": {
+      "label": "Sort",
+      "rank": "Market-cap rank",
+      "price_desc": "Price, high to low",
+      "price_asc": "Price, low to high",
+      "change_desc": "24h gainers",
+      "change_asc": "24h losers",
+      "volume_desc": "24h volume",
+      "market_cap_desc": "Market cap"
+    },
+    "topGainers": "Top gainers",
+    "topLosers": "Top losers",
     "columns": {
       "name": "Name",
       "price": "Price",
@@ -1628,7 +1643,7 @@
     }
   },
   "insights": {
-    "title": "Market Intelligence & Signals",
+    "title": "Market overview and signals",
     "subtitle": "Real-time market sentiment index, breadth balance, liquidity leaders, and sector performance.",
     "sentimentTitle": "Market Sentiment Index",
     "sentimentSubtitle": "Quantitative composite of market breadth, BTC momentum, volatility stability, and liquidity.",

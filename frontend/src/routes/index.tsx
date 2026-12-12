@@ -1,12 +1,26 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { GitCompareArrows, Search, ShieldCheck, Sparkles, TriangleAlert } from 'lucide-react'
+import {
+  GitCompareArrows,
+  Search,
+  ShieldCheck,
+  TrendingDown,
+  TrendingUp,
+  TriangleAlert,
+} from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { Card } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select'
 import { CategoryPills } from '@/features/market/components/category-pills'
 import { CoinTable } from '@/features/market/components/coin-table'
 import {
@@ -14,13 +28,13 @@ import {
   type CompareSelectionCoin,
 } from '@/features/market/components/compare-tray'
 import { GlobalStatsBar } from '@/features/market/components/global-stats-bar'
-import { HighlightsStrip } from '@/features/market/components/highlights-strip'
 import { HubStatusBadge } from '@/features/market/components/hub-status-badge'
 import { Pagination } from '@/features/market/components/pagination'
 import { TickerMarquee } from '@/features/market/components/ticker-marquee'
 import { useCoins, useGlobalStats, useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
+import type { CoinSort } from '@/lib/api/types'
 import { useFormat } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
@@ -65,7 +79,7 @@ function MarketsPage() {
   const navigate = Route.useNavigate()
   // Star column for everyone: server set signed in, localStorage guest set otherwise (WCH-002).
   const watchedSlugs = useVisitorWatchedSlugs()
-  const { compactCurrency, number } = useFormat()
+  const { compactCurrency, number, time } = useFormat()
   const globalStats = useGlobalStats()
 
   // Debounce the search box into the URL.
@@ -119,15 +133,23 @@ function MarketsPage() {
   useTickerSubscription(slugs)
   const sparklines = useSparklines(slugs)
 
+  // One freshness stamp for the whole table (never per row): the newest ticker time on this page.
+  const lastUpdated = useMemo(() => {
+    const stamps = (data?.items ?? [])
+      .map((coin) => Date.parse(coin.lastUpdatedAt))
+      .filter((stamp) => Number.isFinite(stamp))
+    return stamps.length > 0 ? new Date(Math.max(...stamps)) : null
+  }, [data?.items])
+
   return (
     <div className={cn('flex flex-col gap-6', compareSelection.length > 0 && 'pb-16')}>
       {/* Single ambient brand glow, page top, dark theme only (DESIGN.md elevation layer). */}
       <div aria-hidden className="ambient-glow" />
 
       {/* Hero moment (Persuade, this page only): the headline plus research CTAs and live pulse. */}
-      <section className="enter-up flex flex-col gap-5 pt-2 md:pt-6">
-        <div className="flex max-w-3xl flex-col gap-2.5">
-          <h1 className="text-3xl font-semibold tracking-tight text-balance md:text-5xl md:leading-[1.08]">
+      <section className="enter-up flex flex-col gap-4 pt-2 md:pt-4">
+        <div className="flex max-w-3xl flex-col gap-2">
+          <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-4xl md:leading-[1.1]">
             {t('market.hero.title')}
           </h1>
           <p className="text-sm text-muted-foreground md:text-base">
@@ -144,18 +166,7 @@ function MarketsPage() {
             <GitCompareArrows aria-hidden className="size-4" />
             {t('market.hero.compareCta')}
           </Link>
-          <Link
-            to={'/analyst' as string}
-            className={buttonVariants({ variant: 'outline', size: 'lg' })}
-          >
-            <Sparkles aria-hidden className="size-4 text-link" />
-            {t('market.hero.analystCta')}
-          </Link>
           <HubStatusBadge />
-          <span className="inline-flex h-7 items-center gap-1.5 rounded-full border bg-card px-2.5 text-xs font-medium text-muted-foreground">
-            <ShieldCheck aria-hidden className="size-3.5 text-link" />
-            {t('market.hero.complianceBadge')}
-          </span>
         </div>
       </section>
 
@@ -163,11 +174,9 @@ function MarketsPage() {
 
       <GlobalStatsBar className="enter-up enter-delay-1" />
 
-      <HighlightsStrip className="enter-up enter-delay-2" />
-
-      <Card className="enter-up enter-delay-3 gap-3 py-3">
+      <Card className="enter-up enter-delay-2 gap-3 py-3">
         <div className="flex flex-col gap-3 px-3">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-wrap items-center gap-2">
             <div className="relative w-full max-w-xs">
               <Search
                 aria-hidden
@@ -180,6 +189,61 @@ function MarketsPage() {
                 aria-label={t('market.search.label')}
                 className="pl-8"
               />
+            </div>
+            {data && data.totalCount > 0 && (
+              <span className="text-xs text-muted-foreground tabular-nums">
+                {t('market.coinCount', { total: number(data.totalCount) })}
+              </span>
+            )}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <Select
+                value={sort}
+                onValueChange={(next) =>
+                  void navigate({
+                    search: (prev) => ({ ...prev, sort: next as CoinSort, page: 1 }),
+                  })
+                }
+              >
+                <SelectTrigger
+                  aria-label={t('market.sort.label')}
+                  className="h-9 w-[11rem] text-xs"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="rank">{t('market.sort.rank')}</SelectItem>
+                  <SelectItem value="market_cap_desc">{t('market.sort.market_cap_desc')}</SelectItem>
+                  <SelectItem value="volume_desc">{t('market.sort.volume_desc')}</SelectItem>
+                  <SelectItem value="price_desc">{t('market.sort.price_desc')}</SelectItem>
+                  <SelectItem value="price_asc">{t('market.sort.price_asc')}</SelectItem>
+                  <SelectItem value="change_desc">{t('market.sort.change_desc')}</SelectItem>
+                  <SelectItem value="change_asc">{t('market.sort.change_asc')}</SelectItem>
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant={sort === 'change_desc' ? 'secondary' : 'outline'}
+                size="sm"
+                aria-pressed={sort === 'change_desc'}
+                onClick={() =>
+                  void navigate({ search: (prev) => ({ ...prev, sort: 'change_desc', page: 1 }) })
+                }
+              >
+                <TrendingUp aria-hidden className="size-3.5 text-up" />
+                {t('market.topGainers')}
+              </Button>
+              <Button
+                type="button"
+                variant={sort === 'change_asc' ? 'secondary' : 'outline'}
+                size="sm"
+                aria-pressed={sort === 'change_asc'}
+                onClick={() =>
+                  void navigate({ search: (prev) => ({ ...prev, sort: 'change_asc', page: 1 }) })
+                }
+              >
+                <TrendingDown aria-hidden className="size-3.5 text-down" />
+                {t('market.topLosers')}
+              </Button>
             </div>
           </div>
           <CategoryPills
@@ -222,12 +286,26 @@ function MarketsPage() {
             selectedCompareSlugs={selectedCompareSlugs}
             onToggleCompare={handleToggleCompare}
             maxCompare={MAX_COMPARE}
+            stickyHeader
           />
+        )}
+
+        {!isError && (
+          <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-1 text-xs text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck aria-hidden className="size-3.5 text-link" />
+              {t('market.hero.complianceBadge')}
+            </span>
+            <span className="tabular-nums">
+              {lastUpdated ? t('market.updatedAt', { time: time(lastUpdated) }) : t('common.none')}
+            </span>
+          </div>
         )}
 
         {data && data.totalCount > 0 && (
           <div className="px-3">
             <Pagination
+              compact
               page={data.page}
               pageSize={data.pageSize}
               totalCount={data.totalCount}

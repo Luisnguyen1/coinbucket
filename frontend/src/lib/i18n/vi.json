@@ -8,7 +8,8 @@
     "liveFeed": "Nguồn cấp giá trực tiếp",
     "switchToLightTheme": "Chuyển sang giao diện sáng",
     "switchToDarkTheme": "Chuyển sang giao diện tối",
-    "close": "Đóng"
+    "close": "Đóng",
+    "none": "Chưa có"
   },
   "nav": {
     "primary": "Điều hướng chính",
@@ -153,6 +154,20 @@
       "placeholder": "Tìm kiếm đồng tiền…",
       "label": "Tìm kiếm đồng tiền"
     },
+    "coinCount": "{{total}} coin",
+    "updatedAt": "Cập nhật lúc {{time}}",
+    "sort": {
+      "label": "Sắp xếp",
+      "rank": "Hạng vốn hóa",
+      "price_desc": "Giá giảm dần",
+      "price_asc": "Giá tăng dần",
+      "change_desc": "Tăng 24h",
+      "change_asc": "Giảm 24h",
+      "volume_desc": "Khối lượng 24h",
+      "market_cap_desc": "Vốn hóa"
+    },
+    "topGainers": "Top tăng",
+    "topLosers": "Top giảm",
     "columns": {
       "name": "Tên",
       "price": "Giá",
@@ -1628,7 +1643,7 @@
     }
   },
   "insights": {
-    "title": "Tổng quan & Tín hiệu Thị trường",
+    "title": "Tổng quan, tín hiệu thị trường",
     "subtitle": "Chỉ số tâm lý thị trường, độ rộng tăng/giảm, thanh khoản dẫn đầu và hiệu suất nhóm ngành theo thời gian thực.",
     "sentimentTitle": "Chỉ số Tâm lý Thị trường",
     "sentimentSubtitle": "Tổng hợp định lượng từ độ rộng thị trường, động lượng BTC, độ ổn định biến động và thanh khoản.",

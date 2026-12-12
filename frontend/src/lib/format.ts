@@ -110,6 +110,24 @@ export function formatDateTime(
   })}`
 }
 
+/** Locale 24h clock: 14:32:05 / 14:32:05. */
+export function formatTime(
+  value: Nullable<string | Date>,
+  locale: Locale = 'en-US',
+  timeZone?: string,
+): string {
+  if (!value) return EMPTY
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return EMPTY
+  return date.toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    ...(timeZone ? { timeZone } : {}),
+  })
+}
+
 /** Relative time from now: "2 minutes ago" / "2 phút trước". */
 export function formatRelativeTime(value: Nullable<string>, locale: Locale = 'en-US'): string {
   if (!value) return EMPTY
@@ -174,6 +192,8 @@ export type Formatters = {
   date: (value: Nullable<string>) => string
   /** Locale date + 24h time: Nov 5, 2026, 14:32 */
   dateTime: (value: Nullable<string>) => string
+  /** Locale 24h clock: 14:32:05 */
+  time: (value: Nullable<string | Date>) => string
   /** Relative time: "2 minutes ago" / "2 phút trước" */
   relativeTime: (value: Nullable<string>) => string
 }
@@ -203,6 +223,7 @@ export function useFormat(timeZone?: string): Formatters {
       percent: (value, fractionDigits) => formatPercent(value, fractionDigits),
       date: (value) => formatDate(value, locale, timeZone),
       dateTime: (value) => formatDateTime(value, locale, timeZone),
+      time: (value) => formatTime(value, locale, timeZone),
       relativeTime: (value) => formatRelativeTime(value, locale),
     }
   }, [currency, locale, rates, timeZone])

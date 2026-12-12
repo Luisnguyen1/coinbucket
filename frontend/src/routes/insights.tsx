@@ -580,7 +580,7 @@ function InsightsPage() {
                     <div key={sub.key} className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-muted-foreground">{sub.label}</span>
-                        <span className="font-semibold tabular-nums">{sub.value} / 100</span>
+                        <span className="font-semibold tabular-nums">{sub.value}</span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div
@@ -717,13 +717,15 @@ function InsightsPage() {
               ))}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div>
+              <Table className="[&_td]:px-1.5 [&_th]:px-1.5 [&_th]:max-sm:whitespace-normal sm:[&_td]:px-3 sm:[&_th]:px-3">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10 text-center">#</TableHead>
+                    <TableHead className="hidden w-10 text-center sm:table-cell">#</TableHead>
                     <TableHead>{t('market.columns.name')}</TableHead>
-                    <TableHead className="text-right">{t('market.columns.price')}</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">
+                      {t('market.columns.price')}
+                    </TableHead>
                     <TableHead className="text-right">{t('market.columns.change24h')}</TableHead>
                     <TableHead className="hidden text-right md:table-cell">
                       {t('market.columns.marketCap')}
@@ -743,7 +745,7 @@ function InsightsPage() {
                         void navigate({ to: '/coins/$slug', params: { slug: coin.slug } })
                       }
                     >
-                      <TableCell className="text-center text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="hidden text-center text-xs text-muted-foreground tabular-nums sm:table-cell">
                         {index + 1}
                       </TableCell>
                       <TableCell>
@@ -758,13 +760,13 @@ function InsightsPage() {
                             symbol={coin.symbol}
                             slug={coin.slug}
                           />
-                          <span className="truncate">{coin.name}</span>
-                          <span className="text-xs text-muted-foreground">
+                          <span className="max-sm:max-w-[6.5rem] max-sm:truncate">{coin.name}</span>
+                          <span className="hidden text-xs text-muted-foreground sm:inline">
                             {coin.symbol}
                           </span>
                         </Link>
                       </TableCell>
-                      <TableCell className="text-right font-medium tabular-nums">
+                      <TableCell className="hidden text-right font-medium tabular-nums sm:table-cell">
                         {price(coin.price)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -819,11 +821,11 @@ function InsightsPage() {
               ))}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div>
+              <Table className="[&_td]:px-1.5 [&_th]:px-1.5 [&_th]:max-sm:whitespace-normal sm:[&_td]:px-3 sm:[&_th]:px-3">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10 text-center">#</TableHead>
+                    <TableHead className="hidden w-10 text-center sm:table-cell">#</TableHead>
                     <TableHead>{t('market.columns.name')}</TableHead>
                     <TableHead className="text-right">{t('insights.coinCount')}</TableHead>
                     <TableHead className="text-right">{t('market.columns.marketCap')}</TableHead>
@@ -831,7 +833,7 @@ function InsightsPage() {
                       {t('market.columns.volume24h')}
                     </TableHead>
                     <TableHead className="text-right">{t('market.columns.change24h')}</TableHead>
-                    <TableHead className="w-8" />
+                    <TableHead className="w-8 max-sm:hidden" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -846,7 +848,7 @@ function InsightsPage() {
                         })
                       }
                     >
-                      <TableCell className="text-center text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="hidden text-center text-xs text-muted-foreground tabular-nums sm:table-cell">
                         {index + 1}
                       </TableCell>
                       <TableCell className="font-medium">
@@ -854,7 +856,7 @@ function InsightsPage() {
                           to="/"
                           search={{ category: sector.id, page: 1, sort: 'rank' }}
                           onClick={(e) => e.stopPropagation()}
-                          className="hover:text-primary"
+                          className="max-sm:block max-sm:max-w-[5.5rem] max-sm:truncate hover:text-primary"
                         >
                           {sector.name}
                         </Link>
@@ -871,7 +873,7 @@ function InsightsPage() {
                       <TableCell className="text-right">
                         <PriceChange value={sector.change24hPct} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right max-sm:hidden">
                         <ArrowUpRight
                           aria-hidden
                           className="ml-auto size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
@@ -898,3 +900,6 @@ function InsightsPage() {
     </div>
   )
 }
+
+
+

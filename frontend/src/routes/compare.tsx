@@ -62,8 +62,14 @@ const DEFAULT_COMPARE_SLUGS = ['bitcoin', 'ethereum', 'solana']
 const MAX_COMPARE_COINS = 4
 const INTERVALS: AnalysisInterval[] = ['15m', '1h', '4h', '1d']
 
-// Distinct non-violet concrete colors for multi-series line chart
-const SERIES_COLORS = ['#F0B90B', '#3B82F6', '#0ECB81', '#F97316'] as const
+// Fixed hex mirrors of --chart-1..4 (lightweight-charts cannot read CSS vars).
+const SERIES_COLORS: Record<Theme, readonly [string, string, string, string]> = {
+  light: ['#de9300', '#007a43', '#2677b2', '#7347af'],
+  dark: ['#f0b21b', '#12cb81', '#519fdd', '#9f75e1'],
+}
+
+const seriesColor = (theme: Theme, index: number): string =>
+  SERIES_COLORS[theme][index % 4] ?? SERIES_COLORS[theme][0]
 
 const COMPARE_PRESETS: Array<{
   id: string
@@ -213,7 +219,7 @@ function ComparisonChart({
     lineRefs.current = []
 
     series.forEach((item, index) => {
-      const color = SERIES_COLORS[index % SERIES_COLORS.length]
+      const color = seriesColor(theme, index)
       const lineSeries = chart.addSeries(LineSeries, {
         color,
         lineWidth: 2,
@@ -400,6 +406,7 @@ function ComparePage() {
   const navigate = Route.useNavigate()
   const { price, compactCurrency, percent } = useFormat()
   const openAiDrawer = useAiDrawer((s) => s.openWith)
+  const theme = useThemeStore((s) => s.theme)
 
   const selectedSlugs = useMemo(() => parseSlugs(search.coins), [search.coins])
   const interval: AnalysisInterval = search.interval ?? '1h'
@@ -462,7 +469,7 @@ function ComparePage() {
             <div className="flex flex-wrap items-center gap-2">
               {selectedSlugs.map((slug, idx) => {
                 const coinInfo = coins.find((c) => c.slug === slug)
-                const color = SERIES_COLORS[idx % SERIES_COLORS.length]
+                const color = seriesColor(theme, idx)
                 return (
                   <Badge
                     key={slug}
@@ -519,7 +526,7 @@ function ComparePage() {
                   aria-pressed={iv === interval}
                   onClick={() => updateParams(selectedSlugs, iv)}
                   className={cn(
-                    'h-7 rounded-md px-2.5 text-xs font-medium tabular-nums transition-colors',
+                    'h-8 rounded-md px-2.5 text-xs font-medium tabular-nums transition-colors',
                     iv === interval
                       ? 'bg-card text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -539,7 +546,7 @@ function ComparePage() {
                 key={preset.id}
                 type="button"
                 onClick={() => updateParams(preset.slugs)}
-                className="rounded-md border bg-background/60 px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                className="rounded-md border bg-background/60 px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
               >
                 {t(preset.labelKey)}
               </button>
@@ -572,7 +579,7 @@ function ComparePage() {
                 <CardTitle>{t('compare.chartTitle')}</CardTitle>
                 <div className="flex flex-wrap items-center gap-3 pt-1">
                   {series.map((s, idx) => {
-                    const color = SERIES_COLORS[idx % SERIES_COLORS.length]
+                    const color = seriesColor(theme, idx)
                     const lastPt = s.points[s.points.length - 1]
                     const ret = lastPt?.pctReturn ?? null
                     return (
@@ -607,7 +614,7 @@ function ComparePage() {
                   aria-pressed={chartMode === 'pctReturn'}
                   onClick={() => setChartMode('pctReturn')}
                   className={cn(
-                    'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
+                    'h-8 rounded-md px-2.5 text-xs font-medium transition-colors',
                     chartMode === 'pctReturn'
                       ? 'bg-card text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -620,7 +627,7 @@ function ComparePage() {
                   aria-pressed={chartMode === 'base100'}
                   onClick={() => setChartMode('base100')}
                   className={cn(
-                    'h-7 rounded-md px-2.5 text-xs font-medium transition-colors',
+                    'h-8 rounded-md px-2.5 text-xs font-medium transition-colors',
                     chartMode === 'base100'
                       ? 'bg-card text-foreground'
                       : 'text-muted-foreground hover:text-foreground',
@@ -667,10 +674,12 @@ function ComparePage() {
               <CardDescription>{t('compare.subtitle')}</CardDescription>
             </CardHeader>
             <CardContent>
-              <Table>
+              <Table className="max-md:[&_td]:px-1.5 max-md:[&_th]:px-1.5">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="min-w-[180px]">{t('compare.matrixTitle')}</TableHead>
+                    <TableHead className="sticky left-0 z-10 min-w-[5.5rem] bg-card max-md:border-r md:min-w-[180px]">
+                      {t('compare.matrixTitle')}
+                    </TableHead>
                     {coins.map((c, idx) => (
                       <TableHead key={c.slug} className="text-right">
                         <Link
@@ -681,7 +690,7 @@ function ComparePage() {
                           <span
                             aria-hidden
                             className="size-2 rounded-full"
-                            style={{ backgroundColor: SERIES_COLORS[idx % SERIES_COLORS.length] }}
+                            style={{ backgroundColor: seriesColor(theme, idx) }}
                           />
                           <span>{c.symbol.toUpperCase()}</span>
                         </Link>
@@ -691,7 +700,7 @@ function ComparePage() {
                 </TableHeader>
                 <TableBody className="tabular-nums">
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.price')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.price')}</TableCell>
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right font-medium">
                         {price(c.price)}
@@ -700,7 +709,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.change24h')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.change24h')}</TableCell>
                     {coins.map((c) => (
                       <TableCell
                         key={c.slug}
@@ -719,7 +728,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.marketCap')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.marketCap')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -734,7 +743,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.volume24h')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.volume24h')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -749,7 +758,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.liquidity')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.liquidity')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -766,7 +775,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.supplyCirculating')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.supplyCirculating')}</TableCell>
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right">
                         {c.fundamental.circulatingSupplyPct != null
@@ -777,7 +786,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.fdv')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.fdv')}</TableCell>
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right">
                         {compactCurrency(c.fundamental.fdv)}
@@ -788,7 +797,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.athDrawdown')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.athDrawdown')}</TableCell>
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right text-down">
                         {c.fundamental.athDrawdownPct != null
@@ -799,7 +808,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.periodReturn')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.periodReturn')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -815,7 +824,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.volatility')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.volatility')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -832,7 +841,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.maxDrawdown')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.maxDrawdown')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -849,7 +858,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.sharpe')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.sharpe')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -866,7 +875,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.rsi14')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.rsi14')}</TableCell>
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right">
                         {c.technical.rsi14 != null ? c.technical.rsi14.toFixed(1) : EMPTY}
@@ -875,7 +884,7 @@ function ComparePage() {
                   </TableRow>
 
                   <TableRow>
-                    <TableCell className="text-xs text-muted-foreground">{t('compare.metrics.trend')}</TableCell>
+                    <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.trend')}</TableCell>
                     {coins.map((c, idx) => (
                       <TableCell
                         key={c.slug}
@@ -907,7 +916,7 @@ function ComparePage() {
                   <table className="w-full border-collapse text-xs tabular-nums">
                     <thead>
                       <tr className="border-b">
-                        <th className="p-2 text-left text-muted-foreground" />
+                        <th className="sticky left-0 z-[1] bg-card p-2 text-left text-muted-foreground" />
                         {coins.map((c) => (
                           <th key={c.slug} className="p-2 text-center font-semibold">
                             {c.symbol.toUpperCase()}
@@ -918,7 +927,7 @@ function ComparePage() {
                     <tbody>
                       {coins.map((rowCoin) => (
                         <tr key={rowCoin.slug} className="border-b last:border-0">
-                          <td className="p-2 font-semibold">{rowCoin.symbol.toUpperCase()}</td>
+                          <td className="sticky left-0 z-[1] bg-card p-2 font-semibold">{rowCoin.symbol.toUpperCase()}</td>
                           {coins.map((colCoin) => {
                             const isDiag = rowCoin.slug === colCoin.slug
                             const corr = getCorrelation(correlationMatrix, rowCoin.slug, colCoin.slug)

@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import { ArrowDown, ArrowUp, ArrowUpDown, Check, GitCompareArrows, SearchX, Star } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import type { ReactNode } from 'react'
 
 import { Button } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -71,6 +72,8 @@ type CoinTableProps = {
   selectedCompareSlugs?: Set<string>
   onToggleCompare?: (slug: string) => void
   maxCompare?: number
+  /** Pin the header under the app bar — only for tables that scroll with the page. */
+  stickyHeader?: boolean
 }
 
 export function CoinTable({
@@ -84,6 +87,7 @@ export function CoinTable({
   selectedCompareSlugs,
   onToggleCompare,
   maxCompare = 4,
+  stickyHeader = false,
 }: CoinTableProps) {
   const { t } = useTranslation()
   const { compactCurrency } = useFormat()
@@ -92,7 +96,7 @@ export function CoinTable({
   const showCompare = selectedCompareSlugs !== undefined && onToggleCompare !== undefined
   const columnCount = (showWatch ? 1 : 0) + 6 + (showSpark ? 1 : 0) + (showCompare ? 1 : 0)
 
-  const header = (column: SortableColumn, label: string, className?: string) => {
+  const header = (column: SortableColumn, label: ReactNode, className?: string) => {
     if (!sort || !onSortChange) return <TableHead className={className}>{label}</TableHead>
     const direction = sortDirection(column, sort)
     const Icon = direction === 'asc' ? ArrowUp : direction === 'desc' ? ArrowDown : ArrowUpDown
@@ -117,14 +121,23 @@ export function CoinTable({
   }
 
   return (
-    <Table>
-      <TableHeader>
+    <Table containerClassName={stickyHeader ? 'overflow-x-clip' : undefined}>
+      <TableHeader className={stickyHeader ? 'sticky top-14 z-10 bg-card' : undefined}>
         <TableRow className="hover:bg-transparent">
-          {showWatch && <TableHead className="w-10" aria-label={t('market.table.watchColumn')} />}
-          {header('rank', '#', 'w-12')}
+          {showWatch && (
+            <TableHead className="hidden w-10 sm:table-cell" aria-label={t('market.table.watchColumn')} />
+          )}
+          {header('rank', '#', 'hidden w-12 sm:table-cell')}
           <TableHead>{t('market.columns.name')}</TableHead>
           {header('price', t('market.columns.price'), 'text-right [&>button]:ml-auto')}
-          {header('change', t('market.columns.change24h'), 'text-right [&>button]:ml-auto')}
+          {header(
+            'change',
+            <>
+              <span className="sm:hidden">24h</span>
+              <span className="hidden sm:inline">{t('market.columns.change24h')}</span>
+            </>,
+            'text-right [&>button]:ml-auto',
+          )}
           {header(
             'marketCap',
             t('market.columns.marketCap'),
@@ -142,7 +155,7 @@ export function CoinTable({
             />
           )}
           {showCompare && (
-            <TableHead className="w-24 text-right">{t('market.compare.column')}</TableHead>
+            <TableHead className="hidden w-10 md:table-cell" aria-label={t('market.compare.column')} />
           )}
         </TableRow>
       </TableHeader>
@@ -151,11 +164,11 @@ export function CoinTable({
           ? Array.from({ length: 10 }, (_, i) => (
               <TableRow key={i} className="hover:bg-transparent">
                 {showWatch && (
-                  <TableCell className="px-1">
+                  <TableCell className="hidden px-1 sm:table-cell">
                     <Skeleton className="size-5 rounded-full" />
                   </TableCell>
                 )}
-                <TableCell>
+                <TableCell className="hidden sm:table-cell">
                   <Skeleton className="h-4 w-6" />
                 </TableCell>
                 <TableCell>
@@ -185,8 +198,8 @@ export function CoinTable({
                   </TableCell>
                 )}
                 {showCompare && (
-                  <TableCell className="text-right">
-                    <Skeleton className="ml-auto h-7 w-16 rounded-md" />
+                  <TableCell className="hidden text-right md:table-cell">
+                    <Skeleton className="ml-auto size-8 rounded-md" />
                   </TableCell>
                 )}
               </TableRow>
@@ -199,7 +212,7 @@ export function CoinTable({
               return (
                 <TableRow key={coin.id} className="group">
                   {showWatch && (
-                    <TableCell className="px-1">
+                    <TableCell className="hidden px-1 sm:table-cell">
                       {watchDisabled ? (
                         <span
                           className="inline-flex size-7 items-center justify-center"
@@ -212,14 +225,14 @@ export function CoinTable({
                       )}
                     </TableCell>
                   )}
-                  <TableCell className="text-[13px] text-muted-foreground tabular-nums">
+                  <TableCell className="hidden text-[13px] text-muted-foreground tabular-nums sm:table-cell">
                     {coin.rank ?? '—'}
                   </TableCell>
                   <TableCell>
                     <Link
                       to="/coins/$slug"
                       params={{ slug: coin.slug }}
-                      className="flex w-fit items-center gap-3"
+                      className="flex w-fit items-center gap-3 max-sm:max-w-[6.5rem]"
                     >
                       <CoinIcon
                         src={coin.imageUrl}
@@ -228,7 +241,7 @@ export function CoinTable({
                         className="size-7"
                       />
                       <span className="flex min-w-0 flex-col">
-                        <span className="relative w-fit text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
+                        <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
                           {coin.name}
                         </span>
                         <span className="text-[11px] leading-tight text-muted-foreground">
@@ -237,10 +250,10 @@ export function CoinTable({
                       </span>
                     </Link>
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right max-sm:px-1.5">
                     <LivePrice valueUsd={coin.price} className="text-[13px]" />
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-right max-sm:px-1.5">
                     <PriceChange value={coin.change24hPct} />
                   </TableCell>
                   <TableCell className="hidden text-right text-[13px] tabular-nums md:table-cell">
@@ -254,12 +267,12 @@ export function CoinTable({
                       {series ? (
                         <Sparkline prices={series} className="ml-auto h-8 w-[120px]" />
                       ) : (
-                        <span className="text-muted-foreground/50">Chưa có</span>
+                        <span className="text-muted-foreground/50">{t('common.none')}</span>
                       )}
                     </TableCell>
                   )}
                   {showCompare && (
-                    <TableCell className="text-right">
+                    <TableCell className="hidden text-right md:table-cell">
                       <Button
                         type="button"
                         variant={isCompareSelected ? 'default' : 'outline'}
@@ -273,20 +286,23 @@ export function CoinTable({
                         title={
                           isCompareDisabled
                             ? t('market.compare.maxReached', { max: maxCompare })
-                            : undefined
+                            : t('market.compare.column')
                         }
                         onClick={(e) => {
                           e.stopPropagation()
                           onToggleCompare(coin.slug)
                         }}
-                        className="h-7 gap-1 px-2 text-xs"
+                        className={cn(
+                          'size-8 p-0',
+                          !isCompareSelected &&
+                            'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 focus-visible:opacity-100',
+                        )}
                       >
                         {isCompareSelected ? (
                           <Check aria-hidden className="size-3.5" />
                         ) : (
                           <GitCompareArrows aria-hidden className="size-3.5" />
                         )}
-                        <span className="hidden sm:inline">{t('market.compare.column')}</span>
                       </Button>
                     </TableCell>
                   )}

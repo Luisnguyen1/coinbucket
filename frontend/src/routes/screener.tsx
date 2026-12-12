@@ -450,17 +450,19 @@ function ScreenerPage() {
 
       {/* Quantitative Screener Table */}
       <div
-        className="enter-up enter-delay-2 overflow-x-auto rounded-xl border bg-card"
+        className="enter-up enter-delay-2 rounded-xl border bg-card"
         aria-busy={screenerQuery.isFetching}
       >
         <Table className="[&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>{t('screener.columns.coin')}</TableHead>
+              <TableHead className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
+                {t('screener.columns.coin')}
+              </TableHead>
               <TableHead className="text-right">{t('screener.columns.price')}</TableHead>
               <TableHead className="text-right">{t('screener.columns.change24h')}</TableHead>
               <TableHead className="text-right">{t('screener.columns.rsi14')}</TableHead>
-              <TableHead>{t('screener.columns.macd')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('screener.columns.macd')}</TableHead>
               <TableHead className="hidden text-right md:table-cell">
                 {t('screener.columns.volatility')}
               </TableHead>
@@ -470,8 +472,10 @@ function ScreenerPage() {
               <TableHead className="hidden text-right lg:table-cell">
                 {t('screener.columns.athDrawdown')}
               </TableHead>
-              <TableHead>{t('screener.columns.score')}</TableHead>
-              <TableHead className="text-right">{t('market.compare.column')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('screener.columns.score')}</TableHead>
+              <TableHead className="hidden text-right md:table-cell">
+                {t('market.compare.column')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -496,7 +500,7 @@ function ScreenerPage() {
                     <TableCell className="text-right">
                       <Skeleton className="ml-auto h-5 w-12 rounded-md" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <Skeleton className="h-5 w-20 rounded-md" />
                     </TableCell>
                     <TableCell className="hidden text-right md:table-cell">
@@ -508,11 +512,11 @@ function ScreenerPage() {
                     <TableCell className="hidden text-right lg:table-cell">
                       <Skeleton className="ml-auto h-4 w-14" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <Skeleton className="h-5 w-28 rounded-md" />
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Skeleton className="ml-auto h-7 w-16 rounded-md" />
+                    <TableCell className="hidden text-right md:table-cell">
+                      <Skeleton className="ml-auto size-8 rounded-md" />
                     </TableCell>
                   </TableRow>
                 ))
@@ -523,11 +527,11 @@ function ScreenerPage() {
 
                   return (
                     <TableRow key={coin.slug} className="group">
-                      <TableCell>
+                      <TableCell className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
                         <Link
                           to="/coins/$slug"
                           params={{ slug: coin.slug }}
-                          className="flex w-fit items-center gap-3"
+                          className="flex w-fit items-center gap-3 max-sm:max-w-[8.5rem]"
                         >
                           <CoinIcon
                             src={coin.imageUrl}
@@ -536,7 +540,7 @@ function ScreenerPage() {
                             className="size-7"
                           />
                           <span className="flex min-w-0 flex-col">
-                            <span className="relative w-fit text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
+                            <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
                               {coin.name}
                             </span>
                             <span className="text-[11px] leading-tight text-muted-foreground">
@@ -558,7 +562,7 @@ function ScreenerPage() {
                         <RsiBadge rsi14={coin.rsi14} rsiSignal={coin.rsiSignal} />
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <MacdCell macdState={coin.macdState} />
                       </TableCell>
 
@@ -596,7 +600,7 @@ function ScreenerPage() {
                         {formatPercent(coin.athDrawdownPct, 2)}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
                           <span
                             className={cn(
@@ -616,7 +620,7 @@ function ScreenerPage() {
                         </div>
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="hidden text-right md:table-cell">
                         <Button
                           type="button"
                           variant={isCompareSelected ? 'default' : 'outline'}
@@ -630,17 +634,16 @@ function ScreenerPage() {
                           title={
                             isCompareDisabled
                               ? t('market.compare.maxReached', { max: MAX_COMPARE_COINS })
-                              : undefined
+                              : t('market.compare.column')
                           }
                           onClick={() => toggleCompareCoin(coin)}
-                          className="h-7 gap-1 px-2 text-xs"
+                          className="size-8 p-0"
                         >
                           {isCompareSelected ? (
                             <Check aria-hidden className="size-3.5" />
                           ) : (
                             <GitCompareArrows aria-hidden className="size-3.5" />
                           )}
-                          <span className="hidden sm:inline">{t('market.compare.column')}</span>
                         </Button>
                       </TableCell>
                     </TableRow>
