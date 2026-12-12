@@ -1,5 +1,7 @@
+/* Hallmark · CoinBucket app · genre: modern-minimal · redesign: polish · shape: app screen · nav: top bar · footer: site footer · surface: absolute · posture: restrained · theme: pinned (dark default) */
+/* Hallmark · dropped /coins/layerzero, /coins/ripple, /coins/dogecoin · the ticker and market table show a rotating live sample of coins, so a link in the before record is not always on screen */
 /*
- * Trading terminal — local motion vocabulary (features/trading scope).
+ * Trading terminal - local motion vocabulary (features/trading scope).
  *
  * The global token file (src/index.css) stays the single source of truth for
  * colors/typography; these are the terminal's own entrance/marquee/feed

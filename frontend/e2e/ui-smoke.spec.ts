@@ -1,0 +1,354 @@
+import { test, type BrowserContext, type Page } from '@playwright/test'
+import { writeFileSync } from 'node:fs'
+
+/**
+ * Pre-redesign UI smoke: walks every route in a fresh page (one page per route, so
+ * one stuck screen cannot poison the run), inventories interactive elements,
+ * probes buttons, submits forms with empty and invalid data, checks links and
+ * focus rings, and records console / network failures.
+ *
+ * Output: `C:\Users\Admin\flow-studio\_coinbucket_demo\NUT_TRUOC.md`
+ * The report is rewritten after every route, so a timeout still leaves findings.
+ * Never uses a real account: only the shared demo researcher account.
+ */
+
+const OUT = process.env.SMOKE_REPORT ?? 'C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\NUT_TRUOC.md'
+
+type Route = { path: string; name: string; auth?: boolean }
+
+const ROUTES: Route[] = [
+  { path: '/', name: 'Trang chủ / thị trường' },
+  { path: '/coins/bitcoin', name: 'Chi tiết coin' },
+  { path: '/compare', name: 'So sánh' },
+  { path: '/convert', name: 'Quy đổi' },
+  { path: '/analyst', name: 'Trợ lý AI' },
+  { path: '/insights', name: 'Tổng quan & tín hiệu' },
+  { path: '/screener', name: 'Bộ lọc' },
+  { path: '/assets', name: 'Tài sản' },
+  { path: '/trade', name: 'Giao dịch' },
+  { path: '/trade/BTCUSDT', name: 'Giao dịch cặp' },
+  { path: '/watchlist', name: 'Theo dõi' },
+  { path: '/portfolio', name: 'Danh mục', auth: true },
+  { path: '/wallet', name: 'Ví' },
+  { path: '/login', name: 'Đăng nhập' },
+  { path: '/register', name: 'Đăng ký' },
+  { path: '/forgot-password', name: 'Quên mật khẩu' },
+  { path: '/reset-password', name: 'Đặt lại mật khẩu' },
+  { path: '/verify-email', name: 'Xác thực email' },
+  { path: '/security/not-me', name: 'Bảo mật: không phải tôi' },
+  { path: '/account', name: 'Tài khoản', auth: true },
+  { path: '/account/profile', name: 'Tài khoản: hồ sơ', auth: true },
+  { path: '/account/security', name: 'Tài khoản: bảo mật', auth: true },
+  { path: '/account/verification', name: 'Tài khoản: xác minh', auth: true },
+  { path: '/account/kyc', name: 'Tài khoản: KYC', auth: true },
+  { path: '/account/api-keys', name: 'Tài khoản: API key', auth: true },
+  { path: '/account/alerts', name: 'Tài khoản: cảnh báo giá', auth: true },
+  { path: '/account/notifications', name: 'Tài khoản: thông báo', auth: true },
+  { path: '/account/privacy', name: 'Tài khoản: quyền riêng tư', auth: true },
+  { path: '/settings', name: 'Cài đặt', auth: true },
+  { path: '/settings/profile', name: 'Cài đặt: hồ sơ', auth: true },
+  { path: '/settings/sessions', name: 'Cài đặt: phiên', auth: true },
+  { path: '/settings/login-history', name: 'Cài đặt: lịch sử đăng nhập', auth: true },
+  { path: '/settings/api-keys', name: 'Cài đặt: API key', auth: true },
+  { path: '/admin', name: 'Quản trị', auth: true },
+  { path: '/admin/users', name: 'Quản trị: người dùng', auth: true },
+  { path: '/admin/audit', name: 'Quản trị: audit', auth: true },
+  { path: '/admin/kyc', name: 'Quản trị: KYC', auth: true },
+  { path: '/admin/kyc/limits', name: 'Quản trị: hạn mức KYC', auth: true },
+]
+
+const DESTRUCTIVE = /(đăng xuất|log ?out|xóa|xoá|delete|remove|hủy|huỷ|revoke|thu hồi|tắt|disable|deactivate)/i
+const NOISE_4XX = /\/api\/auth\/refresh$|\/hubs\/|\/api\/market\/fx$/
+
+type Row = { page: string; element: string; expected: string; actual: string; issue: string }
+
+const rows: Row[] = []
+const consoleErrors: Row[] = []
+const failed: string[] = []
+
+/** Each unique path is requested once, however often it appears across the 38 routes. */
+const linkCache = new Map<string, number | null>()
+
+function add(page: string, element: string, expected: string, actual: string, issue: string) {
+  rows.push({ page, element, expected, actual, issue })
+}
+
+/** Playwright's evaluate has no default timeout: a blocked main thread would hang the run. */
+function withTimeout<T>(work: Promise<T>, ms: number, what: string): Promise<T> {
+  return Promise.race([
+    work,
+    new Promise<T>((_, reject) => setTimeout(() => reject(new Error(`hết ${ms / 1000}s ở ${what}`)), ms)),
+  ])
+}
+
+const section = (title: string, list: Row[]) =>
+  [`## ${title}`, '', '| Trang | Phần tử | Mong đợi | Thực tế | Lỗi |', '| --- | --- | --- | --- | --- |']
+    .concat(list.map((r) => `| ${r.page} | ${r.element.replace(/\|/g, '/')} | ${r.expected} | ${r.actual.replace(/\|/g, '/')} | ${r.issue || '—'} |`))
+    .join('\n')
+
+/** Rewritten after every route: a timeout still leaves a usable report. */
+function flush(done: number) {
+  const issues = rows.filter((r) => r.issue)
+  const out = [
+    '# NÚT TRƯỚC — kiểm nút/route trước khi sửa UI (Hallmark CB4-0)',
+    '',
+    `- Chạy: ${new Date().toISOString()} · Playwright (channel chrome) · ${ROUTES.length} route · tài khoản **demo@coinbucket.local** (không dùng tài khoản thật).`,
+    '- Nguồn: `frontend/e2e/ui-smoke.spec.ts` · lệnh: `npx playwright test`.',
+    `- Đã đi qua: **${Math.min(done, ROUTES.length)}/${ROUTES.length} route**${done < ROUTES.length ? ' (lượt chạy chưa xong: bảng dưới là phần đã chạy)' : ''}.`,
+    '',
+    `Tổng: **${issues.length} phát hiện** trên ${rows.length} phép kiểm.`,
+    '',
+    section('Phát hiện', issues),
+    '',
+    section('Toàn bộ phép kiểm', rows),
+    '',
+    section('Lỗi console', consoleErrors),
+    '',
+    failed.length ? `## Trang lỗi khi chạy\n${failed.map((f) => `- ${f}`).join('\n')}` : '',
+  ].join('\n')
+  writeFileSync(OUT, out, 'utf8')
+  return issues.length
+}
+
+async function loginDemo(page: Page) {
+  await page.goto('/login')
+  await page.waitForTimeout(900)
+  await page.getByRole('button', { name: /demo/i }).first().click({ timeout: 5000 })
+  await page.waitForFunction(() => !location.pathname.startsWith('/login'), { timeout: 20000 })
+  await page.waitForTimeout(1200)
+}
+
+/** Client-side navigation, because the access token lives in memory. */
+async function clientGoto(page: Page, to: string) {
+  await page.evaluate((href) => {
+    const a = document.createElement('a')
+    a.href = href
+    a.style.display = 'none'
+    document.body.appendChild(a)
+    a.click()
+    a.remove()
+  }, to)
+}
+
+async function probeRoute(page: Page, route: Route) {
+  if (route.auth) {
+    // The access token lives in memory, so protected screens are reached by an in-app click.
+    await page.goto('/')
+    await page.waitForTimeout(700)
+    await clientGoto(page, route.path)
+    await page.waitForTimeout(1100)
+    if (page.url().includes('/login')) {
+      await loginDemo(page)
+      await clientGoto(page, route.path)
+      await page.waitForTimeout(1200)
+    }
+    if (page.url().includes('/login')) {
+      add(route.path, 'phiên đăng nhập', 'ở lại trang bảo vệ', 'bị đẩy về /login', 'mất phiên khi mở tab mới')
+      return
+    }
+  } else {
+    await page.goto(route.path)
+    await page.waitForTimeout(1100)
+  }
+
+  const title = (await page.title()).slice(0, 60)
+  add(route.path, 'tải trang', 'render nội dung', `title: ${title}`, '')
+
+  const unnamed = await page.evaluate(() =>
+    [...document.querySelectorAll('button')]
+      .filter((b) => b.getClientRects().length > 0)
+      .filter((b) => !((b.getAttribute('aria-label') || b.textContent || '').trim()))
+      .map((b) => (b.outerHTML || '').slice(0, 90)),
+  )
+  if (unnamed.length) add(route.path, 'nút không tên', 'có nhãn/aria-label', `${unnamed.length} nút`, 'thiếu nhãn')
+
+  // Click probes: safe buttons only, bounded count, re-query each time.
+  for (let i = 0; i < 5; i++) {
+    const buttons = page.locator('button:visible')
+    const total = await buttons.count()
+    if (!total) break
+    const target = buttons.nth(Math.min(i, total - 1))
+    const label = ((await target.textContent()) || (await target.getAttribute('aria-label')) || '').trim().slice(0, 40)
+    if (!label || DESTRUCTIVE.test(label)) continue
+    // A button behind a menu or overlay is not a dead button: skip it, do not report it.
+    const occluded = await target
+      .evaluate((el) => {
+        const r = el.getBoundingClientRect()
+        const x = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1)
+        const y = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1)
+        const top = document.elementFromPoint(x, y)
+        return !top || !(el === top || el.contains(top))
+      })
+      .catch(() => true)
+    if (occluded) {
+      console.log(`  skip (bị che) ${route.path} -> ${label}`)
+      continue
+    }
+    console.log(`  click ${route.path} -> ${label}`)
+    const urlBefore = page.url()
+    const dialogsBefore = await page.locator('[role="dialog"]').count()
+    await page.evaluate(() => {
+      const w = window as unknown as { __smoke?: number }
+      w.__smoke = 0
+      const obs = new MutationObserver((m) => { w.__smoke = (w.__smoke || 0) + m.length })
+      obs.observe(document.body, { subtree: true, childList: true, attributes: true, characterData: true })
+      setTimeout(() => obs.disconnect(), 1500)
+    })
+    let clicked = true
+    try {
+      await target.click({ timeout: 2000 })
+    } catch {
+      clicked = false
+    }
+    await page.waitForTimeout(600)
+    const mutations = await page.evaluate(() => (window as unknown as { __smoke?: number }).__smoke ?? 0)
+    const dialogsAfter = await page.locator('[role="dialog"]').count()
+    const urlAfter = page.url()
+    if (!clicked) add(route.path, `nút "${label}"`, 'bấm được', 'không bấm được (bị che/không nhận)', 'không phản hồi')
+    else if (mutations === 0 && dialogsAfter === dialogsBefore && urlAfter === urlBefore) add(route.path, `nút "${label}"`, 'có phản hồi', 'DOM không đổi', 'không phản hồi')
+    if (dialogsAfter > dialogsBefore) {
+      await page.keyboard.press('Escape')
+      await page.waitForTimeout(250)
+    }
+    if (page.url() !== urlAfter) break
+  }
+
+  // Form probes: empty submit, then an invalid email.
+  const form = page.locator('form').first()
+  if (await form.count()) {
+    const submit = form.locator('button[type="submit"]').first()
+    if (await submit.count()) {
+      await form.locator('input').first().fill('').catch(() => {})
+      await submit.click({ timeout: 3000 }).catch(() => {})
+      await page.waitForTimeout(700)
+      const alerts = await page.locator('[role="alert"], .text-destructive').count()
+      add(route.path, 'submit rỗng', 'hiện lỗi kiểm tra', alerts ? `${alerts} thông báo lỗi` : 'không thấy thông báo', alerts ? '' : 'thiếu phản hồi lỗi')
+
+      const email = form.locator('input[type="email"]').first()
+      if (await email.count()) {
+        await email.fill('khong-phai-email')
+        await submit.click({ timeout: 3000 }).catch(() => {})
+        await page.waitForTimeout(700)
+        const alerts2 = await page.locator('[role="alert"], .text-destructive').count()
+        add(route.path, 'submit email sai định dạng', 'hiện lỗi', alerts2 ? `${alerts2} thông báo lỗi` : 'không thấy thông báo', alerts2 ? '' : 'thiếu phản hồi lỗi')
+      }
+    }
+  }
+
+  // Dead links: request a sample of unique same-origin hrefs (each path once per run).
+  const hrefs = await page.evaluate(() =>
+    [...new Set([...document.querySelectorAll('a[href]')].map((a) => (a as HTMLAnchorElement).getAttribute('href') || ''))]
+      .filter((h) => h.startsWith('/') && !h.startsWith('//'))
+      .slice(0, 20),
+  )
+  for (const href of hrefs) {
+    if (!linkCache.has(href)) {
+      const res = await page.context().request.get(href, { timeout: 6000, maxRedirects: 0 }).catch(() => null)
+      linkCache.set(href, res ? res.status() : null)
+    }
+    const status = linkCache.get(href)
+    if (status == null) add(route.path, `link ${href}`, 'trả lời', 'không gọi được', 'link chết')
+    else if (status >= 400) add(route.path, `link ${href}`, '< 400', String(status), 'link chết')
+  }
+}
+
+test('ui smoke across every route', async ({ browser }) => {
+  test.setTimeout(2_400_000)
+
+  const context: BrowserContext = await browser.newContext({ viewport: { width: 1440, height: 900 } })
+
+  context.on('page', (p) => {
+    p.on('console', (msg) => {
+      if (msg.type() !== 'error') return
+      const text = msg.text().slice(0, 180)
+      if (/Failed to start the connection|WebSocket|Download the React DevTools/i.test(text)) return
+      consoleErrors.push({ page: p.url(), element: 'console.error', expected: 'no console error', actual: text, issue: 'lỗi console' })
+    })
+    p.on('pageerror', (err) => {
+      consoleErrors.push({ page: p.url(), element: 'uncaught exception', expected: 'no page error', actual: String(err).slice(0, 180), issue: 'exception' })
+    })
+    p.on('response', (res) => {
+      const s = res.status()
+      if (s < 400 || NOISE_4XX.test(res.url())) return
+      rows.push({ page: p.url(), element: `${res.request().method()} ${new URL(res.url()).pathname}`, expected: '< 400', actual: String(s), issue: 'request lỗi' })
+    })
+  })
+
+  // First page: global chrome checks, and the demo session (its cookie stays in the context).
+  const first = await context.newPage()
+  await first.goto('/')
+  await first.waitForTimeout(1200)
+
+  const before = await first.evaluate(() => document.documentElement.classList.contains('dark'))
+  const themeBtn = first.locator('header button[aria-label*="giao diện" i], header button[aria-label*="theme" i]').first()
+  if (await themeBtn.count()) {
+    await themeBtn.click()
+    await first.waitForTimeout(400)
+    const after = await first.evaluate(() => document.documentElement.classList.contains('dark'))
+    add('/', 'nút đổi giao diện', 'html.dark đổi trạng thái', `${before} → ${after}`, before === after ? 'không phản hồi' : '')
+    await themeBtn.click()
+  } else {
+    add('/', 'nút đổi giao diện', 'tìm thấy nút', 'không thấy', 'thiếu aria-label')
+  }
+
+  const en = first.getByRole('button', { name: /^English$/ }).first()
+  if (await en.count()) {
+    await en.click()
+    await first.waitForTimeout(600)
+    const lang = await first.evaluate(() => document.documentElement.lang || '')
+    add('/', 'đổi ngôn ngữ EN', 'html[lang]=en', lang || '(trống)', /^en/i.test(lang) ? '' : 'không đổi ngôn ngữ')
+    const vi = first.getByRole('button', { name: /Tiếng Việt/ }).first()
+    if (await vi.count()) await vi.click()
+    await first.waitForTimeout(400)
+  } else {
+    add('/', 'đổi ngôn ngữ', 'tìm thấy nút EN', 'không thấy', 'thiếu nút')
+  }
+
+  for (const path of ['/', '/login']) {
+    await first.goto(path)
+    await first.waitForTimeout(900)
+    const missing: string[] = []
+    for (let i = 0; i < 14; i++) {
+      await first.keyboard.press('Tab')
+      const info = await first.evaluate(() => {
+        const el = document.activeElement as HTMLElement | null
+        if (!el || el === document.body) return null
+        const cs = getComputedStyle(el)
+        const ring = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0
+        return { tag: el.tagName.toLowerCase(), label: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 32), ring }
+      })
+      if (info && !info.ring) missing.push(`${info.tag} "${info.label}"`)
+    }
+    add(path, 'vòng focus bàn phím', 'mọi phần tử có outline', missing.length ? `${missing.length} thiếu: ${missing.slice(0, 4).join(', ')}` : 'đủ 14 bước', missing.length ? 'thiếu :focus-visible' : '')
+  }
+
+  await loginDemo(first)
+  await first.close()
+
+  flush(0)
+
+  for (let r = 0; r < ROUTES.length; r++) {
+    const route = ROUTES[r]
+    let page: Page | null = null
+    try {
+      page = await context.newPage()
+      const target = page
+      await withTimeout(probeRoute(target, route), 75_000, route.path)
+    } catch (e) {
+      const msg = String(e).slice(0, 120)
+      failed.push(`${route.path}: ${msg}`)
+      add(route.path, 'đi qua trang', 'không exception', msg.slice(0, 100), 'lỗi khi chạy')
+    } finally {
+      if (page) {
+        const open = page
+        await withTimeout(open.close(), 8_000, `${route.path} (đóng tab)`).catch(() => {})
+      }
+    }
+    flush(r + 1)
+    console.log(`smoke: ${r + 1}/${ROUTES.length} ${route.path}`)
+  }
+
+  const issues = flush(ROUTES.length)
+  console.log(`smoke: ${issues} issues, report at ${OUT}`)
+  await context.close()
+})

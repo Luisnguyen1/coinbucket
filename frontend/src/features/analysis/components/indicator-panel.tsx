@@ -79,14 +79,14 @@ function CompositeScoreBar({ score }: { score: number }) {
         {clamped >= 0 ? (
           <div
             aria-hidden
-            className="absolute inset-y-0 left-1/2 bg-up/70 transition-all duration-300"
-            style={{ width: `${(clamped / 100) * 50}%` }}
+            className="absolute inset-y-0 left-1/2 w-1/2 origin-left bg-up/70 transition-transform duration-300 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${clamped / 100})` }}
           />
         ) : (
           <div
             aria-hidden
-            className="absolute inset-y-0 right-1/2 bg-down/70 transition-all duration-300"
-            style={{ width: `${(Math.abs(clamped) / 100) * 50}%` }}
+            className="absolute inset-y-0 right-1/2 w-1/2 origin-right bg-down/70 transition-transform duration-300 motion-reduce:transition-none"
+            style={{ transform: `scaleX(${Math.abs(clamped) / 100})` }}
           />
         )}
         {/* Center zero tick */}
@@ -95,7 +95,7 @@ function CompositeScoreBar({ score }: { score: number }) {
         <div
           aria-hidden
           className={cn(
-            'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background transition-all duration-300',
+            'absolute top-1/2 size-3 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-background transition-transform duration-300 motion-reduce:transition-none',
             isPositive ? 'bg-up' : isNegative ? 'bg-down' : 'bg-primary',
           )}
           style={{ left: `${markerPct}%` }}
@@ -516,7 +516,7 @@ export function IndicatorPanel({
               <div className="flex items-center justify-between">
                 <span>{t('market.analysis.bollinger')}</span>
                 <span className="font-medium text-foreground tabular-nums">
-                  {price(technical.bollingerLower)} – {price(technical.bollingerUpper)}
+                  {price(technical.bollingerLower)} đến {price(technical.bollingerUpper)}
                 </span>
               </div>
             </div>
@@ -568,7 +568,7 @@ export function IndicatorPanel({
                 <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     aria-hidden
-                    className="h-full rounded-full bg-primary transition-all duration-300"
+                    className="h-full rounded-full bg-primary"
                     style={{ width: `${supplyPct ?? 0}%` }}
                   />
                 </div>
@@ -612,7 +612,7 @@ export function IndicatorPanel({
         {/* Factor Signals */}
         {data.factors.length > 0 && (
           <div className="flex flex-col gap-2">
-            <h3 className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <h3 className="text-xs font-semibold text-muted-foreground">
               {t('analyst.evidenceTitle')}
             </h3>
             <div className="flex flex-wrap gap-2">

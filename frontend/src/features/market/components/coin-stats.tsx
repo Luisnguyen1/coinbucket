@@ -17,6 +17,8 @@ import { useFormat } from '@/lib/format'
 type StatTile = {
   label: string
   value: string
+  /** Optional muted second line for long values (e.g. a date under the ATH). */
+  sub?: string
   icon: LucideIcon
 }
 
@@ -59,7 +61,8 @@ export function CoinStats({ coin }: { coin: CoinDetail }) {
     },
     {
       label: t('market.coinStats.ath'),
-      value: coin.ath == null ? '—' : `${price(coin.ath)} · ${date(coin.athDate)}`,
+      value: coin.ath == null ? '—' : price(coin.ath),
+      sub: coin.ath == null ? undefined : date(coin.athDate),
       icon: TrendingUp,
     },
   ]
@@ -79,6 +82,11 @@ export function CoinStats({ coin }: { coin: CoinDetail }) {
             <div className="flex min-w-0 flex-col gap-0.5">
               <span className="text-xs text-muted-foreground">{tile.label}</span>
               <span className="truncate text-sm font-medium tabular-nums">{tile.value}</span>
+              {tile.sub && (
+                <span className="truncate text-[11px] text-muted-foreground tabular-nums">
+                  {tile.sub}
+                </span>
+              )}
             </div>
           </div>
         )

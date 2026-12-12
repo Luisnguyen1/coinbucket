@@ -49,7 +49,7 @@ export function AccountNav() {
 
       <nav
         aria-label={t('account.nav.label')}
-        className="-mx-4 flex gap-1 overflow-x-auto border-b px-4 pb-2 md:hidden"
+        className="-mx-4 flex gap-1 overflow-x-auto border-b px-4 pb-2 [scrollbar-width:none] md:hidden [&::-webkit-scrollbar]:hidden"
       >
         {NAV_ITEMS.map(({ to, key, icon: Icon }) => (
           <Link

@@ -30,11 +30,23 @@ export default defineConfig(({ mode }) => {
         '/hubs': { target: apiTarget, changeOrigin: true, ws: true },
       },
     },
+    // `npm run preview` needs the same proxy: screenshots and the Playwright smoke
+    // run against the built app (no devtools, no dev overlay).
+    preview: {
+      port: 4173,
+      strictPort: true,
+      proxy: {
+        '/api': { target: apiTarget, changeOrigin: true, xfwd: true },
+        '/hubs': { target: apiTarget, changeOrigin: true, ws: true },
+      },
+    },
     test: {
       environment: 'jsdom',
       globals: true,
       setupFiles: ['./src/test/setup.ts'],
       css: false,
+      // Playwright specs live in e2e/ and are run by `npx playwright test`, not Vitest.
+      include: ['src/**/*.{test,spec}.{ts,tsx}'],
     },
   }
 })

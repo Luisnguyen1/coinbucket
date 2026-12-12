@@ -220,7 +220,7 @@ function BookSide({
                 aria-hidden
                 data-testid="depth-bar"
                 className={cn(
-                  'absolute inset-y-[2px] right-0 rounded-sm transition-[width] duration-150 ease-out motion-reduce:transition-none',
+                  'absolute inset-y-[2px] right-0 rounded-sm',
                   side === 'bid' ? 'bg-up/10' : 'bg-down/10',
                 )}
                 style={{ width: `${Math.round(row.share * 100)}%` }}

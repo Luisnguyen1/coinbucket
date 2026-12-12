@@ -152,7 +152,7 @@ function AlertRow({
       </TableCell>
       <TableCell className="hidden text-[13px] sm:table-cell">
         {coin.isError ? (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">Chưa có</span>
         ) : coin.isLoading || !coin.data ? (
           // Real price on its way — never fake one.
           <div aria-hidden className="skeleton-shimmer h-4 w-20 rounded bg-muted" />

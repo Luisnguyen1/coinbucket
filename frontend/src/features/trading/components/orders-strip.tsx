@@ -397,7 +397,7 @@ function OrdersTable({
               <td className={cn(TD, 'text-muted-foreground tabular-nums')}>
                 {fmt.dateTime(order.createdAt)}
               </td>
-              <td className={cn(TD, 'font-medium uppercase')}>{order.pair}</td>
+              <td className={cn(TD, 'font-medium')}>{order.pair}</td>
               <td className={cn(TD, 'text-muted-foreground')}>{orderLabel(order.type, t)}</td>
               <td className={cn(TD, order.side === 'buy' ? 'text-up' : 'text-down')}>
                 {t(`trading.side.${order.side}`)}
@@ -588,7 +588,7 @@ function TradeRow({ trade, fmt }: { trade: UserTrade; fmt: ReturnType<typeof use
       <td className={cn(TD, 'text-muted-foreground tabular-nums')}>
         {fmt.dateTime(trade.timestamp)}
       </td>
-      <td className={cn(TD, 'font-medium uppercase')}>{trade.pair}</td>
+      <td className={cn(TD, 'font-medium')}>{trade.pair}</td>
       <td className={cn(TD, trade.side === 'buy' ? 'text-up' : 'text-down')}>
         {t(`trading.side.${trade.side}`)}
       </td>

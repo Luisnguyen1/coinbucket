@@ -240,7 +240,7 @@ function AnalystPage() {
         {/* Recent Sessions Sidebar */}
         <aside className="flex flex-col gap-2 rounded-lg border bg-card p-3 lg:h-[calc(100dvh-13rem)] lg:min-h-[600px] lg:overflow-y-auto print:hidden">
           <div className="flex items-center justify-between px-1 pb-1">
-            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+            <span className="text-xs font-semibold text-muted-foreground">
               {t('analyst.historyTitle')}
             </span>
             <Badge variant="outline" className="text-[10px] tabular-nums">
@@ -276,7 +276,7 @@ function AnalystPage() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                      <span className="truncate uppercase">
+                      <span className="truncate">
                         {thread.focusSlugs.join(', ') || 'BTC'}
                       </span>
                       <span className="shrink-0 tabular-nums">{relativeTime(thread.updatedAt)}</span>

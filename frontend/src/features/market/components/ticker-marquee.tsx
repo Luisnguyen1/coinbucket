@@ -62,7 +62,7 @@ export function TickerMarquee({ coins, isLoading, className }: TickerMarqueeProp
             slug={coin.slug}
             className="size-4"
           />
-          <span className="font-semibold text-foreground uppercase">{coin.symbol}</span>
+          <span className="font-semibold text-foreground">{coin.symbol}</span>
           <span className="font-medium text-foreground tabular-nums">{price(coin.price)}</span>
           <PriceChange value={coin.change24hPct} className="px-1 py-0 text-[11px]" />
         </Link>

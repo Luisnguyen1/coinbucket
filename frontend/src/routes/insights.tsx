@@ -573,7 +573,7 @@ function InsightsPage() {
                 <SentimentGauge score={data.score} regime={data.regime} />
 
                 <div className="flex flex-col gap-3.5">
-                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  <p className="text-xs font-medium text-muted-foreground">
                     {t('insights.componentsTitle')}
                   </p>
                   {subScoreRows.map((sub) => (
@@ -585,7 +585,7 @@ function InsightsPage() {
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div
                           className={cn(
-                            'h-full rounded-full transition-all duration-300',
+                            'h-full rounded-full transition-colors duration-300',
                             subScoreBarClass(sub.value),
                           )}
                           style={{ width: `${sub.value}%` }}
@@ -627,15 +627,15 @@ function InsightsPage() {
                     aria-label={t('insights.breadthTitle')}
                   >
                     <div
-                      className="h-full bg-up transition-all duration-300"
+                      className="h-full bg-up transition-colors duration-300"
                       style={{ width: `${pctOf(data.breadth.advancers)}%` }}
                     />
                     <div
-                      className="h-full bg-muted-foreground/35 transition-all duration-300"
+                      className="h-full bg-muted-foreground/35 transition-colors duration-300"
                       style={{ width: `${pctOf(data.breadth.unchanged)}%` }}
                     />
                     <div
-                      className="h-full bg-down transition-all duration-300"
+                      className="h-full bg-down transition-colors duration-300"
                       style={{ width: `${pctOf(data.breadth.decliners)}%` }}
                     />
                   </div>
@@ -759,7 +759,7 @@ function InsightsPage() {
                             slug={coin.slug}
                           />
                           <span className="truncate">{coin.name}</span>
-                          <span className="text-xs text-muted-foreground uppercase">
+                          <span className="text-xs text-muted-foreground">
                             {coin.symbol}
                           </span>
                         </Link>

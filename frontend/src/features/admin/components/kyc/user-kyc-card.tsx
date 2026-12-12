@@ -31,7 +31,7 @@ export function UserKycCard({ userId }: { userId: string }) {
       </div>
       <div className="space-y-2">
         <p className="text-muted-foreground">{t('admin.kyc.userCard.verifications')}</p>
-        {d.verifications.length === 0 ? <p className="text-muted-foreground">—</p> : (
+        {d.verifications.length === 0 ? <p className="text-muted-foreground">Chưa có</p> : (
           <ul className="space-y-1">
             {d.verifications.slice(0, 5).map((v) => (
               <li key={v.id} className="flex items-center justify-between gap-2 rounded border px-2 py-1">

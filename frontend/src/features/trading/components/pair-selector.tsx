@@ -22,7 +22,7 @@ import { AssetIcon } from './asset-icon'
 /** Change cell: green/red by sign, dot-decimals both languages (house convention). */
 function ChangeCell({ changePercent }: { changePercent: number | null }) {
   // Wire value is already on the percent scale ("1.5" = +1.5%) — no ×100 here.
-  if (changePercent === null) return <span className="text-muted-foreground">—</span>
+  if (changePercent === null) return <span className="text-muted-foreground">Chưa có</span>
   return (
     <span
       className={cn(

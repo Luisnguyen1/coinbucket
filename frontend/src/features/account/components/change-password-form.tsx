@@ -75,7 +75,7 @@ export function ChangePasswordForm() {
       <p className="text-xs text-muted-foreground">{passwordHint}</p>
       <div aria-hidden className="h-1 w-full overflow-hidden rounded bg-muted">
         <div
-          className="h-full bg-primary transition-all"
+          className="h-full bg-primary transition-colors"
           style={{ width: `${Math.min(100, ((watch('newPassword')?.length ?? 0) / 128) * 100)}%` }}
         />
       </div>

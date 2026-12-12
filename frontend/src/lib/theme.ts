@@ -29,6 +29,8 @@ function resolveTheme(preference: ThemePreference): Theme {
 
 function applyTheme(theme: Theme) {
   document.documentElement.classList.toggle('dark', theme === 'dark')
+  // Token block selector (index.css); the class above drives `dark:` utilities.
+  document.documentElement.dataset.theme = theme
   document.documentElement.style.colorScheme = theme
 }
 

@@ -228,10 +228,10 @@ export function CoinTable({
                         className="size-7"
                       />
                       <span className="flex min-w-0 flex-col">
-                        <span className="relative w-fit text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-0 after:bg-current after:transition-[width] after:duration-200 after:ease-out group-hover:after:w-full">
+                        <span className="relative w-fit text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
                           {coin.name}
                         </span>
-                        <span className="text-[11px] leading-tight text-muted-foreground uppercase">
+                        <span className="text-[11px] leading-tight text-muted-foreground">
                           {coin.symbol}
                         </span>
                       </span>
@@ -254,7 +254,7 @@ export function CoinTable({
                       {series ? (
                         <Sparkline prices={series} className="ml-auto h-8 w-[120px]" />
                       ) : (
-                        <span className="text-muted-foreground/50">—</span>
+                        <span className="text-muted-foreground/50">Chưa có</span>
                       )}
                     </TableCell>
                   )}

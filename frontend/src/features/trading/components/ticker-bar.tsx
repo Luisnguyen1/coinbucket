@@ -137,7 +137,7 @@ function PairMarquee() {
 
 /** Change cell: sign-colored percent, already on the percent scale on the wire. */
 function ChangeText({ changePercent }: { changePercent: number | null }) {
-  if (changePercent === null) return <span className="tabular-nums">—</span>
+  if (changePercent === null) return <span className="tabular-nums">Chưa có</span>
   return (
     <span
       className={cn(

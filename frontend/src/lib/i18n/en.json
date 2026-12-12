@@ -53,7 +53,7 @@
       "startTrading": "Start trading",
       "compareCta": "Compare coins",
       "analystCta": "Ask AI Analyst",
-      "complianceBadge": "Non-custodial · Research & lookup only"
+      "complianceBadge": "Non-custodial — research & lookup only"
     },
     "marquee": {
       "label": "Live market ticker"
@@ -143,7 +143,7 @@
       "insufficient": "Not enough historical candle data to run the DCA simulation."
     },
     "oscillator": {
-      "title": "Momentum Oscillators (RSI / MACD)",
+      "title": "Momentum oscillators (RSI / MACD)",
       "rsiTab": "RSI (14)",
       "macdTab": "MACD (12,26,9)",
       "insufficient": "Not enough candle data to render the oscillator chart."
@@ -688,7 +688,8 @@
       "lockedOut": "This account is temporarily locked after too many failed attempts. It unlocks in 15 minutes.",
       "retryIn": "Try again in {{seconds}}s",
       "passwordReset": "Your password has been reset. Please log in with your new password.",
-      "sessionRevoked": "Your session was revoked. Please sign in again."
+      "sessionRevoked": "Your session was revoked. Please sign in again.",
+      "passkeySignIn": "Sign in with passkey"
     },
     "register": {
       "title": "Create account",
@@ -704,14 +705,15 @@
       "displayName": "Display name",
       "confirmPassword": "Confirm password",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "passwordHint": "Minimum 12 characters. A memorable phrase is recommended."
     },
     "errors": {
       "emailInvalid": "Enter a valid email",
       "passwordRequired": "Password is required",
       "displayNameMin": "At least 2 characters",
       "displayNameMax": "At most 50 characters",
-      "passwordMin": "At least 8 characters",
+      "passwordMin": "At least 12 characters.",
       "passwordsNoMatch": "Passwords do not match",
       "network": "Network error. Please try again.",
       "generic": "Something went wrong. Please try again."

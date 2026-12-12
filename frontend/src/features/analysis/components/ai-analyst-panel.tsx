@@ -199,7 +199,7 @@ export function CoinSearchPopover({
                         className="size-5"
                       />
                       <span className="truncate text-xs font-medium">{coin.name}</span>
-                      <span className="ml-auto text-[11px] text-muted-foreground uppercase">
+                      <span className="ml-auto text-[11px] text-muted-foreground">
                         {coin.symbol}
                       </span>
                       {alreadyAdded && <Check aria-hidden className="size-3.5 text-link" />}
@@ -668,7 +668,7 @@ export function AiAnalystPanel({
                 aria-pressed={active}
                 onClick={() => onMethodologyChange(id)}
                 className={cn(
-                  'inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
+                  'inline-flex min-h-8 items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs font-medium transition-colors focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none',
                   active
                     ? 'border-primary/50 bg-primary/15 text-foreground'
                     : 'border-border bg-background/50 text-muted-foreground hover:text-foreground',
@@ -686,7 +686,7 @@ export function AiAnalystPanel({
           {focusSlugs.map((slug) => (
             <Badge key={slug} variant="secondary" className="gap-1.5 py-1 pr-1 pl-2 text-xs">
               <CoinIcon src={null} symbol={slug} slug={slug} className="size-3.5" />
-              <span className="uppercase">{slug}</span>
+              <span>{slug}</span>
               <button
                 type="button"
                 aria-label={t('compare.removeCoin', { name: slug.toUpperCase() })}
@@ -734,9 +734,9 @@ export function AiAnalystPanel({
                 aria-pressed={iv === interval}
                 onClick={() => setInterval(iv)}
                 className={cn(
-                  'h-6 rounded px-2 text-xs font-medium tabular-nums transition-colors',
+                  'h-8 rounded px-2 text-xs font-medium tabular-nums transition-colors',
                   iv === interval
-                    ? 'bg-card text-foreground'
+                    ? 'bg-background text-foreground shadow-xs'
                     : 'text-muted-foreground hover:text-foreground',
                 )}
               >
@@ -807,8 +807,9 @@ export function AiAnalystPanel({
                 <button
                   key={prompt}
                   type="button"
+                  title={prompt}
                   onClick={() => void sendMessage(prompt)}
-                  className="rounded-lg border bg-background/60 px-3 py-2 text-left text-xs text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent"
+                  className="block w-full truncate rounded-lg border bg-background/60 px-3 py-2 text-left text-xs text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent"
                 >
                   {prompt}
                 </button>
@@ -922,13 +923,14 @@ export function AiAnalystPanel({
             {!chatMutation.isPending &&
               latestAssistant?.suggestedPrompts &&
               latestAssistant.suggestedPrompts.length > 0 && (
-                <div className="flex flex-wrap gap-1.5 pt-1">
+                <div className="flex flex-col gap-1.5 pt-1">
                   {latestAssistant.suggestedPrompts.map((prompt) => (
                     <button
                       key={prompt}
                       type="button"
+                      title={prompt}
                       onClick={() => void sendMessage(prompt)}
-                      className="rounded-md border bg-background/60 px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
+                      className="block w-full truncate rounded-md border bg-background/60 px-2.5 py-1 text-left text-xs text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                     >
                       {prompt}
                     </button>
@@ -946,7 +948,7 @@ export function AiAnalystPanel({
           event.preventDefault()
           void sendMessage(draft)
         }}
-        className="flex shrink-0 flex-col gap-2 rounded-lg border bg-card p-2.5 print:hidden"
+        className="flex shrink-0 flex-col gap-2 rounded-lg border border-input bg-card p-2.5 print:hidden"
       >
         <div className="flex items-end gap-2">
           <textarea
@@ -987,7 +989,7 @@ export function AiAnalystPanel({
             </Button>
           </div>
         </div>
-        <p className="px-1 text-[11px] text-muted-foreground">{t('analyst.disclaimer')}</p>
+        <p className="px-1 text-xs text-muted-foreground">{t('analyst.disclaimer')}</p>
       </form>
 
       <MethodologyDialog open={methodologyOpen} onOpenChange={setMethodologyOpen} />

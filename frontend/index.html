@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="dark" style="color-scheme: dark">
+<html lang="vi" class="dark" data-theme="dark" style="color-scheme: dark">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -8,7 +8,7 @@
          hydrates. Tags that the router's head() replaces are marked data-seo-fallback
          and removed on mount (see __root.tsx) so exactly one copy stays live.
          Keep title/description in sync with src/lib/seo.ts. -->
-    <title data-seo-fallback>CoinBucket — Giá Bitcoin, Ethereum & tiền mã hoá</title>
+    <title data-seo-fallback>CoinBucket: Giá Bitcoin, Ethereum & tiền mã hoá</title>
     <meta
       data-seo-fallback
       name="description"
@@ -16,7 +16,7 @@
     />
     <meta name="theme-color" content="#0b0e11" />
     <meta property="og:site_name" content="CoinBucket" />
-    <meta data-seo-fallback property="og:title" content="CoinBucket — Giá Bitcoin, Ethereum & tiền mã hoá" />
+    <meta data-seo-fallback property="og:title" content="CoinBucket: Giá Bitcoin, Ethereum & tiền mã hoá" />
     <meta
       data-seo-fallback
       property="og:description"
@@ -30,6 +30,7 @@
       try {
         if (localStorage.getItem('cb-theme') === 'light') {
           document.documentElement.classList.remove('dark')
+          document.documentElement.dataset.theme = 'light'
           document.documentElement.style.colorScheme = 'light'
         }
       } catch {}

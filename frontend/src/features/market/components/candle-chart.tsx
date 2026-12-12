@@ -293,5 +293,5 @@ export function CandleChart({
     })
   }, [sortedCandles, overlays, theme])
 
-  return <div ref={containerRef} style={{ height }} className="w-full" />
+  return <div ref={containerRef} style={{ height }} className="w-full min-w-0" />
 }

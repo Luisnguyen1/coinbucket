@@ -143,7 +143,7 @@ function AuditRow({ entry }: { entry: AuditEntry }) {
             </span>
           </span>
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">Chưa có</span>
         )}
       </TableCell>
       <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">

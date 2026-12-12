@@ -69,13 +69,13 @@ export function LimitsCard({ currentTier, active = false }: { currentTier: numbe
           <p className="text-sm text-muted-foreground">{t('account.kyc.limits.empty')}</p>
         ) : (
           <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_minmax(0,1.5fr)] items-center gap-x-4 gap-y-3">
-            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+            <span className="text-xs font-medium text-muted-foreground">
               {t('account.kyc.limits.operation')}
             </span>
             {PERIODS.map((period) => (
               <span
                 key={period}
-                className="text-xs font-medium tracking-wide text-muted-foreground uppercase"
+                className="text-xs font-medium text-muted-foreground"
               >
                 {t(PERIOD_LABELS[period])}
               </span>
@@ -147,7 +147,7 @@ function LimitMeter({
   ariaLabel: string
 }) {
   if (!usage) {
-    return <span className="text-sm text-muted-foreground">—</span>
+    return <span className="text-sm text-muted-foreground">Chưa có</span>
   }
 
   const max = usage.maxAmountUsd
@@ -173,7 +173,7 @@ function LimitMeter({
         className="h-1.5 overflow-hidden rounded-full bg-muted"
       >
         <div
-          className={cn('h-full rounded-full transition-[width]', percent >= 100 ? 'bg-destructive' : 'bg-primary')}
+          className={cn('h-full rounded-full', percent >= 100 ? 'bg-destructive' : 'bg-primary')}
           style={{ width: `${percent}%` }}
         />
       </div>

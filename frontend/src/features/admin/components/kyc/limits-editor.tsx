@@ -238,7 +238,7 @@ export function LimitsEditorPage() {
                 <TableRow key={`tier-header-${tier}`} className="hover:bg-transparent">
                   <TableCell
                     colSpan={4}
-                    className="h-9 bg-muted/40 text-xs font-medium tracking-wide uppercase text-muted-foreground"
+                    className="h-9 bg-muted/40 text-xs font-medium text-muted-foreground"
                   >
                     {t('admin.kyc.limits.tierLabel', { tier: tierIndex })}
                   </TableCell>

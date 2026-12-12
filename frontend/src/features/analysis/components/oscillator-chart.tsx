@@ -271,7 +271,7 @@ export function OscillatorChart({
     <div className="mt-4 flex flex-col gap-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <span className="text-xs font-semibold text-muted-foreground">
             {t('market.oscillator.title')}
           </span>
           {tab === 'rsi' ? (
@@ -358,7 +358,11 @@ export function OscillatorChart({
       </div>
 
       {hasDataForTab ? (
-        <div ref={containerRef} style={{ height }} className="w-full" />
+        <div
+        ref={containerRef}
+        style={{ height }}
+        className="w-full min-w-0"
+      />
       ) : (
         <p className="py-10 text-center text-xs text-muted-foreground">
           {t('market.oscillator.insufficient')}

@@ -93,7 +93,7 @@ function HighlightPanel({
   const { price, compactNumber } = useFormat()
 
   return (
-    <Card className="gap-2 py-4">
+    <Card className="min-w-0 gap-2 py-4">
       <CardHeader className="px-4">
         <CardTitle className="flex items-center gap-2 text-sm font-medium">
           {icon}
@@ -126,7 +126,7 @@ function HighlightPanel({
                     <span className="truncate text-sm font-medium text-foreground transition-colors group-hover:text-link">
                       {coin.name}
                     </span>
-                    <span className="shrink-0 text-[11px] text-muted-foreground uppercase">
+                    <span className="shrink-0 text-[11px] text-muted-foreground">
                       {coin.symbol}
                     </span>
                   </div>

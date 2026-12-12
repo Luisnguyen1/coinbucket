@@ -161,11 +161,8 @@ function CoinPage() {
       {/* Header: brand mark with a soft halo, live price with direction. */}
       <header className="enter-up flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex items-center gap-4">
-          <span className="relative inline-flex">
-            <span
-              aria-hidden
-              className="absolute inset-0 -z-10 scale-[1.9] rounded-full bg-primary/10 blur-lg dark:bg-primary/15"
-            />
+          {/* Halo is a pseudo-element so the decorative glow never widens the layout box. */}
+          <span className="relative inline-flex before:absolute before:inset-0 before:-z-10 before:scale-[1.9] before:rounded-full before:bg-primary/10 before:blur-lg dark:before:bg-primary/15">
             <CoinIcon
               src={data.imageUrl}
               symbol={data.symbol}
@@ -176,7 +173,7 @@ function CoinPage() {
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{data.name}</h1>
-              <span className="text-sm text-muted-foreground uppercase">{data.symbol}</span>
+              <span className="text-sm text-muted-foreground">{data.symbol}</span>
               {data.rank != null && <Badge variant="secondary">#{data.rank}</Badge>}
               <WatchButton coin={data} watched={watchedSlugs.has(data.slug)} />
               {isAuthenticated && (
@@ -232,7 +229,7 @@ function CoinPage() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="enter-up enter-delay-1 lg:col-span-2">
+        <Card className="enter-up enter-delay-1 min-w-0 lg:col-span-2">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle>{t('market.coin.chartTitle')}</CardTitle>
             <div className="flex flex-wrap items-center gap-2">
@@ -291,7 +288,9 @@ function CoinPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className={cn(candles.isFetching && 'opacity-70 transition-opacity')}>
+          <CardContent
+            className={cn('min-w-0 overflow-hidden', candles.isFetching && 'opacity-70 transition-opacity')}
+          >
             {candles.isError ? (
               <p className="py-20 text-center text-sm text-muted-foreground">
                 {t('market.coin.chartUnavailable')}

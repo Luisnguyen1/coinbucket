@@ -53,7 +53,7 @@
       "startTrading": "Bắt đầu giao dịch",
       "compareCta": "So sánh đồng tiền",
       "analystCta": "Phân tích cùng AI",
-      "complianceBadge": "Phi lưu ký · Chỉ tra cứu & phân tích dữ liệu"
+      "complianceBadge": "Phi lưu ký — chỉ tra cứu & phân tích dữ liệu"
     },
     "marquee": {
       "label": "Bảng giá thị trường trực tiếp"
@@ -143,7 +143,7 @@
       "insufficient": "Chưa đủ dữ liệu nến lịch sử để chạy mô phỏng DCA."
     },
     "oscillator": {
-      "title": "Biểu đồ Dao động (RSI / MACD)",
+      "title": "Biểu đồ dao động (RSI / MACD)",
       "rsiTab": "RSI (14)",
       "macdTab": "MACD (12,26,9)",
       "insufficient": "Chưa đủ dữ liệu nến để vẽ biểu đồ dao động."
@@ -688,7 +688,8 @@
       "lockedOut": "Tài khoản tạm khoá sau quá nhiều lần đăng nhập sai. Tài khoản sẽ tự mở khoá sau 15 phút.",
       "retryIn": "Thử lại sau {{seconds}} giây",
       "passwordReset": "Mật khẩu đã được đặt lại. Vui lòng đăng nhập bằng mật khẩu mới.",
-      "sessionRevoked": "Phiên của bạn đã bị thu hồi. Vui lòng đăng nhập lại."
+      "sessionRevoked": "Phiên của bạn đã bị thu hồi. Vui lòng đăng nhập lại.",
+      "passkeySignIn": "Đăng nhập bằng passkey"
     },
     "register": {
       "title": "Tạo tài khoản",
@@ -704,14 +705,15 @@
       "displayName": "Tên hiển thị",
       "confirmPassword": "Xác nhận mật khẩu",
       "showPassword": "Hiện mật khẩu",
-      "hidePassword": "Ẩn mật khẩu"
+      "hidePassword": "Ẩn mật khẩu",
+      "passwordHint": "Tối thiểu 12 ký tự. Nên dùng một cụm từ dễ nhớ."
     },
     "errors": {
       "emailInvalid": "Email không hợp lệ.",
       "passwordRequired": "Vui lòng nhập mật khẩu.",
       "displayNameMin": "Tối thiểu 2 ký tự.",
       "displayNameMax": "Tối đa 50 ký tự.",
-      "passwordMin": "Tối thiểu 8 ký tự.",
+      "passwordMin": "Tối thiểu 12 ký tự.",
       "passwordsNoMatch": "Mật khẩu xác nhận không khớp.",
       "network": "Lỗi kết nối. Vui lòng thử lại.",
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại."

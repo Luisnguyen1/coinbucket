@@ -261,7 +261,7 @@ export function PortfolioPage() {
                                   className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"
                                 >
                                   <span
-                                    className="block h-full rounded-full transition-[width] duration-500"
+                                    className="block h-full rounded-full transition-colors duration-500"
                                     style={{
                                       width: `${Math.min(100, row.share)}%`,
                                       backgroundColor: `color-mix(in oklab, var(--chart-${(i % 4) + 1}) 70%, transparent)`,

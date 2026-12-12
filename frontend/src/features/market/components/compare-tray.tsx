@@ -62,7 +62,7 @@ export function CompareTray({
                   slug={coin.slug}
                   className="size-4"
                 />
-                <span className="uppercase">{coin.symbol}</span>
+                <span>{coin.symbol}</span>
                 <button
                   type="button"
                   onClick={() => onRemove(coin.slug)}
