@@ -103,17 +103,36 @@ const run = async () => {
     await shoot(page, route.slug, '1440x900')
   }
 
-  // one light-mode shot of the home screen, then back to the pinned dark default
-  if (!ONLY || ONLY.test('home')) {
+  // one light-mode pass, then back to the pinned dark default
+  const setTheme = async (value) => {
+    const trigger = page
+      .locator('header button[aria-label*="giao diện" i], header button[aria-label*="theme" i]')
+      .first()
+    if (!(await trigger.count())) return false
+    await trigger.click()
+    const label = value === 'light' ? /^(sáng|light)$/i : /^(tối|dark)$/i
+    const item = page.getByRole('menuitemradio', { name: label }).first()
+    if (!(await item.count())) {
+      await page.keyboard.press('Escape')
+      return false
+    }
+    await item.click()
+    await page.waitForTimeout(400)
+    return true
+  }
+
+  const lightAll = process.env.LIGHT_ALL === '1'
+  const lightRoutes = lightAll ? list : list.filter((r) => r.slug === 'home')
+  if (lightRoutes.length) {
     await clientGoto(page, '/')
-    await page.waitForTimeout(900)
-    const toggle = page.locator('header button[aria-label*="giao diện" i], header button[aria-label*="theme" i]').first()
-    if (await toggle.count()) {
-      await toggle.click()
-      await page.waitForTimeout(600)
-      await shoot(page, 'home', 'light-1440x900')
-      await toggle.click()
-      await page.waitForTimeout(400)
+    const switched = await setTheme('light')
+    if (switched) {
+      for (const route of lightRoutes) {
+        await clientGoto(page, route.path)
+        await shoot(page, route.slug, 'light-1440x900')
+      }
+      await clientGoto(page, '/')
+      await setTheme('dark')
     }
   }
 
@@ -121,6 +140,21 @@ const run = async () => {
   for (const route of list) {
     await clientGoto(page, route.path)
     await shoot(page, route.slug, '390x844')
+  }
+
+  if (lightAll) {
+    // Switch theme at desktop width (the toggle lives in the mobile menu at 390),
+    // then resize for the phone light shots.
+    await page.setViewportSize({ width: 1440, height: 900 })
+    await clientGoto(page, '/')
+    const switched = await setTheme('light')
+    await page.setViewportSize({ width: 390, height: 844 })
+    if (switched) {
+      for (const route of list) {
+        await clientGoto(page, route.path)
+        await shoot(page, route.slug, 'light-390x844')
+      }
+    }
   }
 
   await context.close()

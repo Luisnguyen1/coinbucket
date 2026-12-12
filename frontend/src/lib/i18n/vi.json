@@ -8,6 +8,14 @@
     "liveFeed": "Nguồn cấp giá trực tiếp",
     "switchToLightTheme": "Chuyển sang giao diện sáng",
     "switchToDarkTheme": "Chuyển sang giao diện tối",
+    "theme": "Giao diện",
+    "themeSystem": "Theo hệ thống",
+    "themeLight": "Sáng",
+    "themeDark": "Tối",
+    "loading": "Đang tải…",
+    "loadErrorTitle": "Không tải được trang này",
+    "loadErrorBody": "Đã có lỗi khi tải nội dung. Thử lại, hoặc quay về trang thị trường.",
+    "retry": "Thử lại",
     "close": "Đóng",
     "none": "Chưa có",
     "noData": "Chưa có dữ liệu"
@@ -833,6 +841,23 @@
       "resendIn": "Gửi lại sau {{seconds}}s",
       "resent": "Đã gửi lại email xác thực.",
       "resendFailed": "Không gửi được email. Vui lòng thử lại sau ít phút."
+    },
+    "passkeys": {
+      "title": "Passkey",
+      "description": "Đăng nhập bằng khóa gắn với thiết bị — passkey chống lừa đảo giả mạo.",
+      "add": "Thêm passkey",
+      "addTitle": "Thêm passkey",
+      "nameLabel": "Tên passkey",
+      "empty": "Chưa có passkey nào.",
+      "created": "Tạo ngày {{date}}",
+      "lastUsed": "Dùng gần nhất {{date}}",
+      "remove": "Gỡ",
+      "continue": "Tiếp tục",
+      "working": "Đang xử lý…",
+      "added": "Đã thêm passkey.",
+      "addFailed": "Không thêm được passkey.",
+      "removed": "Đã gỡ passkey.",
+      "removeFailed": "Không gỡ được passkey."
     },
     "security": {
       "title": "Bảo mật",

@@ -289,13 +289,31 @@ test('ui smoke across every route', async ({ browser }) => {
   const themeBtn = first.locator('header button[aria-label*="giao diện" i], header button[aria-label*="theme" i]').first()
   if (await themeBtn.count()) {
     await themeBtn.click()
-    await first.waitForTimeout(400)
-    const after = await first.evaluate(() => document.documentElement.classList.contains('dark'))
-    add('/', 'nút đổi giao diện', 'html.dark đổi trạng thái', `${before} → ${after}`, before === after ? 'không phản hồi' : '')
-    await themeBtn.click()
+    const toLight = first.getByRole('menuitemradio', { name: /^(sáng|light)$/i }).first()
+    const toDark = first.getByRole('menuitemradio', { name: /^(tối|dark)$/i }).first()
+    if (await toLight.count()) {
+      await toLight.click()
+      await first.waitForTimeout(400)
+      const after = await first.evaluate(() => document.documentElement.classList.contains('dark'))
+      add('/', 'chọn giao diện Sáng', 'html.dark = false', `dark ${before} → ${after}`, after ? 'không phản hồi' : '')
+      await themeBtn.click()
+      if (await toDark.count()) await toDark.click()
+      await first.waitForTimeout(300)
+    } else {
+      add('/', 'menu giao diện', 'có lựa chọn Sáng', 'không thấy', 'thiếu lựa chọn')
+    }
   } else {
     add('/', 'nút đổi giao diện', 'tìm thấy nút', 'không thấy', 'thiếu aria-label')
   }
+
+  const splashGone = (await first.locator('#boot-splash').count()) === 0
+  add(
+    '/',
+    'splash khởi động',
+    'tự gỡ sau khi app sẵn sàng',
+    splashGone ? 'đã gỡ' : 'còn hiện',
+    splashGone ? '' : 'splash không biến mất',
+  )
 
   const en = first.getByRole('button', { name: /^English$/ }).first()
   if (await en.count()) {

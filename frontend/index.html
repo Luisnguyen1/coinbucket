@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="vi" class="dark" data-theme="dark" style="color-scheme: dark">
+<html lang="vi">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -26,17 +26,116 @@
     <meta data-seo-fallback property="og:image" content="/og-default.svg" />
     <meta data-seo-fallback name="twitter:card" content="summary_large_image" />
     <script>
-      // Apply the saved theme before first paint to avoid a flash (see src/lib/theme.ts).
-      try {
-        if (localStorage.getItem('cb-theme') === 'light') {
-          document.documentElement.classList.remove('dark')
-          document.documentElement.dataset.theme = 'light'
-          document.documentElement.style.colorScheme = 'light'
+      // Resolve the theme before first paint to avoid a flash (see src/lib/theme.ts).
+      // No stored choice follows the OS; an explicit light/dark always wins.
+      ;(function () {
+        var root = document.documentElement
+        try {
+          var pref = localStorage.getItem('cb-theme') || 'system'
+          var dark =
+            pref === 'dark' ||
+            (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)
+          root.classList.toggle('dark', dark)
+          root.dataset.theme = dark ? 'dark' : 'light'
+          root.style.colorScheme = dark ? 'dark' : 'light'
+        } catch (e) {
+          root.classList.add('dark')
+          root.dataset.theme = 'dark'
+          root.style.colorScheme = 'dark'
         }
-      } catch {}
+      })()
     </script>
+    <style>
+      /* Hallmark · boot splash · static markup painted before the app bundle */
+      :root {
+        --boot-bg: #0b0e11;
+        --boot-track: rgba(255, 255, 255, 0.14);
+        --boot-brand: #f0b90b;
+      }
+      html:not(.dark) {
+        --boot-bg: #fafbfc;
+        --boot-track: rgba(0, 0, 0, 0.1);
+      }
+      /* Same stability guard as index.css: no sideways scroll while the splash shows. */
+      html,
+      body {
+        overflow-x: clip;
+      }
+      /* Static boot splash: painted before any JS/CSS bundle, so a slow first load
+         shows the brand mark instead of a blank page. Colours mirror those tokens. */
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483647;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: var(--boot-bg);
+        transition: opacity 180ms ease;
+      }
+      html:not(.dark) #boot-splash {
+        background: var(--boot-bg);
+      }
+      #boot-splash.is-done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .boot-splash-inner {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 16px;
+      }
+      .boot-splash-mark {
+        width: 44px;
+        height: 44px;
+      }
+      .boot-splash-bar {
+        width: 96px;
+        height: 2px;
+        overflow: hidden;
+        border-radius: 999px;
+        background: var(--boot-track);
+      }
+      html:not(.dark) .boot-splash-bar {
+        background: var(--boot-track);
+      }
+      .boot-splash-bar span {
+        display: block;
+        width: 38%;
+        height: 100%;
+        border-radius: inherit;
+        background: var(--boot-brand);
+        animation: boot-splash-slide 1.1s ease-in-out infinite;
+      }
+      @keyframes boot-splash-slide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(370%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-splash-bar span {
+          width: 100%;
+          opacity: 0.6;
+          animation: none;
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="boot-splash" role="status" aria-label="Đang tải…">
+      <div class="boot-splash-inner">
+        <svg class="boot-splash-mark" viewBox="0 0 48 48" aria-hidden="true">
+          <circle cx="24" cy="24" r="21" fill="#f0b90b" />
+          <circle cx="24" cy="24" r="14.5" fill="none" stroke="#0b0e11" stroke-width="3" />
+          <rect x="17" y="21.5" width="14" height="5" rx="2.5" fill="#0b0e11" />
+        </svg>
+        <div class="boot-splash-bar" aria-hidden="true"><span></span></div>
+      </div>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

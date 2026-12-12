@@ -78,6 +78,24 @@ Every interactive element ships hover, disabled, loading (skeletons already on t
 (text `--destructive`, named problem + recovery), and empty (designed, copy-driven, with an action —
 see watchlist). Live data flashes; loading never fakes data.
 
+## Theme modes & boot (2026-12-12, CB4-7)
+
+- Three-way preference `system | light | dark`, persisted at `cb-theme`; with nothing stored the app
+  follows the OS. `index.html` resolves the class before first paint, so an explicit choice never
+  flashes the opposite theme. The trigger icon shows the preference (Monitor = system).
+- Light is not "dark inverted": surfaces, borders, text and chart series resolve through the same
+  oklch tokens; charts re-theme from the store, never from hardcoded colours. The ambient glow is
+  dark-only.
+- Boot splash: static HTML + CSS in `index.html` (brand mark + one thin amber indeterminate bar) so
+  the first frame is branded with no JS. It fades 180 ms after React mounts; reduced motion shows a
+  static bar.
+- Page pending state: `BrandLoader` is the router `defaultPendingComponent`, shown only after 400 ms
+  and kept for at least 300 ms; small mark + thin amber bar inside the content column (header/footer
+  stay), plus a 2 px bar along the viewport top. Partial loads keep their skeletons. No spinner,
+  emoji, gradient, or big centred "Loading…".
+- Failures: route errors use one calm panel (problem, retry that re-runs the router, back to
+  markets); 404 shares the layout. Raw error text is dev-only.
+
 ## Copy & i18n
 
 - i18next (`src/lib/i18n/`), default `vi`, fallback `en`, persisted at `cb:lang`.

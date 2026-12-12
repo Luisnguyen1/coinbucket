@@ -13,14 +13,19 @@ function isTheme(value: string | null): value is ThemePreference {
 function readStoredPreference(): ThemePreference {
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
-    return isTheme(stored) ? stored : 'dark'
+    // No stored choice means "follow the OS", not a forced dark theme.
+    return isTheme(stored) ? stored : 'system'
   } catch {
-    return 'dark'
+    return 'system'
   }
 }
 
 function systemPrefersDark(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-color-scheme: dark)').matches
+  return (
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  )
 }
 
 function resolveTheme(preference: ThemePreference): Theme {

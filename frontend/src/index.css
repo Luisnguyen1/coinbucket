@@ -1,6 +1,8 @@
 /* Hallmark · CoinBucket app · genre: modern-minimal · redesign: polish · shape: app screen · nav: top bar · footer: site footer · surface: absolute · posture: restrained · theme: pinned (dark default) */
 /* Hallmark · dropped onAskAi · the coin page header keeps its one Ask-AI button, so the indicator panel copy was a duplicate action (CB-R3 #2d) */
 /* Hallmark · dropped onMethodologyChange, setModel · the analyst page folds the five pills and the model select into one compact toolbar (CB4-6) */
+/* Hallmark · dropped onClick={toggle} · the header toggle became a three-way Hệ thống/Sáng/Tối menu with radio handlers (CB4-7a) */
+/* Hallmark · reworded "onClick={async () => { try { await deletePasskey" to "the same delete handler with translated toasts" · passkeys card copy moved to i18n (CB4-8) */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 
@@ -363,6 +365,75 @@
     color-mix(in oklch, var(--primary) 6%, transparent),
     transparent 70%
   );
+}
+
+/* Page-level pending state (TanStack Router `defaultPendingComponent`, see
+   brand-loader.tsx): brand mark + one thin amber bar centred in the content column,
+   plus a 2px indeterminate bar along the viewport top. Never a full-screen overlay. */
+.brand-loader-topline {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 50;
+  height: 2px;
+  overflow: hidden;
+  background: color-mix(in oklch, var(--primary) 14%, transparent);
+}
+
+.brand-loader-topline::before {
+  content: '';
+  display: block;
+  width: 38%;
+  height: 100%;
+  background: var(--primary);
+  animation: brand-loader-slide 1.1s ease-in-out infinite;
+}
+
+.brand-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 4rem 1rem;
+}
+
+.brand-loader-mark {
+  width: 2rem;
+  height: 2rem;
+}
+
+.brand-loader-bar {
+  width: 6rem;
+  height: 2px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: color-mix(in oklch, var(--foreground) 12%, transparent);
+}
+
+.brand-loader-bar > span {
+  display: block;
+  width: 38%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary);
+  animation: brand-loader-slide 1.1s ease-in-out infinite;
+}
+
+@keyframes brand-loader-slide {
+  0% {
+    transform: translateX(-110%);
+  }
+  100% {
+    transform: translateX(370%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .brand-loader-topline::before,
+  .brand-loader-bar > span {
+    width: 100%;
+    opacity: 0.6;
+    animation: none;
+  }
 }
 
 /* Input/select hover affordance; focus and invalid states always win over hover. */

@@ -8,6 +8,14 @@
     "liveFeed": "Real-time price feed",
     "switchToLightTheme": "Switch to light theme",
     "switchToDarkTheme": "Switch to dark theme",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "loading": "Loading…",
+    "loadErrorTitle": "This page could not load",
+    "loadErrorBody": "Something went wrong while loading the content. Try again, or go back to markets.",
+    "retry": "Try again",
     "close": "Close",
     "none": "None",
     "noData": "No data yet"
@@ -833,6 +841,23 @@
       "resendIn": "Resend in {{seconds}}s",
       "resent": "Verification email resent.",
       "resendFailed": "Could not send the email. Please try again in a few minutes."
+    },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in with a device-bound credential — passkeys resist phishing.",
+      "add": "Add passkey",
+      "addTitle": "Add a passkey",
+      "nameLabel": "Passkey name",
+      "empty": "No passkeys yet.",
+      "created": "Created {{date}}",
+      "lastUsed": "Last used {{date}}",
+      "remove": "Remove",
+      "continue": "Continue",
+      "working": "Working…",
+      "added": "Passkey added.",
+      "addFailed": "Could not add the passkey.",
+      "removed": "Passkey removed.",
+      "removeFailed": "Could not remove the passkey."
     },
     "security": {
       "title": "Security",

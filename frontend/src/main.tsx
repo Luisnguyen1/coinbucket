@@ -17,6 +17,7 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 
+import { BrandLoader } from './components/layout/brand-loader'
 import { bootstrapAuth, useAuthStore } from './features/auth/store'
 import { queryClient } from './lib/query-client'
 import { routeTree } from './routeTree.gen'
@@ -31,6 +32,11 @@ const router = createRouter({
   // Freshness is owned by TanStack Query; let loaders always run.
   defaultPreloadStaleTime: 0,
   scrollRestoration: true,
+  // Whole-page waits: show the brand loader only after 400ms so fast navigations
+  // never flash it, and keep it up for at least 300ms once shown.
+  defaultPendingComponent: BrandLoader,
+  defaultPendingMs: 400,
+  defaultPendingMinMs: 300,
 })
 
 declare module '@tanstack/react-router' {
@@ -49,4 +55,14 @@ void bootstrapAuth().finally(() => {
       </QueryClientProvider>
     </StrictMode>,
   )
+
+  // The static splash in index.html covers the pre-React frame; fade it out after
+  // the first mount instead of letting it flash away.
+  const splash = document.getElementById('boot-splash')
+  if (splash) {
+    requestAnimationFrame(() => {
+      splash.classList.add('is-done')
+      window.setTimeout(() => splash.remove(), 220)
+    })
+  }
 })

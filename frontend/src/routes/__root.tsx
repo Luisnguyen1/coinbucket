@@ -1,6 +1,14 @@
 import type { QueryClient } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
-import { createRootRouteWithContext, HeadContent, Link, Outlet, useRouterState } from '@tanstack/react-router'
+import type { ErrorComponentProps } from '@tanstack/react-router'
+import {
+  createRootRouteWithContext,
+  HeadContent,
+  Link,
+  Outlet,
+  useRouter,
+  useRouterState,
+} from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import { useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
@@ -8,7 +16,7 @@ import { Toaster } from 'sonner'
 
 import { Footer } from '@/components/layout/footer'
 import { Header } from '@/components/layout/header'
-import { buttonVariants } from '@/components/ui/button'
+import { Button, buttonVariants } from '@/components/ui/button'
 import { NotificationsBridge } from '@/features/account/components/notifications-bridge'
 import { AiAnalystDrawer } from '@/features/analysis/components/ai-analyst-drawer'
 import type { AnalysisMethodology } from '@/features/analysis/types'
@@ -31,6 +39,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   head: () => seoMeta({ title: DEFAULT_TITLE, description: DEFAULT_DESCRIPTION }),
   component: RootLayout,
   notFoundComponent: NotFound,
+  errorComponent: RouteError,
 })
 
 function RootLayout() {
@@ -125,6 +134,39 @@ function NotFound() {
       <Link to="/" className={cn(buttonVariants({ variant: 'outline' }), 'enter-up enter-delay-1')}>
         {t('common.backToMarkets')}
       </Link>
+    </div>
+  )
+}
+
+/**
+ * Route-level failure (render or loader error): name the problem, offer a retry that
+ * re-runs the router, and a way back. The raw message is dev-only — never user copy.
+ */
+function RouteError({ error, reset }: ErrorComponentProps) {
+  const { t } = useTranslation()
+  const router = useRouter()
+  const message = error instanceof Error ? error.message : String(error ?? '')
+
+  return (
+    <div className="enter-up mx-auto flex max-w-md flex-col items-center gap-3 py-20 text-center">
+      <h1 className="text-2xl font-semibold tracking-tight">{t('common.loadErrorTitle')}</h1>
+      <p className="text-sm leading-relaxed text-muted-foreground">{t('common.loadErrorBody')}</p>
+      {import.meta.env.DEV && message ? (
+        <p className="max-w-full overflow-x-auto text-xs text-destructive">{message}</p>
+      ) : null}
+      <div className="flex flex-wrap items-center justify-center gap-2">
+        <Button
+          onClick={() => {
+            reset?.()
+            void router.invalidate()
+          }}
+        >
+          {t('common.retry')}
+        </Button>
+        <Link to="/" className={buttonVariants({ variant: 'outline' })}>
+          {t('common.backToMarkets')}
+        </Link>
+      </div>
     </div>
   )
 }
