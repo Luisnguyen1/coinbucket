@@ -204,6 +204,7 @@
       "statsTitle": "Statistics",
       "chartUnavailable": "Chart unavailable.",
       "noHistory": "Not enough price history yet.",
+    "chartSparse": "Data from {{time}} — only {{count}} candles so far.",
       "notFound": "Coin not found",
       "error": "Something went wrong.",
       "categories": "Categories"
@@ -692,8 +693,8 @@
     "demoError": "Could not sign in to the Demo account right now. Please try again.",
     "brand": {
       "fact": "Prices straight from the market — real-time data, refreshed every second.",
-      "trustTokens": "Access tokens live in memory only; sessions renew through an HttpOnly cookie.",
-      "trustTwoFactor": "An extra layer of protection with two-factor authentication (TOTP) and recovery codes.",
+      "trustTokens": "You stay signed in for 7 days; after 7 days without use we sign you out.",
+      "trustTwoFactor": "Turn on two-step verification for one more check at sign-in.",
       "footer": "CoinBucket — real-time cryptocurrency market data."
     },
     "login": {
@@ -843,7 +844,8 @@
       "prevPage": "Prev",
       "nextPage": "Next",
       "copyLabel": "Copy {{label}}",
-      "done": "Done"
+      "done": "Done",
+      "showMore": "Show {{count}} more"
     },
     "verifyEmail": {
       "title": "Verify your email",
@@ -926,6 +928,8 @@
         "allRevokedToast": "All devices signed out.",
         "revokeFailed": "Could not sign out the session. Please try again.",
         "empty": "No active sessions.",
+        "showMore": "Show {{count}} more sessions",
+        "showLess": "Show less",
         "hint": "If you don't recognize a device, sign it out and change your password immediately."
       },
       "loginHistory": {
@@ -938,6 +942,7 @@
         "success": "Success",
         "failure": "Failed",
         "empty": "No sign-ins recorded yet.",
+        "latestOnly": "Showing the {{count}} most recent sign-ins.",
         "location": "Location",
         "failureReasons": {
           "unknown": "Unknown reason",

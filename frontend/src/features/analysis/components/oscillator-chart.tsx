@@ -267,6 +267,16 @@ export function OscillatorChart({
   const latestSignal = macdSignalData[macdSignalData.length - 1]?.value ?? null
   const latestHist = macdHistogramData[macdHistogramData.length - 1]?.value ?? null
 
+  // Nothing to plot yet: one quiet line, no empty 190px canvas and no dead tabs.
+  if (!hasDataForTab) {
+    return (
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 border-t pt-3 text-xs text-muted-foreground">
+        <span className="font-semibold">{t('market.oscillator.title')}</span>
+        <span>{t('market.oscillator.insufficient')}</span>
+      </div>
+    )
+  }
+
   return (
     <div className="mt-4 flex flex-col gap-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -357,17 +367,7 @@ export function OscillatorChart({
         </div>
       </div>
 
-      {hasDataForTab ? (
-        <div
-        ref={containerRef}
-        style={{ height }}
-        className="w-full min-w-0"
-      />
-      ) : (
-        <p className="py-10 text-center text-xs text-muted-foreground">
-          {t('market.oscillator.insufficient')}
-        </p>
-      )}
+      <div ref={containerRef} style={{ height }} className="w-full min-w-0" />
     </div>
   )
 }

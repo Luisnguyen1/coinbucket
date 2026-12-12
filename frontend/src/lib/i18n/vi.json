@@ -204,6 +204,7 @@
       "statsTitle": "Thống kê",
       "chartUnavailable": "Không tải được biểu đồ.",
       "noHistory": "Chưa đủ dữ liệu lịch sử giá.",
+    "chartSparse": "Dữ liệu từ {{time}}, mới có {{count}} nến.",
       "notFound": "Không tìm thấy đồng tiền.",
       "error": "Đã xảy ra lỗi.",
       "categories": "Phân loại"
@@ -692,8 +693,8 @@
     "demoError": "Không thể đăng nhập tài khoản Demo lúc này. Vui lòng thử lại sau.",
     "brand": {
       "fact": "Giá trực tiếp từ thị trường — dữ liệu thời gian thực, cập nhật từng giây.",
-      "trustTokens": "Token truy cập chỉ nằm trong bộ nhớ; phiên được gia hạn qua cookie HttpOnly.",
-      "trustTwoFactor": "Lớp bảo vệ bổ sung với xác thực hai bước (TOTP) và mã dự phòng.",
+      "trustTokens": "Phiên đăng nhập giữ trong 7 ngày; quá 7 ngày không dùng, hệ thống tự đăng xuất.",
+      "trustTwoFactor": "Bật xác thực hai bước để thêm một lớp bảo vệ khi đăng nhập.",
       "footer": "CoinBucket — dữ liệu thị trường tiền mã hoá theo thời gian thực."
     },
     "login": {
@@ -843,7 +844,8 @@
       "prevPage": "Trước",
       "nextPage": "Sau",
       "copyLabel": "Sao chép {{label}}",
-      "done": "Hoàn tất"
+      "done": "Hoàn tất",
+      "showMore": "Xem thêm {{count}}"
     },
     "verifyEmail": {
       "title": "Xác thực email của bạn",
@@ -926,6 +928,8 @@
         "allRevokedToast": "Đã đăng xuất tất cả thiết bị.",
         "revokeFailed": "Không đăng xuất được phiên. Vui lòng thử lại.",
         "empty": "Không có phiên đăng nhập nào đang hoạt động.",
+        "showMore": "Xem thêm {{count}} phiên",
+        "showLess": "Thu gọn",
         "hint": "Nếu bạn thấy một thiết bị lạ, hãy đăng xuất nó và đổi mật khẩu ngay."
       },
       "loginHistory": {
@@ -938,6 +942,7 @@
         "success": "Thành công",
         "failure": "Thất bại",
         "empty": "Chưa có lần đăng nhập nào được ghi lại.",
+        "latestOnly": "Chỉ hiển thị {{count}} lần đăng nhập gần nhất.",
         "location": "Vị trí",
         "failureReasons": {
           "unknown": "Không rõ nguyên nhân",

@@ -36,6 +36,9 @@ import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscr
 
 const INTERVALS: CandleInterval[] = ['15m', '1h', '4h', '1d']
 
+/** Below this many candles the chart shows a sparse explanatory line under the canvas. */
+const SPARSE_CANDLE_NOTE = 40
+
 const OVERLAY_OPTIONS: Array<{
   key: keyof CandleChartOverlays
   label: string
@@ -240,7 +243,8 @@ function CoinPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      {/* items-start: the stats card keeps its own height instead of stretching to the chart. */}
+      <div className="grid items-start gap-6 lg:grid-cols-3">
         <Card className="enter-up enter-delay-1 min-w-0 lg:col-span-2">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle>{t('market.coin.chartTitle')}</CardTitle>
@@ -314,6 +318,14 @@ function CoinPage() {
             ) : candles.data ? (
               <>
                 <CandleChart candles={candles.data} overlays={overlays} height={400} />
+                {candles.data.length < SPARSE_CANDLE_NOTE && (
+                  <p className="pt-2 text-[11px] text-muted-foreground">
+                    {t('market.coin.chartSparse', {
+                      time: time(new Date(Math.min(...candles.data.map((c) => c.time)) * 1000)),
+                      count: candles.data.length,
+                    })}
+                  </p>
+                )}
                 <OscillatorChart series={analysisQuery.data?.series} />
               </>
             ) : (

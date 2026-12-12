@@ -70,11 +70,14 @@ export function formatCompactNumber(value: Nullable<number>, locale: Locale = 'e
 /**
  * Signed percentage: +2.35%, -0.40%, 0.00%.
  * Dot decimals in both languages — the deliberate house convention (see DESIGN.md).
+ * A value that rounds to zero drops the sign: "-0.00%" reads as a loss that is not there.
  */
 export function formatPercent(value: Nullable<number>, fractionDigits = 2): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${value.toFixed(fractionDigits)}%`
+  const rounded = Number(value.toFixed(fractionDigits))
+  if (rounded === 0) return `${(0).toFixed(fractionDigits)}%`
+  const sign = rounded > 0 ? '+' : ''
+  return `${sign}${rounded.toFixed(fractionDigits)}%`
 }
 
 export function formatDate(
@@ -170,9 +173,9 @@ export function formatUsdString(value: Nullable<string>, locale: Locale = 'en-US
     maximumFractionDigits: 2,
   }).format(amount)
 }
-/** Direction of a change, used for coloring. */
+/** Direction of a change, used for coloring. A change that displays as 0.00% is flat. */
 export function trendOf(value: Nullable<number>): 'up' | 'down' | 'flat' {
-  if (value == null || value === 0 || !Number.isFinite(value)) return 'flat'
+  if (value == null || !Number.isFinite(value) || Math.abs(value) < 0.005) return 'flat'
   return value > 0 ? 'up' : 'down'
 }
 

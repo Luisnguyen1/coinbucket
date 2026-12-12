@@ -11,8 +11,10 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts'
 import { useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { Candle } from '@/lib/api/types'
+import { localeOf } from '@/lib/i18n'
 import { useThemeStore, type Theme } from '@/lib/theme'
 
 import { OVERLAY_COLORS, type CandleChartOverlays } from './chart-overlays'
@@ -30,6 +32,22 @@ const DOWN = '#F6465D'
 const SPARSE_BARS = 40
 /** Readable bar width used instead of fitContent while the history is sparse. */
 const SPARSE_BAR_SPACING = 12
+
+/**
+ * Axis labels follow the page locale, not the browser: 65.095,75 in Vietnamese,
+ * 65,095.75 in English. Lightweight-charts prints raw numbers otherwise.
+ */
+function axisPriceFormatter(locale: string): (value: number) => string {
+  const formatter = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  })
+  const precise = new Intl.NumberFormat(locale, {
+    maximumSignificantDigits: 4,
+    minimumSignificantDigits: 2,
+  })
+  return (value) => (Math.abs(value) >= 1 ? formatter : precise).format(value)
+}
 
 const PALETTE: Record<
   Theme,
@@ -182,6 +200,8 @@ export function CandleChart({
   const bbMiddleRef = useRef<ISeriesApi<'Line'> | null>(null)
   const bbLowerRef = useRef<ISeriesApi<'Line'> | null>(null)
   const theme = useThemeStore((s) => s.theme)
+  const { i18n } = useTranslation()
+  const locale = localeOf(i18n.language)
 
   const sortedCandles = useMemo(
     () => [...candles].sort((a, b) => a.time - b.time),
@@ -196,6 +216,7 @@ export function CandleChart({
     const colors = PALETTE[theme]
     const chart = createChart(container, {
       autoSize: true,
+      localization: { priceFormatter: axisPriceFormatter(locale) },
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         attributionLogo: false,
@@ -233,7 +254,7 @@ export function CandleChart({
       bbMiddleRef.current = null
       bbLowerRef.current = null
     }
-  }, [theme])
+  }, [theme, locale])
 
   // Re-theme without recreating.
   useEffect(() => {

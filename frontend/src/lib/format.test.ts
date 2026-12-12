@@ -82,6 +82,11 @@ describe('formatPercent', () => {
     expect(formatPercent(-0.4)).toBe('-0.40%')
     expect(formatPercent(0)).toBe('0.00%')
   })
+
+  it('drops the sign when the value rounds to zero', () => {
+    expect(formatPercent(-0.001)).toBe('0.00%')
+    expect(formatPercent(0.004)).toBe('0.00%')
+  })
 })
 
 describe('formatDate', () => {
@@ -106,5 +111,12 @@ describe('trendOf', () => {
     expect(trendOf(-1)).toBe('down')
     expect(trendOf(0)).toBe('flat')
     expect(trendOf(null)).toBe('flat')
+  })
+
+  it('treats a change that displays as 0.00% as flat', () => {
+    expect(trendOf(-0.001)).toBe('flat')
+    expect(trendOf(0.004)).toBe('flat')
+    expect(trendOf(-0.006)).toBe('down')
+    expect(trendOf(0.006)).toBe('up')
   })
 })

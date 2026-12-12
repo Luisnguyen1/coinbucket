@@ -24,7 +24,9 @@ export function AuthSplitLayout({
 
   return (
     <div className="flex min-h-svh flex-col bg-background">
-      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col px-6 py-6 sm:px-10 lg:py-8">
+      {/* One column for everything — brand, form, security lines, footer — so every
+          left edge lines up on a wide screen instead of a form floating mid-page. */}
+      <div className="mx-auto flex w-full max-w-sm flex-1 flex-col px-6 py-6 lg:py-8">
         <div className="flex items-center justify-between gap-4">
           <Link
             to="/"
@@ -41,13 +43,13 @@ export function AuthSplitLayout({
           <LanguageSwitcher />
         </div>
 
-        <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
+        <main className="flex flex-1 flex-col justify-center py-10">
           <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
           <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
           <div className="mt-7">{children}</div>
         </main>
 
-        <div className="mx-auto flex w-full max-w-sm flex-col gap-2 border-t pt-5">
+        <div className="flex flex-col gap-2 border-t pt-5">
           <span className="flex items-start gap-2 text-xs leading-snug text-muted-foreground">
             <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0 text-primary" />
             {t('auth.brand.trustTokens')}
@@ -58,9 +60,7 @@ export function AuthSplitLayout({
           </span>
         </div>
 
-        <footer className="mx-auto mt-6 w-full max-w-sm text-xs text-muted-foreground">
-          {t('auth.brand.footer')}
-        </footer>
+        <footer className="mt-6 text-xs text-muted-foreground">{t('auth.brand.footer')}</footer>
       </div>
     </div>
   )

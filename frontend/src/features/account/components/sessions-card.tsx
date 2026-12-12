@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { MonitorSmartphone } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -33,6 +34,9 @@ import { useFormat } from '@/lib/format'
 import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-security'
 import { SecurityCardHeader } from './security-card-header'
 
+/** Sessions shown before the "show more" button: this device plus the five most recent. */
+const VISIBLE_SESSIONS = 6
+
 /** Active sessions: device, IP, last used, current badge; revoke one or all. */
 export function SessionsCard() {
   const { t } = useTranslation()
@@ -42,6 +46,19 @@ export function SessionsCard() {
   const revokeAll = useRevokeAllSessions()
   const logout = useLogout()
   const navigate = useNavigate()
+  const [expanded, setExpanded] = useState(false)
+
+  // A test run can leave dozens of sessions behind: this device first, then newest.
+  const rows = useMemo(() => {
+    const all = [...(sessions.data ?? [])]
+    return all.sort(
+      (a, b) =>
+        Number(b.isCurrent) - Number(a.isCurrent) ||
+        Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt),
+    )
+  }, [sessions.data])
+  const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_SESSIONS)
+  const hiddenCount = rows.length - visibleRows.length
 
   // Revoking the current session (alone or as part of "revoke all") also kills this browser's
   // refresh cookie, so the local session is dropped and the user is signed out here.
@@ -130,64 +147,81 @@ export function SessionsCard() {
             </p>
           </div>
         ) : (
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t('account.security.sessions.device')}</TableHead>
-                <TableHead>{t('account.security.sessions.ip')}</TableHead>
-                <TableHead>{t('account.security.sessions.lastUsed')}</TableHead>
-                <TableHead className="text-right">{t('account.common.actions')}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {sessions.data.map((session) => (
-                <TableRow key={session.id}>
-                  <TableCell>
-                    <div className="flex flex-col">
-                      <span className="font-medium">
-                        {session.deviceName ?? t('account.security.sessions.unknownDevice')}
-                        {session.isCurrent && (
-                          <Badge variant="secondary" className="ml-2 align-middle">
-                            {t('account.security.sessions.current')}
-                          </Badge>
-                        )}
-                      </span>
-                      <span className="text-xs text-muted-foreground">
-                        {session.deviceType}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="tabular-nums">
-                    <div className="flex flex-col">
-                      <span>{session.ipAddress ?? '—'}</span>
-                      <span className="text-xs text-muted-foreground">
-                        {[session.country, session.city].filter(Boolean).join(' · ') || '—'}
-                      </span>
-                    </div>
-                  </TableCell>
-                  <TableCell className="text-muted-foreground tabular-nums">
-                    {dateTime(session.lastSeenAt)}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="text-destructive hover:text-destructive"
-                      disabled={revoke.isPending && revoke.variables === session.id}
-                      aria-label={t('account.security.sessions.revokeOne', {
-                        device: session.deviceName ?? t('account.security.sessions.unknownDevice'),
-                      })}
-                      onClick={() => onRevokeOne(session.id, session.isCurrent)}
-                    >
-                      {revoke.isPending && revoke.variables === session.id
-                        ? t('account.common.working')
-                        : t('account.security.sessions.revoke')}
-                    </Button>
-                  </TableCell>
+          <>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>{t('account.security.sessions.device')}</TableHead>
+                  <TableHead>{t('account.security.sessions.ip')}</TableHead>
+                  <TableHead>{t('account.security.sessions.lastUsed')}</TableHead>
+                  <TableHead className="text-right">{t('account.common.actions')}</TableHead>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {visibleRows.map((session) => (
+                  <TableRow key={session.id}>
+                    <TableCell>
+                      <div className="flex flex-col">
+                        <span className="font-medium">
+                          {session.deviceName ?? t('account.security.sessions.unknownDevice')}
+                          {session.isCurrent && (
+                            <Badge variant="secondary" className="ml-2 align-middle">
+                              {t('account.security.sessions.current')}
+                            </Badge>
+                          )}
+                        </span>
+                        <span className="text-xs text-muted-foreground">
+                          {session.deviceType}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="tabular-nums">
+                      <div className="flex flex-col">
+                        <span>{session.ipAddress ?? '—'}</span>
+                        <span className="text-xs text-muted-foreground">
+                          {[session.country, session.city].filter(Boolean).join(' · ') || '—'}
+                        </span>
+                      </div>
+                    </TableCell>
+                    <TableCell className="text-muted-foreground tabular-nums">
+                      {dateTime(session.lastSeenAt)}
+                    </TableCell>
+                    <TableCell className="text-right">
+                      {/* Neutral until hovered: a wall of red "Đăng xuất" reads as an error state. */}
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-muted-foreground hover:text-destructive"
+                        disabled={revoke.isPending && revoke.variables === session.id}
+                        aria-label={t('account.security.sessions.revokeOne', {
+                          device:
+                            session.deviceName ?? t('account.security.sessions.unknownDevice'),
+                        })}
+                        onClick={() => onRevokeOne(session.id, session.isCurrent)}
+                      >
+                        {revoke.isPending && revoke.variables === session.id
+                          ? t('account.common.working')
+                          : t('account.security.sessions.revoke')}
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            {(hiddenCount > 0 || expanded) && (
+              <div className="mt-2 flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setExpanded((prev) => !prev)}
+                >
+                  {expanded
+                    ? t('account.security.sessions.showLess')
+                    : t('account.security.sessions.showMore', { count: hiddenCount })}
+                </Button>
+              </div>
+            )}
+          </>
         )}
         <p className="mt-3 text-xs text-muted-foreground">{t('account.security.sessions.hint')}</p>
       </CardContent>

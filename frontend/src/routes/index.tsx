@@ -3,6 +3,7 @@ import {
   GitCompareArrows,
   Search,
   ShieldCheck,
+  Sparkles,
   TrendingDown,
   TrendingUp,
   TriangleAlert,
@@ -28,10 +29,9 @@ import {
   type CompareSelectionCoin,
 } from '@/features/market/components/compare-tray'
 import { GlobalStatsBar } from '@/features/market/components/global-stats-bar'
-import { HubStatusBadge } from '@/features/market/components/hub-status-badge'
 import { Pagination } from '@/features/market/components/pagination'
 import { TickerMarquee } from '@/features/market/components/ticker-marquee'
-import { useCoins, useGlobalStats, useSparklines } from '@/features/market/hooks/use-market-queries'
+import { useCoins, useSparklines } from '@/features/market/hooks/use-market-queries'
 import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
 import type { CoinSort } from '@/lib/api/types'
@@ -79,8 +79,7 @@ function MarketsPage() {
   const navigate = Route.useNavigate()
   // Star column for everyone: server set signed in, localStorage guest set otherwise (WCH-002).
   const watchedSlugs = useVisitorWatchedSlugs()
-  const { compactCurrency, number, time } = useFormat()
-  const globalStats = useGlobalStats()
+  const { number, time } = useFormat()
 
   // Debounce the search box into the URL.
   const [searchText, setSearchText] = useState(q ?? '')
@@ -146,19 +145,15 @@ function MarketsPage() {
       {/* Single ambient brand glow, page top, dark theme only (DESIGN.md elevation layer). */}
       <div aria-hidden className="ambient-glow" />
 
-      {/* Hero moment (Persuade, this page only): the headline plus research CTAs and live pulse. */}
-      <section className="enter-up flex flex-col gap-4 pt-2 md:pt-4">
+      {/* Hero moment (Persuade, this page only): the headline plus research CTAs. */}
+      <section className="enter-up flex flex-col gap-3 pt-0 md:gap-4 md:pt-4">
         <div className="flex max-w-3xl flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-4xl md:leading-[1.1]">
             {t('market.hero.title')}
           </h1>
-          <p className="text-sm text-muted-foreground md:text-base">
-            {globalStats.data
-              ? t('market.hero.subtitleLive', {
-                  marketCap: compactCurrency(globalStats.data.totalMarketCap),
-                  coins: number(globalStats.data.activeCoins),
-                })
-              : t('market.subtitle')}
+          {/* One plain sentence, no dot-run meta: the numbers live in the KPI strip below. */}
+          <p className="hidden text-sm text-muted-foreground md:block md:text-base">
+            {t('market.subtitle')}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
@@ -166,7 +161,13 @@ function MarketsPage() {
             <GitCompareArrows aria-hidden className="size-4" />
             {t('market.hero.compareCta')}
           </Link>
-          <HubStatusBadge />
+          <Link
+            to={'/analyst' as string}
+            className={buttonVariants({ variant: 'outline', size: 'lg' })}
+          >
+            <Sparkles aria-hidden className="size-4 text-link" />
+            {t('market.hero.analystCta')}
+          </Link>
         </div>
       </section>
 
@@ -195,7 +196,7 @@ function MarketsPage() {
                 {t('market.coinCount', { total: number(data.totalCount) })}
               </span>
             )}
-            <div className="ml-auto flex flex-wrap items-center gap-2">
+            <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
               <Select
                 value={sort}
                 onValueChange={(next) =>
@@ -206,7 +207,7 @@ function MarketsPage() {
               >
                 <SelectTrigger
                   aria-label={t('market.sort.label')}
-                  className="h-9 w-[11rem] text-xs"
+                  className="h-9 min-w-0 flex-1 text-xs sm:w-[11rem] sm:flex-none"
                 >
                   <SelectValue />
                 </SelectTrigger>
@@ -220,29 +221,36 @@ function MarketsPage() {
                   <SelectItem value="change_asc">{t('market.sort.change_asc')}</SelectItem>
                 </SelectContent>
               </Select>
+              {/* One row on a phone: sort + two icon toggles (labels stay for screen readers). */}
               <Button
                 type="button"
                 variant={sort === 'change_desc' ? 'secondary' : 'outline'}
                 size="sm"
                 aria-pressed={sort === 'change_desc'}
+                aria-label={t('market.topGainers')}
+                title={t('market.topGainers')}
+                className="shrink-0 px-2 sm:px-3"
                 onClick={() =>
                   void navigate({ search: (prev) => ({ ...prev, sort: 'change_desc', page: 1 }) })
                 }
               >
                 <TrendingUp aria-hidden className="size-3.5 text-up" />
-                {t('market.topGainers')}
+                <span className="hidden sm:inline">{t('market.topGainers')}</span>
               </Button>
               <Button
                 type="button"
                 variant={sort === 'change_asc' ? 'secondary' : 'outline'}
                 size="sm"
                 aria-pressed={sort === 'change_asc'}
+                aria-label={t('market.topLosers')}
+                title={t('market.topLosers')}
+                className="shrink-0 px-2 sm:px-3"
                 onClick={() =>
                   void navigate({ search: (prev) => ({ ...prev, sort: 'change_asc', page: 1 }) })
                 }
               >
                 <TrendingDown aria-hidden className="size-3.5 text-down" />
-                {t('market.topLosers')}
+                <span className="hidden sm:inline">{t('market.topLosers')}</span>
               </Button>
             </div>
           </div>
