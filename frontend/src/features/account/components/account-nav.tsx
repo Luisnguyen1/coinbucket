@@ -24,7 +24,7 @@ export function AccountNav() {
   return (
     <>
       <nav aria-label={t('account.nav.label')} className="hidden w-56 shrink-0 md:block">
-        <p className="px-3 pt-1 pb-2 text-xs font-medium tracking-wide text-muted-foreground">
+        <p className="px-3 pt-1 pb-2 text-xs font-medium text-muted-foreground">
           {t('account.nav.heading')}
         </p>
         <ul className="flex flex-col gap-0.5">

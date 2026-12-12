@@ -720,6 +720,48 @@
       "hasAccount": "Đã có tài khoản?",
       "signUpWithGoogle": "Đăng ký với Google"
     },
+    "forgot": {
+      "title": "Quên mật khẩu",
+      "description": "Nhập email; chúng tôi sẽ gửi liên kết để bạn chọn mật khẩu mới.",
+      "submit": "Gửi liên kết đặt lại",
+      "submitting": "Đang gửi…",
+      "remembered": "Đã nhớ ra?",
+      "sentTitle": "Kiểm tra email của bạn",
+      "sentDescription": "Nếu email tồn tại, bạn sẽ nhận liên kết đặt lại trong vài phút. Không thấy thư thì kiểm tra thư mục spam.",
+      "backToLogin": "Về trang đăng nhập"
+    },
+    "reset": {
+      "title": "Chọn mật khẩu mới",
+      "description": "Đặt mật khẩu mới cho tài khoản của bạn.",
+      "newPassword": "Mật khẩu mới",
+      "confirmPassword": "Xác nhận mật khẩu mới",
+      "submit": "Đặt mật khẩu mới",
+      "saving": "Đang lưu…",
+      "expiredTitle": "Liên kết không còn hiệu lực",
+      "expiredDescription": "Liên kết đã hết hạn hoặc đã được dùng. Hãy yêu cầu liên kết mới để đặt lại mật khẩu.",
+      "requestNew": "Yêu cầu liên kết mới"
+    },
+    "verify": {
+      "verifiedTitle": "Đã xác thực email",
+      "verifiedDescription": "Địa chỉ email của bạn đã được xác nhận. Bạn có thể dùng đầy đủ tính năng tài khoản.",
+      "backToMarkets": "Về trang thị trường",
+      "errorTitle": "Không xác thực được liên kết này",
+      "errorInvalid": "Liên kết không hợp lệ hoặc đã hết hạn.",
+      "errorFailed": "Không xác thực được lúc này. Vui lòng thử lại sau hoặc yêu cầu liên kết mới.",
+      "resend": "Gửi liên kết mới",
+      "sending": "Đang gửi…",
+      "resendSent": "Liên kết xác thực mới đang được gửi tới.",
+      "resendFailed": "Không gửi được liên kết mới. Vui lòng thử lại sau.",
+      "loginHint": "Đăng nhập bằng đúng tài khoản để yêu cầu email xác thực mới.",
+      "goToLogin": "Tới trang đăng nhập",
+      "verifyingTitle": "Đang xác thực email…",
+      "verifyingDescription": "Chỉ mất một lát."
+    },
+    "checkEmail": {
+      "title": "Kiểm tra email của bạn",
+      "sentTo": "Chúng tôi đã gửi liên kết xác thực tới địa chỉ:",
+      "expires": "Liên kết hết hạn sau 24 giờ. Không thấy thư thì kiểm tra thư mục spam."
+    },
     "fields": {
       "email": "Email",
       "password": "Mật khẩu",
@@ -735,7 +777,9 @@
       "displayNameMin": "Tối thiểu 2 ký tự.",
       "displayNameMax": "Tối đa 50 ký tự.",
       "passwordMin": "Tối thiểu 12 ký tự.",
+      "passwordMax": "Tối đa 128 ký tự.",
       "passwordsNoMatch": "Mật khẩu xác nhận không khớp.",
+      "rateLimited": "Bạn đã thử quá nhiều lần. Vui lòng thử lại sau {{seconds}} giây.",
       "network": "Lỗi kết nối. Vui lòng thử lại.",
       "generic": "Đã xảy ra lỗi. Vui lòng thử lại."
     },
@@ -850,6 +894,14 @@
         "lowCodesTitle": "Mã khôi phục sắp hết",
         "lowCodes": "Hãy tạo bộ mã mới trước khi hết. Mỗi mã chỉ dùng được một lần.",
         "codeOrRecoveryLabel": "Mã xác thực hoặc mã khôi phục"
+      },
+      "changePassword": {
+        "currentPassword": "Mật khẩu hiện tại",
+        "currentRequired": "Vui lòng nhập mật khẩu hiện tại.",
+        "incorrectCurrent": "Mật khẩu hiện tại không đúng.",
+        "submit": "Đổi mật khẩu",
+        "submitting": "Đang đổi…",
+        "saved": "Đã đổi mật khẩu. Các thiết bị khác đã được đăng xuất."
       },
       "sessions": {
         "title": "Phiên đăng nhập",
@@ -1219,6 +1271,7 @@
       "theme": "Giao diện",
       "themeSystem": "Theo hệ điều hành",
       "timeZone": "Múi giờ",
+      "timeZonePlaceholder": "Chọn múi giờ",
       "reset": "Đặt lại"
     },
     "privacy": {

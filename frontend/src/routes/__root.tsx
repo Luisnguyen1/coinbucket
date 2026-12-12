@@ -42,7 +42,12 @@ function RootLayout() {
   // Auth screens are full-bleed Persuade moments with their own brand chrome:
   // no site header, main padding, or footer (the layout links back to Markets).
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const bareShell = pathname === '/login' || pathname === '/register'
+  // Every auth screen owns its chrome (brand row + language switch); no site header/footer.
+  const bareShell =
+    pathname === '/login' ||
+    pathname === '/register' ||
+    pathname === '/forgot-password' ||
+    pathname === '/reset-password'
 
   // index.html carries static SEO fallbacks for crawlers that never run JS; once the
   // router's head() is live, drop the duplicates so exactly one copy of each tag remains.

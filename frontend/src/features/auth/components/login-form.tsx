@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { isProblemCode } from '@/lib/api/client'
 import { isTwoFactorChallenge } from '@/lib/api/types'
 import type { TwoFactorChallengeDto, TwoFactorLoginResponse } from '@/lib/api/types'
-import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
+import { applyServerErrors, retryAfterSeconds } from '@/lib/forms'
 
 import { useGoogleEnabled, useLogin } from '../hooks/use-auth'
 import { browserSupportsWebAuthn } from '../lib/webauthn'
@@ -72,7 +72,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
 
       const seconds = retryAfterSeconds(error)
       if (seconds !== null) {
-        setRateLimited(rateLimitMessage(error))
+        setRateLimited(t('auth.errors.rateLimited', { seconds }))
         cooldown.start(seconds)
         return
       }
@@ -213,7 +213,7 @@ export function LoginForm({ redirectTo }: { redirectTo?: string }) {
             }
           }}
         >
-          Sign in with passkey
+          {t('auth.login.passkeySignIn')}
         </Button>
       )}
     </div>

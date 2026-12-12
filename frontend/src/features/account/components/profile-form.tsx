@@ -156,6 +156,11 @@ export function ProfileForm() {
   })
 
   const zones = useMemo(() => timeZones(), [])
+  // The stored id may be a valid IANA alias that `supportedValuesOf` leaves out (UTC,
+  // Asia/Saigon…). Keep it as the first option so the select never renders blank.
+  const currentZone = timeZoneValue ?? profile.data?.timeZone
+  const zoneOptions =
+    currentZone && !zones.includes(currentZone) ? [currentZone, ...zones] : zones
 
   if (profile.isError) {
     return (
@@ -307,11 +312,11 @@ export function ProfileForm() {
               value={timeZoneValue ?? profile.data.timeZone}
               onValueChange={(value) => form.setValue('timeZone', value, { shouldValidate: true })}
             >
-              <SelectTrigger id="profile-timezone">
-                <SelectValue />
+              <SelectTrigger id="profile-timezone" aria-label={t('account.profile.timeZone')}>
+                <SelectValue placeholder={t('account.profile.timeZonePlaceholder')} />
               </SelectTrigger>
               <SelectContent>
-                {zones.map((zone) => (
+                {zoneOptions.map((zone) => (
                   <SelectItem key={zone} value={zone}>
                     {zone}
                   </SelectItem>

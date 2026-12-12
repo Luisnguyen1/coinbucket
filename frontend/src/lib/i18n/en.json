@@ -720,6 +720,48 @@
       "hasAccount": "Already registered?",
       "signUpWithGoogle": "Sign up with Google"
     },
+    "forgot": {
+      "title": "Forgot password",
+      "description": "We will email you a link to choose a new password.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "remembered": "Remembered it?",
+      "sentTitle": "Check your email",
+      "sentDescription": "If the email exists, you will receive a reset link within a few minutes. Check your spam folder if it does not arrive.",
+      "backToLogin": "Back to log in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "description": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "submit": "Set new password",
+      "saving": "Saving…",
+      "expiredTitle": "This link is no longer valid",
+      "expiredDescription": "The link has expired or has already been used. Request a new one to reset your password.",
+      "requestNew": "Request a new link"
+    },
+    "verify": {
+      "verifiedTitle": "Email verified",
+      "verifiedDescription": "Your email address is confirmed. You can now use every account feature.",
+      "backToMarkets": "Back to markets",
+      "errorTitle": "We could not verify this link",
+      "errorInvalid": "The link is invalid or has expired.",
+      "errorFailed": "Verification failed. Please try again later or request a new link.",
+      "resend": "Send a new link",
+      "sending": "Sending…",
+      "resendSent": "A new verification link is on its way.",
+      "resendFailed": "Could not send a new link. Please try again later.",
+      "loginHint": "Log in with the same account to request a new verification email.",
+      "goToLogin": "Go to log in",
+      "verifyingTitle": "Verifying your email…",
+      "verifyingDescription": "This only takes a moment."
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "sentTo": "We sent a verification link to this address:",
+      "expires": "The link expires in 24 hours. If you do not see the message, check your spam folder."
+    },
     "fields": {
       "email": "Email",
       "password": "Password",
@@ -735,7 +777,9 @@
       "displayNameMin": "At least 2 characters",
       "displayNameMax": "At most 50 characters",
       "passwordMin": "At least 12 characters.",
+      "passwordMax": "At most 128 characters.",
       "passwordsNoMatch": "Passwords do not match",
+      "rateLimited": "You have tried too many times. Please try again in {{seconds}} seconds.",
       "network": "Network error. Please try again.",
       "generic": "Something went wrong. Please try again."
     },
@@ -850,6 +894,14 @@
         "lowCodesTitle": "Recovery codes running low",
         "lowCodes": "Generate a new set before you run out. Each code works only once.",
         "codeOrRecoveryLabel": "Authenticator code or recovery code"
+      },
+      "changePassword": {
+        "currentPassword": "Current password",
+        "currentRequired": "Current password is required",
+        "incorrectCurrent": "The current password is incorrect",
+        "submit": "Change password",
+        "submitting": "Changing…",
+        "saved": "Password changed. All other devices have been signed out."
       },
       "sessions": {
         "title": "Active sessions",
@@ -1219,6 +1271,7 @@
       "theme": "Theme",
       "themeSystem": "Match operating system",
       "timeZone": "Time zone",
+      "timeZonePlaceholder": "Choose a time zone",
       "reset": "Reset"
     },
     "privacy": {
