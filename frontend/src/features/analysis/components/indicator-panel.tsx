@@ -16,7 +16,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
-import { EMPTY, useFormat } from '@/lib/format'
+import { EMPTY, useFormat, formatDecimal } from '@/lib/format'
 import type { CandleInterval } from '@/lib/api/types'
 import { cn } from '@/lib/utils'
 
@@ -32,7 +32,14 @@ const TREND_BADGE_VARIANT: Record<TrendSignal, 'up' | 'down' | 'secondary'> = {
 }
 
 /** Shared trend-signal badge used across coin details, comparison table, and AI references. */
-export function TrendSignalBadge({ signal }: { signal: TrendSignal }) {
+export function TrendSignalBadge({
+  signal,
+  plain = false,
+}: {
+  signal: TrendSignal
+  /** Plain coloured-free text: the surrounding row already carries the number. */
+  plain?: boolean
+}) {
   const { t } = useTranslation()
   const Icon =
     signal === 'strong_bullish' || signal === 'bullish'
@@ -40,6 +47,15 @@ export function TrendSignalBadge({ signal }: { signal: TrendSignal }) {
       : signal === 'strong_bearish' || signal === 'bearish'
         ? TrendingDown
         : Minus
+
+  if (plain) {
+    return (
+      <span className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+        <Icon aria-hidden className="size-3" />
+        {t(`market.analysis.trend_${signal}`)}
+      </span>
+    )
+  }
 
   return (
     <Badge variant={TREND_BADGE_VARIANT[signal] ?? 'secondary'}>
@@ -51,15 +67,15 @@ export function TrendSignalBadge({ signal }: { signal: TrendSignal }) {
 
 function formatRatio(value: number | null | undefined, digits = 2): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
-  return value.toFixed(digits)
+  return formatDecimal(value, digits)
 }
 
 function formatMacdNumber(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
   const abs = Math.abs(value)
-  if (abs >= 100) return value.toFixed(2)
-  if (abs >= 1) return value.toFixed(3)
-  return value.toFixed(5)
+  if (abs >= 100) return formatDecimal(value, 2)
+  if (abs >= 1) return formatDecimal(value, 3)
+  return formatDecimal(value, 5)
 }
 
 function CompositeScoreBar({ score }: { score: number }) {
@@ -263,11 +279,14 @@ export function IndicatorPanel({
               {t('market.analysis.title')}
             </CardTitle>
             <Badge variant="outline" className="tabular-nums">
-              {data.interval} · {data.candleCount}
+              {t('market.analysis.candleBadge', {
+                interval: data.interval,
+                count: data.candleCount,
+              })}
             </Badge>
           </div>
           <CardDescription>
-            {t('market.analysis.subtitle')} · {relativeTime(data.computedAt)}
+            {t('market.analysis.subtitle')} ({relativeTime(data.computedAt)})
           </CardDescription>
         </div>
 
@@ -278,12 +297,7 @@ export function IndicatorPanel({
             </span>
             <span
               className={cn(
-                'text-base font-semibold tabular-nums',
-                data.compositeScore > 5
-                  ? 'text-up'
-                  : data.compositeScore < -5
-                    ? 'text-down'
-                    : 'text-foreground',
+                'text-base font-semibold text-foreground tabular-nums',
               )}
             >
               {data.compositeScore > 0 ? `+${data.compositeScore}` : data.compositeScore}
@@ -297,10 +311,10 @@ export function IndicatorPanel({
         {/* Composite score bar */}
         <CompositeScoreBar score={data.compositeScore} />
 
-        {/* 3 metric pillars */}
-        <div className="grid gap-4 lg:grid-cols-3">
+        {/* 3 metric pillars: one card, columns split by whitespace and a hairline rule inside it */}
+        <div className="grid gap-6 lg:grid-cols-3 lg:gap-0">
           {/* Technical */}
-          <section className="flex flex-col gap-3 rounded-lg border bg-background/40 p-4">
+          <section className="flex flex-col gap-3 lg:border-r lg:pr-6">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Activity aria-hidden className="size-4 text-link" />
               <span>{t('analyst.methodologies.technical')}</span>
@@ -309,7 +323,7 @@ export function IndicatorPanel({
             {showOscillators ? (
               <>
                 {/* RSI 14 */}
-                <div className="flex flex-col gap-1.5 rounded-md border bg-card p-3">
+                <div className="flex flex-col gap-1.5">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
                       {t('market.analysis.rsi14')}
@@ -343,7 +357,7 @@ export function IndicatorPanel({
                 </div>
 
                 {/* MACD */}
-                <div className="flex flex-col gap-2 rounded-md border bg-card p-3">
+                <div className="flex flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
                     <span className="text-xs text-muted-foreground">
                       {t('market.analysis.macd')}
@@ -392,14 +406,7 @@ export function IndicatorPanel({
                       <div>
                         <div className="text-muted-foreground">Hist</div>
                         <div
-                          className={cn(
-                            'font-medium',
-                            (technical.macdHistogram ?? 0) > 0
-                              ? 'text-up'
-                              : (technical.macdHistogram ?? 0) < 0
-                                ? 'text-down'
-                                : '',
-                          )}
+                          className="font-medium text-foreground"
                         >
                           {technical.macdHistogram != null
                             ? formatMacdNumber(technical.macdHistogram)
@@ -416,43 +423,47 @@ export function IndicatorPanel({
 
             {/* Moving Averages & Bollinger */}
             {showMovingAverages ? (
-              <div className="grid grid-cols-2 gap-px overflow-hidden rounded-md border bg-border">
-                <div className="bg-card px-3 py-2">
-                  <div className="text-[11px] text-muted-foreground">
-                    {t('market.analysis.sma7')} / {t('market.analysis.sma25')}
+              <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+                {(technical.sma7 != null || technical.sma25 != null) && (
+                  <div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {t('market.analysis.sma7')} / {t('market.analysis.sma25')}
+                    </div>
+                    <div className="text-xs font-medium tabular-nums">
+                      {priceOr(technical.sma7)} / {priceOr(technical.sma25)}
+                    </div>
                   </div>
-                  <div className="text-xs font-medium tabular-nums">
-                    {priceOr(technical.sma7)} / {priceOr(technical.sma25)}
+                )}
+                {(technical.ema12 != null || technical.ema26 != null) && (
+                  <div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {t('market.analysis.ema12')} / {t('market.analysis.ema26')}
+                    </div>
+                    <div className="text-xs font-medium tabular-nums">
+                      {priceOr(technical.ema12)} / {priceOr(technical.ema26)}
+                    </div>
                   </div>
-                </div>
-                <div className="bg-card px-3 py-2">
-                  <div className="text-[11px] text-muted-foreground">
-                    {t('market.analysis.ema12')} / {t('market.analysis.ema26')}
+                )}
+                {technical.bollingerPercentB != null && (
+                  <div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {t('market.analysis.percentB')}
+                    </div>
+                    <div className="text-xs font-medium tabular-nums">
+                      {formatDecimal(technical.bollingerPercentB * 100, 1)}%
+                    </div>
                   </div>
-                  <div className="text-xs font-medium tabular-nums">
-                    {priceOr(technical.ema12)} / {priceOr(technical.ema26)}
+                )}
+                {technical.bollingerBandwidthPct != null && (
+                  <div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {t('market.analysis.bandwidth')}
+                    </div>
+                    <div className="text-xs font-medium tabular-nums">
+                      {formatDecimal(technical.bollingerBandwidthPct, 2)}%
+                    </div>
                   </div>
-                </div>
-                <div className="bg-card px-3 py-2">
-                  <div className="text-[11px] text-muted-foreground">
-                    {t('market.analysis.percentB')}
-                  </div>
-                  <div className="text-xs font-medium tabular-nums">
-                    {technical.bollingerPercentB != null
-                      ? `${(technical.bollingerPercentB * 100).toFixed(1)}%`
-                      : noData}
-                  </div>
-                </div>
-                <div className="bg-card px-3 py-2">
-                  <div className="text-[11px] text-muted-foreground">
-                    {t('market.analysis.bandwidth')}
-                  </div>
-                  <div className="text-xs font-medium tabular-nums">
-                    {technical.bollingerBandwidthPct != null
-                      ? `${technical.bollingerBandwidthPct.toFixed(2)}%`
-                      : noData}
-                  </div>
-                </div>
+                )}
               </div>
             ) : null}
 
@@ -461,15 +472,19 @@ export function IndicatorPanel({
             )}
 
             {/* Support / Resistance */}
-            <div className="flex flex-col gap-1.5 rounded-md border bg-card p-3">
+            <div className="flex flex-col gap-1.5">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
                 <span>{t('market.analysis.support')}</span>
                 <span>{t('market.analysis.resistance')}</span>
               </div>
-              <div className="flex items-center justify-between text-xs font-medium tabular-nums">
-                <span className="text-up">{priceOr(technical.supportLevel)}</span>
-                <span className="text-down">{priceOr(technical.resistanceLevel)}</span>
-              </div>
+              {technical.supportLevel != null || technical.resistanceLevel != null ? (
+                <div className="flex items-center justify-between text-xs font-medium tabular-nums">
+                  <span className="text-foreground">{priceOr(technical.supportLevel)}</span>
+                  <span className="text-foreground">{priceOr(technical.resistanceLevel)}</span>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground">{noData}</p>
+              )}
               <SupportResistanceBar
                 priceValue={data.price}
                 support={technical.supportLevel}
@@ -479,15 +494,15 @@ export function IndicatorPanel({
           </section>
 
           {/* Quantitative Risk */}
-          <section className="flex flex-col gap-3 rounded-lg border bg-background/40 p-4">
+          <section className="flex flex-col gap-3 lg:border-r lg:px-6">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <ShieldAlert aria-hidden className="size-4 text-link" />
               <span>{t('market.analysis.compositeScore')}</span>
             </div>
 
             {showQuantitative ? (
-              <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border bg-border sm:grid-cols-2 lg:grid-cols-1">
-                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+              <div className="grid grid-cols-1 divide-y sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-1 lg:divide-x-0 lg:divide-y">
+                <div className="flex items-center justify-between py-2">
                   <span className="text-xs text-muted-foreground">
                     {t('market.analysis.periodReturn')}
                   </span>
@@ -507,40 +522,35 @@ export function IndicatorPanel({
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                <div className="flex items-center justify-between py-2">
                   <span className="text-xs text-muted-foreground">
                     {t('market.analysis.volatility')}
                   </span>
                   <span className="text-sm font-semibold tabular-nums">
                     {quantitative.annualizedVolatilityPct != null
-                      ? `${quantitative.annualizedVolatilityPct.toFixed(2)}%`
+                      ? `${formatDecimal(quantitative.annualizedVolatilityPct, 2)}%`
                       : noData}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                <div className="flex items-center justify-between py-2">
                   <span className="text-xs text-muted-foreground">
                     {t('market.analysis.maxDrawdown')}
                   </span>
-                  <span className="text-sm font-semibold text-down tabular-nums">
+                  <span className="text-sm font-semibold text-foreground tabular-nums">
                     {quantitative.maxDrawdownPct != null
-                      ? `${quantitative.maxDrawdownPct.toFixed(2)}%`
+                      ? `${formatDecimal(quantitative.maxDrawdownPct, 2)}%`
                       : noData}
                   </span>
                 </div>
 
-                <div className="flex items-center justify-between bg-card px-3.5 py-3">
+                <div className="flex items-center justify-between py-2">
                   <span className="text-xs text-muted-foreground">
                     {t('market.analysis.sharpe')}
                   </span>
                   <span
                     className={cn(
-                      'text-sm font-semibold tabular-nums',
-                      (quantitative.sharpeLikeRatio ?? 0) > 0
-                        ? 'text-up'
-                        : (quantitative.sharpeLikeRatio ?? 0) < 0
-                          ? 'text-down'
-                          : '',
+                      'text-sm font-semibold text-foreground tabular-nums',
                     )}
                   >
                     {quantitative.sharpeLikeRatio != null
@@ -555,7 +565,7 @@ export function IndicatorPanel({
               </p>
             )}
 
-            <div className="mt-auto rounded-md border bg-card px-3.5 py-2.5 text-xs text-muted-foreground">
+            <div className="mt-auto border-t py-2 text-xs text-muted-foreground">
               <div className="flex items-center justify-between">
                 <span>{t('market.analysis.bollinger')}</span>
                 <span className="font-medium text-foreground tabular-nums">
@@ -568,14 +578,14 @@ export function IndicatorPanel({
           </section>
 
           {/* Fundamental & Tokenomics */}
-          <section className="flex flex-col gap-3 rounded-lg border bg-background/40 p-4">
+          <section className="flex flex-col gap-3 lg:pl-6">
             <div className="flex items-center gap-2 text-sm font-semibold">
               <Layers aria-hidden className="size-4 text-link" />
               <span>{t('analyst.methodologies.fundamental')}</span>
             </div>
 
-            <div className="grid grid-cols-1 gap-px overflow-hidden rounded-md border bg-border">
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
+            <div className="grid grid-cols-1 divide-y">
+              <div className="flex items-center justify-between py-2">
                 <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
                   <BarChart3 aria-hidden className="size-3.5" />
                   {t('market.analysis.liquidityRatio')}
@@ -583,7 +593,7 @@ export function IndicatorPanel({
                 <div className="flex items-center gap-1.5">
                   <span className="text-sm font-semibold tabular-nums">
                     {fundamental.liquidityRatioPct != null
-                      ? `${fundamental.liquidityRatioPct.toFixed(2)}%`
+                      ? `${formatDecimal(fundamental.liquidityRatioPct, 2)}%`
                       : noData}
                   </span>
                   {fundamental.liquidityTier &&
@@ -601,14 +611,14 @@ export function IndicatorPanel({
                 </div>
               </div>
 
-              <div className="flex flex-col gap-1.5 bg-card px-3.5 py-3">
+              <div className="flex flex-col gap-1.5 py-2">
                 <div className="flex items-center justify-between text-xs">
                   <span className="flex items-center gap-1.5 text-muted-foreground">
                     <Coins aria-hidden className="size-3.5" />
                     {t('market.analysis.supplyProgress')}
                   </span>
                   <span className="font-semibold tabular-nums">
-                    {supplyPct != null ? `${supplyPct.toFixed(1)}%` : noData}
+                    {supplyPct != null ? `${formatDecimal(supplyPct, 1)}%` : noData}
                   </span>
                 </div>
                 {supplyPct != null ? (
@@ -637,7 +647,7 @@ export function IndicatorPanel({
                 ) : null}
               </div>
 
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
+              <div className="flex items-center justify-between py-2">
                 <span className="text-xs text-muted-foreground">
                   {t('market.analysis.fdvRatio')}
                 </span>
@@ -645,17 +655,17 @@ export function IndicatorPanel({
                   {fundamental.fdv != null ? compactCurrency(fundamental.fdv) : noData}
                   {fundamental.fdv != null &&
                     fundamental.fdvToMcapRatio != null &&
-                    ` (${fundamental.fdvToMcapRatio.toFixed(2)}x)`}
+                    ` (${formatDecimal(fundamental.fdvToMcapRatio, 2)}x)`}
                 </span>
               </div>
 
-              <div className="flex items-center justify-between bg-card px-3.5 py-3">
+              <div className="flex items-center justify-between py-2">
                 <span className="text-xs text-muted-foreground">
                   {t('market.analysis.athDrawdown')}
                 </span>
-                <span className="text-sm font-semibold text-down tabular-nums">
+                <span className="text-sm font-semibold text-foreground tabular-nums">
                   {fundamental.athDrawdownPct != null
-                    ? `${fundamental.athDrawdownPct.toFixed(2)}%`
+                    ? `${formatDecimal(fundamental.athDrawdownPct, 2)}%`
                     : noData}
                 </span>
               </div>

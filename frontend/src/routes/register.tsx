@@ -20,10 +20,7 @@ function RegisterPage() {
   const { t } = useTranslation()
 
   return (
-    <AuthSplitLayout
-      title={t('auth.register.title')}
-      description={t('auth.register.description')}
-    >
+    <AuthSplitLayout title={t('auth.register.title')}>
       <RegisterForm />
     </AuthSplitLayout>
   )

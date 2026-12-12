@@ -32,7 +32,6 @@ export function LoginHistoryCard() {
       <SecurityCardHeader
         icon={History}
         title={t('account.security.loginHistory.title')}
-        description={t('account.security.loginHistory.description')}
       />
       <CardContent className="flex flex-col gap-3">
         {history.isError ? (

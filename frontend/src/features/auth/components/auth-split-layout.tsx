@@ -16,7 +16,8 @@ export function AuthSplitLayout({
   children,
 }: {
   title: string
-  description: string
+  /** Optional supporting line; the H1 alone is enough on most forms. */
+  description?: string
   children: ReactNode
 }) {
   return (
@@ -42,7 +43,9 @@ export function AuthSplitLayout({
 
         <main className="flex flex-1 flex-col justify-center py-10">
           <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
-          <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          {description ? (
+            <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
+          ) : null}
           <div className="mt-7">{children}</div>
         </main>
       </div>

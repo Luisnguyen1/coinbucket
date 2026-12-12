@@ -49,7 +49,7 @@ import { marketKeys } from '@/features/market/api/market-api'
 import { CoinIcon } from '@/features/market/components/coin-icon'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
 import { api, unwrap } from '@/lib/api/client'
-import { EMPTY, useFormat } from '@/lib/format'
+import { EMPTY, useFormat, formatDecimal } from '@/lib/format'
 import { normalizeLanguage } from '@/lib/i18n'
 import { useDebouncedValue } from '@/lib/use-debounced-value'
 import { cn } from '@/lib/utils'
@@ -311,7 +311,7 @@ function GroundedDataStrip({
                         </strong>
                       </span>
                       <span>
-                        RSI: <strong className="font-medium text-foreground">{c.technical.rsi14?.toFixed(1) ?? EMPTY}</strong>
+                        RSI: <strong className="font-medium text-foreground">{c.technical.rsi14 != null ? formatDecimal(c.technical.rsi14, 1) : EMPTY}</strong>
                       </span>
                       <span>
                         MACD:{' '}
@@ -320,23 +320,23 @@ function GroundedDataStrip({
                         </strong>
                       </span>
                       <span>
-                        Vol:{' '}
+                        {t('analyst.metricVol')}:{' '}
                         <strong className="font-medium text-foreground">
                           {c.quantitative.annualizedVolatilityPct != null
-                            ? `${c.quantitative.annualizedVolatilityPct.toFixed(1)}%`
+                            ? `${formatDecimal(c.quantitative.annualizedVolatilityPct, 1)}%`
                             : EMPTY}
                         </strong>
                       </span>
                       <span>
-                        Liq:{' '}
+                        {t('analyst.metricLiq')}:{' '}
                         <strong className="font-medium text-foreground">
                           {c.fundamental.liquidityRatioPct != null
-                            ? `${c.fundamental.liquidityRatioPct.toFixed(2)}%`
+                            ? `${formatDecimal(c.fundamental.liquidityRatioPct, 2)}%`
                             : EMPTY}
                         </strong>
                       </span>
                       <span>
-                        Score:{' '}
+                        {t('analyst.metricScore')}:{' '}
                         <strong className="font-medium text-foreground">
                           {c.compositeScore > 0 ? `+${c.compositeScore}` : c.compositeScore}
                         </strong>
@@ -395,13 +395,13 @@ function ReferencedCoinsDrawer({ coins }: { coins: CoinAnalysisDto[] }) {
                     {t('market.columns.price')}: <strong className="text-foreground">{price(coin.price)}</strong>
                   </span>
                   <span>
-                    Score:{' '}
+                    {t('analyst.metricScore')}:{' '}
                     <strong className="text-foreground">
                       {coin.compositeScore > 0 ? `+${coin.compositeScore}` : coin.compositeScore}
                     </strong>
                   </span>
                   <span>
-                    RSI(14): <strong className="text-foreground">{coin.technical.rsi14?.toFixed(1) ?? EMPTY}</strong>
+                    RSI(14): <strong className="text-foreground">{coin.technical.rsi14 != null ? formatDecimal(coin.technical.rsi14, 1) : EMPTY}</strong>
                   </span>
                   <span>
                     MACD:{' '}
@@ -410,10 +410,12 @@ function ReferencedCoinsDrawer({ coins }: { coins: CoinAnalysisDto[] }) {
                     </strong>
                   </span>
                   <span>
-                    Support: <strong className="text-up">{price(coin.technical.supportLevel)}</strong>
+                    {t('analyst.metricSupport')}:{' '}
+                    <strong className="text-foreground">{price(coin.technical.supportLevel)}</strong>
                   </span>
                   <span>
-                    Resist: <strong className="text-down">{price(coin.technical.resistanceLevel)}</strong>
+                    {t('analyst.metricResistance')}:{' '}
+                    <strong className="text-foreground">{price(coin.technical.resistanceLevel)}</strong>
                   </span>
                 </div>
               </div>
@@ -531,10 +533,8 @@ export function AiAnalystPanel({
   }, [messages, chatMutation.isPending])
 
   const starterPrompts = useMemo(() => {
-    const coinsLabel =
-      focusSlugs.length > 0
-        ? focusSlugs.map((s) => s.toUpperCase()).join(', ')
-        : 'BTC'
+    const names = groundedCoins.map((c) => c.name)
+    const coinsLabel = names.length > 0 ? names.join(', ') : 'Bitcoin'
     if (language === 'en') {
       return [
         `Give a comprehensive quantitative & technical breakdown of ${coinsLabel} on the ${interval} timeframe.`,
@@ -553,7 +553,7 @@ export function AiAnalystPanel({
         ? `So sánh hiệu suất điều chỉnh rủi ro (Sharpe), sụt giảm tối đa và mức độ tương quan giữa ${coinsLabel}.`
         : `Xây dựng kịch bản tăng/giảm và các mốc rủi ro cần theo dõi cho ${coinsLabel}.`,
     ]
-  }, [focusSlugs, interval, language])
+  }, [groundedCoins, interval, language])
 
   const sendMessage = async (promptText: string) => {
     const content = promptText.trim()
@@ -639,8 +639,8 @@ export function AiAnalystPanel({
       for (const coin of msg.analyzedCoins) {
         lines.push(
           `| ${coin.symbol.toUpperCase()} | ${coin.price} | ${
-            coin.change24hPct != null ? `${coin.change24hPct.toFixed(2)}%` : EMPTY
-          } | ${coin.technical.rsi14 != null ? coin.technical.rsi14.toFixed(1) : EMPTY} | ${
+            coin.change24hPct != null ? `${formatDecimal(coin.change24hPct, 2)}%` : EMPTY
+          } | ${coin.technical.rsi14 != null ? formatDecimal(coin.technical.rsi14, 1) : EMPTY} | ${
             coin.technical.macdState ? t(macdStateKey(coin.technical.macdState)) : EMPTY
           } | ${coin.compositeScore > 0 ? `+${coin.compositeScore}` : coin.compositeScore} |`,
         )
@@ -809,14 +809,14 @@ export function AiAnalystPanel({
                 {t('analyst.welcomeDesc')}
               </p>
             </div>
-            <div className="-mx-1 flex w-full gap-2 overflow-x-auto px-1 pb-1 sm:mx-0 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0">
+            <div className="flex w-full flex-wrap justify-center gap-2">
               {starterPrompts.slice(0, 3).map((prompt) => (
                 <button
                   key={prompt}
                   type="button"
                   title={prompt}
                   onClick={() => void sendMessage(prompt)}
-                  className="shrink-0 whitespace-nowrap rounded-lg border bg-background/60 px-3 py-2 text-left text-xs leading-relaxed text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent sm:max-w-full sm:whitespace-normal"
+                  className="max-w-full rounded-lg border bg-background/60 px-3 py-2 text-left text-xs leading-relaxed break-words text-foreground/90 transition-colors hover:border-primary/40 hover:bg-accent"
                 >
                   {prompt}
                 </button>

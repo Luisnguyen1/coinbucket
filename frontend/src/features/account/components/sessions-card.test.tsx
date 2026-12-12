@@ -58,11 +58,13 @@ describe('SessionsCard', () => {
   it('renders every session with device, IP and the current badge', async () => {
     renderWithProviders(<SessionsCard />)
 
-    const currentRow = (await screen.findByText('MacBook Pro')).closest('tr')!
+    // The card also renders a stacked phone layout (hidden on desktop), so the name
+    // appears twice in jsdom; the table row is the first match.
+    const currentRow = (await screen.findAllByText('MacBook Pro'))[0]!.closest('tr')!
     expect(within(currentRow).getByText('This device')).toBeInTheDocument()
     expect(within(currentRow).getByText('203.0.113.10')).toBeInTheDocument()
 
-    const otherRow = screen.getByText('iPhone 15').closest('tr')!
+    const otherRow = screen.getAllByText('iPhone 15')[0]!.closest('tr')!
     expect(within(otherRow).queryByText('This device')).not.toBeInTheDocument()
     expect(within(otherRow).getByText('198.51.100.7')).toBeInTheDocument()
   })
@@ -71,7 +73,7 @@ describe('SessionsCard', () => {
     const user = userEvent.setup()
     renderWithProviders(<SessionsCard />)
 
-    const otherRow = (await screen.findByText('iPhone 15')).closest('tr')!
+    const otherRow = (await screen.findAllByText('iPhone 15'))[0]!.closest('tr')!
     await user.click(within(otherRow).getByRole('button', { name: /sign out iPhone 15/i }))
 
     await vi.waitFor(() =>

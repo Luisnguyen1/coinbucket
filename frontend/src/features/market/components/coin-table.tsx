@@ -290,10 +290,10 @@ export function CoinTable({
                         compareButton(coin, isCompareSelected, isCompareDisabled, 'md:hidden')}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right max-sm:px-1.5">
-                    <LivePrice valueUsd={coin.price} className="text-[13px]" />
+                  <TableCell className="text-right max-sm:px-0.5">
+                    <LivePrice valueUsd={coin.price} className="text-[12px] sm:text-[13px]" />
                   </TableCell>
-                  <TableCell className="text-right max-sm:px-1.5">
+                  <TableCell className="text-right max-sm:px-0.5">
                     <PriceChange value={coin.change24hPct} />
                   </TableCell>
                   <TableCell className="hidden text-right text-[13px] tabular-nums md:table-cell">

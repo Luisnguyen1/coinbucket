@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Monitor, Smartphone, Tablet } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -27,6 +28,9 @@ import type { Session } from '@/lib/api/types'
 import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-sessions'
 import { SecurityCardHeader } from './security-card-header'
 
+/** Sessions shown before "Xem thêm": this device plus the five most recent. */
+const VISIBLE_SESSIONS = 6
+
 function deviceIcon(deviceType: Session['deviceType']) {
   if (deviceType === 'Mobile') return Smartphone
   if (deviceType === 'Tablet') return Tablet
@@ -42,6 +46,21 @@ export function SessionList() {
   const logout = useLogout()
   const navigate = useNavigate()
   const clearSession = useAuthStore((s) => s.clearSession)
+  const [expanded, setExpanded] = useState(false)
+  const rows = useMemo(() => {
+    const all = [...(sessions.data ?? [])]
+    return all.sort(
+      (a, b) =>
+        Number(b.isCurrent) - Number(a.isCurrent) ||
+        Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt),
+    )
+  }, [sessions.data])
+  const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_SESSIONS)
+  const hiddenCount = rows.length - visibleRows.length
+  const ipLabel = (ip: string | null) =>
+    !ip || ip === '::1' || ip === '127.0.0.1'
+      ? t('account.security.sessions.thisMachine')
+      : ip
 
   const handleCurrentSessionGone = () => {
     clearSession()
@@ -69,7 +88,6 @@ export function SessionList() {
       <SecurityCardHeader
         icon={Monitor}
         title={t('account.security.sessions.title')}
-        description={t('account.security.sessions.description')}
       >
         <div className="flex flex-wrap gap-2">
           <AlertDialog>
@@ -165,7 +183,7 @@ export function SessionList() {
           </p>
         ) : (
           <div className="flex flex-col divide-y">
-            {sessions.data.map((session) => {
+            {visibleRows.map((session) => {
               const Icon = deviceIcon(session.deviceType)
               return (
                 <div key={session.id} className="flex items-start justify-between gap-4 py-4">
@@ -188,8 +206,9 @@ export function SessionList() {
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {[session.ipAddress, session.city, session.country].filter(Boolean).join(' · ') ||
-                          '—'}
+                        {[ipLabel(session.ipAddress), session.city, session.country]
+                          .filter(Boolean)
+                          .join(', ')}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {t('account.security.sessions.lastUsed')}:{' '}
@@ -236,6 +255,15 @@ export function SessionList() {
                 </div>
               )
             })}
+          </div>
+        )}
+        {(hiddenCount > 0 || expanded) && (
+          <div className="mt-2 flex justify-center">
+            <Button variant="ghost" size="sm" onClick={() => setExpanded((prev) => !prev)}>
+              {expanded
+                ? t('account.security.sessions.showLess')
+                : t('account.security.sessions.showMore', { count: hiddenCount })}
+            </Button>
           </div>
         )}
       </CardContent>

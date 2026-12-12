@@ -65,7 +65,7 @@ export const Route = createFileRoute('/')({
   // The market index is the landing page: keyword-rich VI title/description.
   head: () =>
     seoMeta({
-      title: 'Tra cứu Giá Bitcoin, Ethereum & Phân tích Tiền mã hóa | CoinBucket',
+      title: 'Tra cứu giá Bitcoin, Ethereum và phân tích tiền mã hóa | CoinBucket',
       description:
         'Nền tảng tra cứu dữ liệu, so sánh tiền mã hóa, theo dõi danh sách và phân tích cùng trợ lý AI — cập nhật theo thời gian thực, phi lưu ký, giao diện tiếng Việt.',
     }),
@@ -150,10 +150,6 @@ function MarketsPage() {
           <h1 className="text-2xl font-semibold tracking-tight text-balance md:text-4xl md:leading-[1.1]">
             {t('market.hero.title')}
           </h1>
-          {/* One plain sentence, no dot-run meta: the numbers live in the KPI strip below. */}
-          <p className="hidden text-sm text-muted-foreground md:block md:text-base">
-            {t('market.subtitle')}
-          </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <Link to={'/compare' as string} className={buttonVariants({ size: 'lg' })}>

@@ -59,6 +59,11 @@ export function SessionsCard() {
   }, [sessions.data])
   const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_SESSIONS)
   const hiddenCount = rows.length - visibleRows.length
+  /** "::1" and 127.0.0.1 are this browser, not a remote address. */
+  const ipLabel = (ip: string | null) =>
+    !ip || ip === '::1' || ip === '127.0.0.1'
+      ? t('account.security.sessions.thisMachine')
+      : ip
 
   // Revoking the current session (alone or as part of "revoke all") also kills this browser's
   // refresh cookie, so the local session is dropped and the user is signed out here.
@@ -88,7 +93,6 @@ export function SessionsCard() {
       <SecurityCardHeader
         icon={MonitorSmartphone}
         title={t('account.security.sessions.title')}
-        description={t('account.security.sessions.description')}
       >
         <AlertDialog>
           <AlertDialogTrigger asChild>
@@ -148,7 +152,7 @@ export function SessionsCard() {
           </div>
         ) : (
           <>
-            <Table>
+            <Table className="hidden md:table">
               <TableHeader>
                 <TableRow>
                   <TableHead>{t('account.security.sessions.device')}</TableHead>
@@ -177,10 +181,12 @@ export function SessionsCard() {
                     </TableCell>
                     <TableCell className="tabular-nums">
                       <div className="flex flex-col">
-                        <span>{session.ipAddress ?? '—'}</span>
-                        <span className="text-xs text-muted-foreground">
-                          {[session.country, session.city].filter(Boolean).join(' · ') || '—'}
-                        </span>
+                        <span>{ipLabel(session.ipAddress)}</span>
+                        {[session.city, session.country].filter(Boolean).length > 0 && (
+                          <span className="text-xs text-muted-foreground">
+                            {[session.city, session.country].filter(Boolean).join(', ')}
+                          </span>
+                        )}
                       </div>
                     </TableCell>
                     <TableCell className="text-muted-foreground tabular-nums">
@@ -208,6 +214,40 @@ export function SessionsCard() {
                 ))}
               </TableBody>
             </Table>
+
+            <div className="flex flex-col divide-y md:hidden">
+              {visibleRows.map((session) => (
+                <div key={session.id} className="flex flex-col gap-2 py-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-medium">
+                      {session.deviceName ?? t('account.security.sessions.unknownDevice')}
+                    </span>
+                    {session.isCurrent && (
+                      <Badge variant="secondary">
+                        {t('account.security.sessions.current')}
+                      </Badge>
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
+                    <span className="tabular-nums">{ipLabel(session.ipAddress)}</span>
+                    <span aria-hidden>/</span>
+                    <span className="tabular-nums">{dateTime(session.lastSeenAt)}</span>
+                  </div>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-fit text-muted-foreground hover:text-destructive"
+                    disabled={revoke.isPending && revoke.variables === session.id}
+                    onClick={() => onRevokeOne(session.id, session.isCurrent)}
+                  >
+                    {revoke.isPending && revoke.variables === session.id
+                      ? t('account.common.working')
+                      : t('account.security.sessions.revoke')}
+                  </Button>
+                </div>
+              ))}
+            </div>
+
             {(hiddenCount > 0 || expanded) && (
               <div className="mt-2 flex justify-center">
                 <Button

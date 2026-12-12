@@ -26,7 +26,8 @@ export function SecurityCardHeader({
   icon: LucideIcon
   tone?: HeaderTone
   title: string
-  description: string
+  /** Optional; the security cards carry their own body copy, so only pass when it adds facts. */
+  description?: string
   /** Header-level action(s), right-aligned. */
   children?: React.ReactNode
 }) {
@@ -38,7 +39,7 @@ export function SecurityCardHeader({
         </span>
         <div className="flex min-w-0 flex-col gap-1">
           <CardTitle>{title}</CardTitle>
-          <CardDescription>{description}</CardDescription>
+          {description ? <CardDescription>{description}</CardDescription> : null}
         </div>
       </div>
       {children}

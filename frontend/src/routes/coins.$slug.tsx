@@ -20,7 +20,6 @@ import { OVERLAY_COLORS, type CandleChartOverlays } from '@/features/market/comp
 import { CoinIcon } from '@/features/market/components/coin-icon'
 import { CoinStats } from '@/features/market/components/coin-stats'
 import { DcaSimulator } from '@/features/market/components/dca-simulator'
-import { HubStatusBadge } from '@/features/market/components/hub-status-badge'
 import { LivePrice } from '@/features/market/components/live-price'
 import { PriceChange } from '@/features/market/components/price-change'
 import { ReferenceConverter } from '@/features/market/components/reference-converter'
@@ -197,7 +196,6 @@ function CoinPage() {
               <PriceChange value={data.change24hPct} />
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-xs text-muted-foreground">
-              <HubStatusBadge />
               <span className="tabular-nums">
                 {t('market.updatedAt', { time: time(data.lastUpdatedAt) })}
               </span>

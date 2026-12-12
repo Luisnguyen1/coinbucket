@@ -14,6 +14,7 @@ import { decimalsOfIncrement, percentOf } from '../lib/math'
 import { useTerminalFormat } from '../lib/format'
 import { PanelHeader } from './panel-header'
 import { PriceFlash } from './price-flash'
+import { formatDecimal } from '@/lib/format'
 
 const ROW_HEIGHT = 22
 
@@ -61,7 +62,7 @@ export function OrderBook({
     const bid = spread.bestBid === null ? null : Number(spread.bestBid)
     const ask = spread.bestAsk === null ? null : Number(spread.bestAsk)
     if (bid === null || ask === null || bid <= 0 || ask <= 0) return null
-    return (((ask - bid) / ((ask + bid) / 2)) * 100).toFixed(3)
+    return formatDecimal(((ask - bid) / ((ask + bid) / 2)) * 100, 3)
   }, [spread.bestBid, spread.bestAsk])
 
   return (

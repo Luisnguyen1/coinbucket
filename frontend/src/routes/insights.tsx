@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -32,7 +32,7 @@ import { CoinIcon } from '@/features/market/components/coin-icon'
 import { PriceChange } from '@/features/market/components/price-change'
 import { api, unwrap } from '@/lib/api/client'
 import type { paths } from '@/lib/api/schema'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
 
@@ -317,7 +317,7 @@ function normalizeIntelligence(raw: RawIntelligence): NormalizedIntelligence {
 export const Route = createFileRoute('/insights')({
   head: () =>
     seoMeta({
-      title: 'Tổng quan & Tín hiệu Thị trường | CoinBucket',
+      title: 'Tổng quan và tín hiệu thị trường | CoinBucket',
       description:
         'Chỉ số tâm lý thị trường, độ rộng tăng giảm, thanh khoản dẫn đầu và hiệu suất nhóm ngành tiền mã hóa trực tiếp trên CoinBucket.',
     }),
@@ -555,7 +555,6 @@ function InsightsPage() {
               <Gauge aria-hidden className="size-4 text-primary" />
               {t('insights.sentimentTitle')}
             </CardTitle>
-            <CardDescription>{t('insights.sentimentSubtitle')}</CardDescription>
           </CardHeader>
           <CardContent>
             {intelligence.isLoading || !data ? (
@@ -650,7 +649,7 @@ function InsightsPage() {
                         {number(data.breadth.advancers)}
                       </span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {pctOf(data.breadth.advancers).toFixed(1)}%
+                        {formatDecimal(pctOf(data.breadth.advancers), 1)}%
                       </span>
                     </div>
 
@@ -666,7 +665,7 @@ function InsightsPage() {
                         {number(data.breadth.unchanged)}
                       </span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {pctOf(data.breadth.unchanged).toFixed(1)}%
+                        {formatDecimal(pctOf(data.breadth.unchanged), 1)}%
                       </span>
                     </div>
 
@@ -679,7 +678,7 @@ function InsightsPage() {
                         {number(data.breadth.decliners)}
                       </span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {pctOf(data.breadth.decliners).toFixed(1)}%
+                        {formatDecimal(pctOf(data.breadth.decliners), 1)}%
                       </span>
                     </div>
                   </div>
@@ -706,7 +705,6 @@ function InsightsPage() {
             <Droplets aria-hidden className="size-4 text-primary" />
             {t('insights.liquidityLeadersTitle')}
           </CardTitle>
-          <CardDescription>{t('insights.liquidityLeadersDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="px-0 sm:px-5">
           {intelligence.isLoading ? (
@@ -780,7 +778,7 @@ function InsightsPage() {
                       <TableCell className="text-right">
                         <span className="inline-flex items-center justify-end gap-2 font-semibold text-link tabular-nums">
                           {coin.liquidityRatioPct != null
-                            ? `${coin.liquidityRatioPct.toFixed(2)}%`
+                            ? `${formatDecimal(coin.liquidityRatioPct, 2)}%`
                             : '—'}
                         </span>
                       </TableCell>
@@ -810,7 +808,6 @@ function InsightsPage() {
             <Layers aria-hidden className="size-4 text-primary" />
             {t('insights.sectorsTitle')}
           </CardTitle>
-          <CardDescription>{t('insights.sectorsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="px-0 sm:px-5">
           {intelligence.isLoading ? (

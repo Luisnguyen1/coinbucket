@@ -16,6 +16,7 @@ import type { PairTicker, TradingPair } from '../api/types'
 import { decimalsOfIncrement, percentOf } from '../lib/math'
 import { useAllPairTickers, useTradingPairs } from '../hooks/use-trading-queries'
 import { useFavoritePairs } from '../hooks/use-favorite-pairs'
+import { formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AssetIcon } from './asset-icon'
 
@@ -31,7 +32,7 @@ function ChangeCell({ changePercent }: { changePercent: number | null }) {
       )}
     >
       {changePercent > 0 ? '+' : ''}
-      {changePercent.toFixed(2)}%
+      {formatDecimal(changePercent, 2)}%
     </span>
   )
 }

@@ -53,7 +53,9 @@ import type {
 import { useAiDrawer } from '@/features/analysis/use-ai-drawer'
 import { useCoinComparison } from '@/features/analysis/use-analysis-queries'
 import { CoinIcon } from '@/features/market/components/coin-icon'
-import { EMPTY, formatPercent, useFormat } from '@/lib/format'
+import { EMPTY, formatPercent, useFormat, formatDecimal } from '@/lib/format'
+import { localeOf } from '@/lib/i18n'
+import { seriesColor } from '@/lib/series-colors'
 import { seoMeta } from '@/lib/seo'
 import { useThemeStore, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
@@ -61,15 +63,6 @@ import { cn } from '@/lib/utils'
 const DEFAULT_COMPARE_SLUGS = ['bitcoin', 'ethereum', 'solana']
 const MAX_COMPARE_COINS = 4
 const INTERVALS: AnalysisInterval[] = ['15m', '1h', '4h', '1d']
-
-// Fixed hex mirrors of --chart-1..4 (lightweight-charts cannot read CSS vars).
-const SERIES_COLORS: Record<Theme, readonly [string, string, string, string]> = {
-  light: ['#de9300', '#007a43', '#2677b2', '#7347af'],
-  dark: ['#f0b21b', '#12cb81', '#519fdd', '#9f75e1'],
-}
-
-const seriesColor = (theme: Theme, index: number): string =>
-  SERIES_COLORS[theme][index % 4] ?? SERIES_COLORS[theme][0]
 
 const COMPARE_PRESETS: Array<{
   id: string
@@ -175,6 +168,9 @@ function ComparisonChart({
   const chartRef = useRef<IChartApi | null>(null)
   const lineRefs = useRef<ISeriesApi<'Line'>[]>([])
   const theme = useThemeStore((s) => s.theme)
+  // Axis date labels follow the UI language ("12 thg 12" vs "12 Dec").
+  const { i18n } = useTranslation()
+  const locale = localeOf(i18n.language)
 
   useEffect(() => {
     const container = containerRef.current
@@ -189,6 +185,7 @@ function ComparisonChart({
         textColor: colors.text,
       },
       rightPriceScale: { borderVisible: false, scaleMargins: { top: 0.12, bottom: 0.12 } },
+      localization: { locale },
       timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
       grid: {
         vertLines: { color: colors.grid },
@@ -207,7 +204,7 @@ function ComparisonChart({
       chartRef.current = null
       lineRefs.current = []
     }
-  }, [theme])
+  }, [theme, locale])
 
   useEffect(() => {
     const chart = chartRef.current
@@ -225,7 +222,7 @@ function ComparisonChart({
         lineWidth: 2,
         priceFormat:
           mode === 'pctReturn'
-            ? { type: 'custom', formatter: (v: number) => `${v >= 0 ? '+' : ''}${v.toFixed(2)}%` }
+            ? { type: 'custom', formatter: (v: number) => `${v >= 0 ? '+' : ''}${formatDecimal(v, 2)}%` }
             : { type: 'price', precision: 2, minMove: 0.01 },
       })
 
@@ -283,10 +280,10 @@ function getCorrelation(
 function correlationCellClass(corr: number | null, isDiagonal: boolean): string {
   if (isDiagonal) return 'bg-muted/60 text-muted-foreground font-semibold'
   if (corr == null) return 'text-muted-foreground'
-  if (corr >= 0.7) return 'bg-up/15 text-up font-semibold'
-  if (corr >= 0.3) return 'bg-primary/12 text-foreground font-medium'
-  if (corr < 0) return 'bg-down/15 text-down font-medium'
-  return 'bg-info/15 text-info font-medium'
+  if (corr >= 0.7) return 'bg-primary/15 text-foreground font-semibold'
+  if (corr >= 0.3) return 'bg-primary/8 text-foreground font-medium'
+  if (corr < 0) return 'bg-muted text-muted-foreground font-medium'
+  return 'bg-muted/50 text-muted-foreground font-medium'
 }
 
 function WhatIfSimulator({ coins }: { coins: CoinAnalysisDto[] }) {
@@ -388,7 +385,7 @@ function WhatIfSimulator({ coins }: { coins: CoinAnalysisDto[] }) {
                 variant={simulation.multiplier >= 1 ? 'up' : 'down'}
                 title={t('compare.simulatorMultiplier')}
               >
-                {simulation.multiplier.toFixed(2)}x
+                {formatDecimal(simulation.multiplier, 2)}x
               </Badge>
             </div>
           </div>
@@ -431,6 +428,10 @@ function ComparePage() {
   const coins = comparison.data?.coins ?? []
   const series = comparison.data?.series ?? []
   const correlationMatrix = comparison.data?.correlationMatrix ?? []
+  // A matrix of dashes is noise: when no pair has a value, say so once.
+  const hasAnyCorrelation = coins.some((a, i) =>
+    coins.some((b, j) => i !== j && getCorrelation(correlationMatrix, a.slug, b.slug) != null),
+  )
 
   // Highlight indices for quantitative/fundamental matrix
   const bestMcapIdx = findBestIndex(coins, (c) => c.marketCap, 'max')
@@ -451,7 +452,6 @@ function ComparePage() {
             <GitCompareArrows aria-hidden className="size-6 text-link" />
             {t('compare.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">{t('compare.subtitle')}</p>
         </div>
         <Button
           type="button"
@@ -512,6 +512,9 @@ function ComparePage() {
                 onSelectSlug={(slug) => updateParams([...selectedSlugs, slug])}
                 buttonLabel={t('analyst.addCoin')}
               />
+              <span className="text-xs font-medium text-muted-foreground tabular-nums">
+                {selectedSlugs.length}/{MAX_COMPARE_COINS}
+              </span>
             </div>
 
             <div
@@ -656,7 +659,6 @@ function ComparePage() {
                   <Radar aria-hidden className="size-4 text-link" />
                   {t('compare.radarTitle')}
                 </CardTitle>
-                <CardDescription>{t('compare.radarSubtitle')}</CardDescription>
               </CardHeader>
               <CardContent>
                 <RadarScoreChart coins={coins} />
@@ -763,11 +765,11 @@ function ComparePage() {
                         key={c.slug}
                         className={cn(
                           'text-right',
-                          idx === bestLiqIdx && 'bg-up/10 font-semibold text-up',
+                          idx === bestLiqIdx && 'bg-primary/10 font-semibold',
                         )}
                       >
                         {c.fundamental.liquidityRatioPct != null
-                          ? `${c.fundamental.liquidityRatioPct.toFixed(2)}%`
+                          ? `${formatDecimal(c.fundamental.liquidityRatioPct, 2)}%`
                           : EMPTY}
                       </TableCell>
                     ))}
@@ -778,7 +780,7 @@ function ComparePage() {
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right">
                         {c.fundamental.circulatingSupplyPct != null
-                          ? `${c.fundamental.circulatingSupplyPct.toFixed(1)}%`
+                          ? `${formatDecimal(c.fundamental.circulatingSupplyPct, 1)}%`
                           : EMPTY}
                       </TableCell>
                     ))}
@@ -790,7 +792,7 @@ function ComparePage() {
                       <TableCell key={c.slug} className="text-right">
                         {compactCurrency(c.fundamental.fdv)}
                         {c.fundamental.fdvToMcapRatio != null &&
-                          ` (${c.fundamental.fdvToMcapRatio.toFixed(2)}x)`}
+                          ` (${formatDecimal(c.fundamental.fdvToMcapRatio, 2)}x)`}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -798,9 +800,9 @@ function ComparePage() {
                   <TableRow>
                     <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.athDrawdown')}</TableCell>
                     {coins.map((c) => (
-                      <TableCell key={c.slug} className="text-right text-down">
+                      <TableCell key={c.slug} className="text-right text-foreground">
                         {c.fundamental.athDrawdownPct != null
-                          ? `${c.fundamental.athDrawdownPct.toFixed(2)}%`
+                          ? `${formatDecimal(c.fundamental.athDrawdownPct, 2)}%`
                           : EMPTY}
                       </TableCell>
                     ))}
@@ -829,11 +831,11 @@ function ComparePage() {
                         key={c.slug}
                         className={cn(
                           'text-right',
-                          idx === lowestVolIdx && 'bg-up/10 font-semibold text-up',
+                          idx === lowestVolIdx && 'bg-primary/10 font-semibold',
                         )}
                       >
                         {c.quantitative.annualizedVolatilityPct != null
-                          ? `${c.quantitative.annualizedVolatilityPct.toFixed(2)}%`
+                          ? `${formatDecimal(c.quantitative.annualizedVolatilityPct, 2)}%`
                           : EMPTY}
                       </TableCell>
                     ))}
@@ -846,11 +848,11 @@ function ComparePage() {
                         key={c.slug}
                         className={cn(
                           'text-right',
-                          idx === smallestDdIdx ? 'bg-up/10 font-semibold text-up' : 'text-down',
+                          idx === smallestDdIdx && 'bg-primary/10 font-semibold',
                         )}
                       >
                         {c.quantitative.maxDrawdownPct != null
-                          ? `${c.quantitative.maxDrawdownPct.toFixed(2)}%`
+                          ? `${formatDecimal(c.quantitative.maxDrawdownPct, 2)}%`
                           : EMPTY}
                       </TableCell>
                     ))}
@@ -863,11 +865,11 @@ function ComparePage() {
                         key={c.slug}
                         className={cn(
                           'text-right',
-                          idx === bestSharpeIdx && 'bg-up/10 font-semibold text-up',
+                          idx === bestSharpeIdx && 'bg-primary/10 font-semibold',
                         )}
                       >
                         {c.quantitative.sharpeLikeRatio != null
-                          ? c.quantitative.sharpeLikeRatio.toFixed(2)
+                          ? formatDecimal(c.quantitative.sharpeLikeRatio, 2)
                           : EMPTY}
                       </TableCell>
                     ))}
@@ -877,7 +879,7 @@ function ComparePage() {
                     <TableCell className="sticky left-0 z-[1] bg-card text-xs whitespace-normal text-muted-foreground max-md:border-r">{t('compare.metrics.rsi14')}</TableCell>
                     {coins.map((c) => (
                       <TableCell key={c.slug} className="text-right">
-                        {c.technical.rsi14 != null ? c.technical.rsi14.toFixed(1) : EMPTY}
+                        {c.technical.rsi14 != null ? formatDecimal(c.technical.rsi14, 1) : EMPTY}
                       </TableCell>
                     ))}
                   </TableRow>
@@ -911,6 +913,11 @@ function ComparePage() {
                 <CardDescription>{t('compare.correlationSubtitle')}</CardDescription>
               </CardHeader>
               <CardContent>
+                {!hasAnyCorrelation ? (
+                  <p className="py-10 text-center text-sm text-muted-foreground">
+                    {t('compare.correlationInsufficient')}
+                  </p>
+                ) : (
                 <div className="overflow-x-auto">
                   <table className="w-full border-collapse text-xs tabular-nums">
                     <thead>
@@ -938,7 +945,7 @@ function ComparePage() {
                                   correlationCellClass(corr, isDiag),
                                 )}
                               >
-                                {corr != null ? corr.toFixed(2) : EMPTY}
+                                {corr != null ? formatDecimal(corr, 2) : EMPTY}
                               </td>
                             )
                           })}
@@ -947,6 +954,7 @@ function ComparePage() {
                     </tbody>
                   </table>
                 </div>
+                )}
               </CardContent>
             </Card>
 

@@ -51,15 +51,14 @@
   "footer": {
     "product": "Product",
     "services": "Tools & Account",
-    "tagline": "Crypto market lookup, multi-coin comparison, watchlist tracking & AI research assistant — non-custodial, informational only.",
+    "tagline": "Non-custodial - for information only.",
     "disclaimer": "Market data is for information only and is not financial advice.",
     "copyright": "© {{year}} CoinBucket — All rights reserved."
   },
   "market": {
     "title": "Cryptocurrency prices",
-    "subtitle": "Live prices by market cap, updated in real time.",
     "hero": {
-      "title": "Crypto Market Lookup & AI Intelligence",
+      "title": "Look up and analyse the crypto market",
       "startTrading": "Start trading",
       "compareCta": "Compare coins",
       "analystCta": "Ask AI Analyst",
@@ -121,19 +120,18 @@
       "overlays": "Chart Overlays",
       "insufficientData": "Not enough candle data to compute this indicator.",
       "notEnoughData": "Not enough data",
-      "momentum24h": "24h Momentum"
+      "momentum24h": "24h Momentum",
+      "candleBadge": "{{interval}}, {{count}} candles"
     },
     "converter": {
-      "title": "Reference Price Converter",
-      "subtitle": "Instant two-way reference estimate between {{symbol}} and {{currency}}.",
+      "title": "Reference price converter",
       "coinAmount": "Amount ({{symbol}})",
       "fiatAmount": "Converted value ({{currency}})",
       "referenceNote": "Informational reference estimate based on live spot snapshot and display FX rate — not a trading quote.",
       "swapHint": "Type in either field for instant two-way conversion"
     },
     "dca": {
-      "title": "Historical DCA Simulator",
-      "subtitle": "Simulate periodic Dollar-Cost Averaging across the currently loaded candle window.",
+      "title": "Historical DCA simulator",
       "amountPerStep": "Amount per step (USD)",
       "stepsCount": "Executed steps",
       "totalInvested": "Total simulated cost",
@@ -199,7 +197,7 @@
       "statsTitle": "Statistics",
       "chartUnavailable": "Chart unavailable.",
       "noHistory": "Not enough price history yet.",
-    "chartSparse": "Data from {{time}} — only {{count}} candles so far.",
+      "chartSparse": "Data from {{time}} — only {{count}} candles so far.",
       "notFound": "Coin not found",
       "error": "Something went wrong.",
       "categories": "Categories"
@@ -363,10 +361,10 @@
     "guestLogin": "Sign in to sync",
     "guestMergedToast": "Watchlist synced to your account.",
     "paper": {
-      "title": "Paper Portfolio Tracker",
+      "title": "Simulated portfolio",
       "subtitle": "Stored locally in your browser (non-custodial) — enter simulated holdings to view total value, allocation weights, and AI insights.",
-      "toggleOn": "Paper Portfolio On",
-      "toggleOff": "Paper Portfolio",
+      "toggleOn": "Simulated portfolio on",
+      "toggleOff": "Open simulated portfolio",
       "quantityLabel": "Simulated qty",
       "valueCol": "Est. Value",
       "allocationCol": "Allocation",
@@ -681,12 +679,11 @@
   },
   "auth": {
     "unverified": "Unverified",
-    "demoButton": "Try Demo Account",
-    "demoHint": "Instantly explore Watchlist, Price Alerts, and AI Research Analyst without registering.",
+    "demoButton": "Try the demo account",
+    "demoHint": "Try watchlists, price alerts and the AI assistant without signing up.",
     "demoError": "Could not sign in to the Demo account right now. Please try again.",
     "login": {
       "title": "Log in",
-      "description": "Welcome back to CoinBucket.",
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "No account?",
@@ -702,7 +699,6 @@
     },
     "register": {
       "title": "Create account",
-      "description": "Track markets and build your watchlist.",
       "submit": "Create account",
       "submitting": "Creating account…",
       "hasAccount": "Already registered?",
@@ -773,7 +769,7 @@
     },
     "twoFactor": {
       "title": "Two-factor authentication",
-      "description": "Enter the code from your authenticator app (TOTP) or a recovery code.",
+      "description": "Enter the code from your authenticator app or a recovery code.",
       "codeLabel": "Authentication code",
       "submit": "Verify",
       "back": "Back",
@@ -861,10 +857,9 @@
     },
     "security": {
       "title": "Security",
-      "description": "Protect your account with two-factor authentication, session control and an anti-phishing code.",
       "twoFactor": {
         "title": "Two-factor authentication (2FA)",
-        "description": "A second layer of sign-in protection using an authenticator app (TOTP).",
+        "description": "A second layer of sign-in protection using an authenticator app .",
         "status": "Status:",
         "enabled": "On",
         "disabled": "Off",
@@ -910,7 +905,6 @@
       },
       "sessions": {
         "title": "Active sessions",
-        "description": "Devices currently signed in to your account.",
         "device": "Device",
         "ip": "IP address",
         "lastUsed": "Last active",
@@ -933,11 +927,11 @@
         "empty": "No active sessions.",
         "showMore": "Show {{count}} more sessions",
         "showLess": "Show less",
-        "hint": "If you don't recognize a device, sign it out and change your password immediately."
+        "hint": "If you don't recognize a device, sign it out and change your password immediately.",
+        "thisMachine": "This device"
       },
       "loginHistory": {
         "title": "Login history",
-        "description": "Recent sign-in attempts on your account.",
         "time": "Time",
         "device": "Device",
         "ip": "IP address",
@@ -1599,8 +1593,7 @@
     }
   },
   "compare": {
-    "title": "Compare Cryptocurrencies",
-    "subtitle": "Compare historical performance, technical metrics, return correlation, and market-cap scenarios across up to 4 coins.",
+    "title": "Compare coins",
     "selectCoins": "Select coins to compare",
     "addCoinPlaceholder": "Add a coin (BTC, ETH, SOL…)",
     "presetsLabel": "Quick presets",
@@ -1613,14 +1606,14 @@
     "matrixTitle": "Metric Comparison Matrix",
     "correlationTitle": "Return Correlation Matrix",
     "correlationSubtitle": "Pearson correlation coefficient on period returns (-1 to +1).",
-    "simulatorTitle": "Market Cap Simulator (What-If)",
+    "simulatorTitle": "Market-cap simulation (what-if)",
     "simulatorSubtitle": "Estimate implied price if one coin reached another coin's market cap.",
     "simulatorIf": "If",
     "simulatorHadMcapOf": "had the market cap of",
     "simulatorImpliedPrice": "Implied price",
     "simulatorMultiplier": "Multiplier",
     "askAiCompare": "Ask AI to compare",
-    "radarTitle": "Multi-Dimensional Radar (0–100)",
+    "radarTitle": "Multi-axis radar chart (0–100)",
     "radarSubtitle": "Normalized scoring across 5 pillars: Momentum, Trend, Liquidity, Stability, and Supply Scarcity.",
     "dimMomentum": "Momentum",
     "dimTrend": "Trend",
@@ -1646,11 +1639,12 @@
       "sharpe": "Sharpe Ratio",
       "rsi14": "RSI (14)",
       "trend": "Trend"
-    }
+    },
+    "correlationInsufficient": "Not enough data to compute correlation between these coins."
   },
   "analyst": {
-    "title": "AI Research Analyst",
-    "drawerTitle": "Ask AI Analyst",
+    "title": "AI research assistant",
+    "drawerTitle": "Ask the AI assistant",
     "drawerSubtitle": "Quick research grounded in live market data",
     "openFullWorkspace": "Open full workspace",
     "focusCoinsLabel": "Focus coins",
@@ -1669,7 +1663,7 @@
     "groundedTitle": "Grounded Live Context",
     "groundedSubtitle": "Every response is grounded with live CoinBucket metrics.",
     "welcomeTitle": "Start a research session with CoinBucket AI",
-    "welcomeDesc": "Pick focus coins, choose a methodology, and ask your question. All insights are strictly informational.",
+    "welcomeDesc": "Pick focus coins, choose an analysis method and ask a question.",
     "inputPlaceholder": "Ask about price trend, RSI/MACD signals, valuation comparison, or risk factors…",
     "send": "Send",
     "sending": "Analyzing…",
@@ -1711,11 +1705,16 @@
       "p2": "Compare risk, volatility, and liquidity across BTC, ETH, and SOL",
       "p3": "Evaluate MCap / FDV ratio and ATH drawdown for focus coins",
       "p4": "Summarize current market regime and leading sector narratives"
-    }
+    },
+    "metricVol": "Volatility",
+    "metricLiq": "Liquidity",
+    "metricScore": "Score",
+    "metricSupport": "Support",
+    "metricResistance": "Resistance"
   },
   "insights": {
     "title": "Market overview and signals",
-    "sentimentTitle": "Market Sentiment Index",
+    "sentimentTitle": "Market sentiment index",
     "sentimentSubtitle": "Quantitative composite of market breadth, BTC momentum, volatility stability, and liquidity.",
     "sentimentScore": "Sentiment score",
     "regime_extreme_fear": "Extreme Fear",
@@ -1723,23 +1722,23 @@
     "regime_neutral": "Neutral",
     "regime_greed": "Greed",
     "regime_extreme_greed": "Extreme Greed",
-    "breadthTitle": "Market Breadth (24h)",
+    "breadthTitle": "Market breadth (24h)",
     "advancers": "Advancers",
     "decliners": "Decliners",
     "unchanged": "Unchanged",
     "weightedChange": "MCap-weighted 24h",
-    "componentsTitle": "Sentiment Components",
+    "componentsTitle": "Sentiment index components",
     "compBreadth": "Market breadth",
     "compMomentum": "BTC momentum",
     "compVolatility": "Volatility stability",
     "compLiquidity": "Market liquidity",
-    "liquidityLeadersTitle": "Top Liquidity Leaders",
+    "liquidityLeadersTitle": "Top liquidity leaders",
     "liquidityLeadersDesc": "Coins with the highest 24h Volume-to-Market Cap turnover ratios.",
     "liquidityCol": "Turnover (Vol/MCap)",
-    "sectorsTitle": "Sector & Category Performance",
+    "sectorsTitle": "Sector / portfolio performance",
     "sectorsDesc": "Click any sector to filter the markets table by that category.",
     "coinCount": "Coins",
-    "askAiMarket": "Ask AI about Market Overview"
+    "askAiMarket": "Ask the AI assistant about the market"
   },
   "compliance": {
     "badge": "Research & Market Lookup Only",
@@ -1747,11 +1746,11 @@
     "description": "CoinBucket operates strictly as a non-custodial crypto market lookup, technical analytics, multi-coin comparison, and AI research assistant platform (no custody, payments, or exchange execution).",
     "goMarkets": "Back to Markets",
     "goCompare": "Compare Coins",
-    "goScreener": "Technical Screener",
+    "goScreener": "Technical screener",
     "goAnalyst": "AI Analyst"
   },
   "screener": {
-    "title": "Quantitative & Technical Screener",
+    "title": "Technical and quantitative screener",
     "rsiFilter": "RSI (14) Zone",
     "macdFilter": "MACD State",
     "trendFilter": "Trend Signal",
@@ -1786,7 +1785,8 @@
       "liquidity": "Liquidity",
       "athDrawdown": "ATH Drawdown",
       "score": "Score & Trend"
-    }
+    },
+    "indicatorNoData": "Not enough candle data to compute RSI/MACD."
   },
   "errors": {
     "sessionExpired": "Your session expired. Sign in again to continue.",

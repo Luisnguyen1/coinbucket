@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import { useAiDrawer } from '@/features/analysis/use-ai-drawer'
 import type { CoinSummary } from '@/lib/api/types'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 
 import { CoinIcon } from './coin-icon'
 import { LivePrice } from './live-price'
@@ -235,7 +235,7 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                       .map((r, idx) => (
                         <div
                           key={r.coin.slug}
-                          title={`${r.coin.symbol.toUpperCase()} ${r.allocationPct.toFixed(1)}%`}
+                          title={`${r.coin.symbol.toUpperCase()} ${formatDecimal(r.allocationPct, 1)}%`}
                           style={{
                             width: `${r.allocationPct}%`,
                             backgroundColor:
@@ -262,7 +262,7 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                           <span className="font-medium text-foreground">
                             {r.coin.symbol}
                           </span>
-                          <span className="tabular-nums">{r.allocationPct.toFixed(1)}%</span>
+                          <span className="tabular-nums">{formatDecimal(r.allocationPct, 1)}%</span>
                         </span>
                       ))}
                   </div>
@@ -341,7 +341,7 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                             />
                           </div>
                           <span className="w-12 text-xs font-medium tabular-nums">
-                            {allocationPct > 0 ? `${allocationPct.toFixed(1)}%` : '—'}
+                            {allocationPct > 0 ? `${formatDecimal(allocationPct, 1)}%` : '—'}
                           </span>
                         </div>
                       </TableCell>

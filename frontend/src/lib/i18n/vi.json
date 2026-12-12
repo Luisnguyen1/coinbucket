@@ -50,16 +50,15 @@
   },
   "footer": {
     "product": "Sản phẩm",
-    "services": "Công cụ & Tài khoản",
-    "tagline": "Nền tảng tra cứu dữ liệu, so sánh tiền mã hóa, theo dõi biến động và trợ lý nghiên cứu AI — phi lưu ký, chỉ phục vụ tham khảo thông tin.",
+    "services": "Công cụ và tài khoản",
+    "tagline": "Phi lưu ký - chỉ phục vụ tham khảo thông tin.",
     "disclaimer": "Dữ liệu và phân tích AI chỉ mang tính chất tham khảo, nghiên cứu thông tin — không lưu ký tài sản, không trung gian thanh toán và không phải lời khuyên đầu tư.",
     "copyright": "© {{year}} CoinBucket — Bảo lưu mọi quyền."
   },
   "market": {
     "title": "Giá tiền mã hóa",
-    "subtitle": "Giá trực tiếp theo vốn hóa thị trường, cập nhật liên tục.",
     "hero": {
-      "title": "Tra cứu & Phân tích Thị trường Tiền mã hóa",
+      "title": "Tra cứu và phân tích thị trường tiền mã hóa",
       "startTrading": "Bắt đầu giao dịch",
       "compareCta": "So sánh đồng tiền",
       "analystCta": "Phân tích cùng AI",
@@ -79,7 +78,7 @@
       "clear": "Xóa tất cả"
     },
     "analysis": {
-      "title": "Phân tích kỹ thuật & Định lượng",
+      "title": "Phân tích kỹ thuật và định lượng",
       "subtitle": "Chỉ báo tính toán trực tiếp từ dữ liệu nến và thị trường (chỉ mang tính tham khảo nghiên cứu).",
       "rsi14": "RSI (14)",
       "rsiOversold": "Quá bán",
@@ -108,7 +107,7 @@
       "liquidityLow": "Thấp",
       "supplyProgress": "Tỷ lệ cung lưu hành",
       "fdv": "Định giá pha loãng hoàn toàn (FDV)",
-      "fdvRatio": "Tỷ lệ Vốn hóa / FDV",
+      "fdvRatio": "Tỷ lệ vốn hóa / FDV",
       "athDrawdown": "Cách đỉnh ATH",
       "compositeScore": "Điểm tổng hợp kỹ thuật",
       "trend_strong_bullish": "Xu hướng tăng mạnh",
@@ -121,19 +120,18 @@
       "overlays": "Lớp chỉ báo biểu đồ",
       "insufficientData": "Chưa đủ dữ liệu nến để tính chỉ báo này.",
       "notEnoughData": "Chưa đủ dữ liệu",
-      "momentum24h": "Đà tăng 24h"
+      "momentum24h": "Đà tăng 24h",
+      "candleBadge": "{{interval}}, {{count}} nến"
     },
     "converter": {
-      "title": "Quy đổi Giá Tham khảo",
-      "subtitle": "Ước tính nhanh quy đổi giữa {{symbol}} và {{currency}} theo tỷ giá tham khảo hiện hành.",
+      "title": "Quy đổi giá tham khảo",
       "coinAmount": "Số lượng ({{symbol}})",
       "fiatAmount": "Giá trị quy đổi ({{currency}})",
       "referenceNote": "Quy đổi chỉ mang tính tham khảo thông tin theo giá thị trường và tỷ giá hối đoái hiện tại — không phải báo giá giao dịch.",
       "swapHint": "Nhập ở một trong hai ô để quy đổi tức thì hai chiều"
     },
     "dca": {
-      "title": "Mô phỏng DCA Lịch sử",
-      "subtitle": "Giả lập chiến lược tích lũy định kỳ (Dollar-Cost Averaging) trên khung dữ liệu nến đang tải.",
+      "title": "Mô phỏng DCA lịch sử",
       "amountPerStep": "Mỗi kỳ mua (USD)",
       "stepsCount": "Số kỳ giải ngân",
       "totalInvested": "Tổng vốn giả lập",
@@ -199,7 +197,7 @@
       "statsTitle": "Thống kê",
       "chartUnavailable": "Không tải được biểu đồ.",
       "noHistory": "Chưa đủ dữ liệu lịch sử giá.",
-    "chartSparse": "Dữ liệu từ {{time}}, mới có {{count}} nến.",
+      "chartSparse": "Dữ liệu từ {{time}}, mới có {{count}} nến.",
       "notFound": "Không tìm thấy đồng tiền.",
       "error": "Đã xảy ra lỗi.",
       "categories": "Phân loại"
@@ -363,10 +361,10 @@
     "guestLogin": "Đăng nhập để đồng bộ",
     "guestMergedToast": "Đã đồng bộ danh sách theo dõi vào tài khoản của bạn.",
     "paper": {
-      "title": "Theo dõi Danh mục Giả lập (Paper Portfolio)",
+      "title": "Danh mục giả lập",
       "subtitle": "Lưu cục bộ trên trình duyệt (phi lưu ký) — nhập số lượng nắm giữ giả lập để xem tổng giá trị, tỷ trọng phân bổ và phân tích AI.",
-      "toggleOn": "Đang bật Paper Portfolio",
-      "toggleOff": "Mở Paper Portfolio",
+      "toggleOn": "Đang bật danh mục giả lập",
+      "toggleOff": "Mở danh mục giả lập",
       "quantityLabel": "Số lượng giả lập",
       "valueCol": "Giá trị ước tính",
       "allocationCol": "Tỷ trọng",
@@ -681,12 +679,11 @@
   },
   "auth": {
     "unverified": "Chưa xác thực",
-    "demoButton": "Dùng thử tài khoản Demo",
-    "demoHint": "Trải nghiệm nhanh các tính năng Danh sách theo dõi, Cảnh báo giá và Trợ lý AI mà không cần đăng ký.",
+    "demoButton": "Dùng thử tài khoản demo",
+    "demoHint": "Dùng thử theo dõi, cảnh báo giá và trợ lý AI, không cần đăng ký.",
     "demoError": "Không thể đăng nhập tài khoản Demo lúc này. Vui lòng thử lại sau.",
     "login": {
       "title": "Đăng nhập",
-      "description": "Chào mừng trở lại CoinBucket.",
       "submit": "Đăng nhập",
       "submitting": "Đang đăng nhập…",
       "noAccount": "Chưa có tài khoản?",
@@ -702,7 +699,6 @@
     },
     "register": {
       "title": "Tạo tài khoản",
-      "description": "Theo dõi thị trường và xây dựng danh sách theo dõi của bạn.",
       "submit": "Tạo tài khoản",
       "submitting": "Đang tạo tài khoản…",
       "hasAccount": "Đã có tài khoản?",
@@ -773,7 +769,7 @@
     },
     "twoFactor": {
       "title": "Xác thực hai bước",
-      "description": "Nhập mã từ ứng dụng xác thực (TOTP) hoặc mã dự phòng.",
+      "description": "Nhập mã từ ứng dụng xác thực hoặc mã dự phòng.",
       "codeLabel": "Mã xác thực",
       "submit": "Xác nhận",
       "back": "Quay lại",
@@ -861,10 +857,9 @@
     },
     "security": {
       "title": "Bảo mật",
-      "description": "Bảo vệ tài khoản bằng xác thực hai bước, quản lý phiên đăng nhập và mã chống lừa đảo.",
       "twoFactor": {
         "title": "Xác thực hai bước (2FA)",
-        "description": "Lớp bảo vệ thứ hai khi đăng nhập bằng ứng dụng xác thực (TOTP).",
+        "description": "Lớp bảo vệ thứ hai khi đăng nhập bằng ứng dụng xác thực .",
         "status": "Trạng thái:",
         "enabled": "Đang bật",
         "disabled": "Đang tắt",
@@ -910,7 +905,6 @@
       },
       "sessions": {
         "title": "Phiên đăng nhập",
-        "description": "Các thiết bị đang đăng nhập vào tài khoản của bạn.",
         "device": "Thiết bị",
         "ip": "Địa chỉ IP",
         "lastUsed": "Hoạt động cuối",
@@ -933,11 +927,11 @@
         "empty": "Không có phiên đăng nhập nào đang hoạt động.",
         "showMore": "Xem thêm {{count}} phiên",
         "showLess": "Thu gọn",
-        "hint": "Nếu bạn thấy một thiết bị lạ, hãy đăng xuất nó và đổi mật khẩu ngay."
+        "hint": "Nếu bạn thấy một thiết bị lạ, hãy đăng xuất nó và đổi mật khẩu ngay.",
+        "thisMachine": "Máy này"
       },
       "loginHistory": {
         "title": "Lịch sử đăng nhập",
-        "description": "Những lần đăng nhập gần nhất vào tài khoản của bạn.",
         "time": "Thời gian",
         "device": "Thiết bị",
         "ip": "Địa chỉ IP",
@@ -1599,8 +1593,7 @@
     }
   },
   "compare": {
-    "title": "So sánh Tiền mã hóa",
-    "subtitle": "Đối chiếu hiệu suất lịch sử, chỉ số kỹ thuật, tương quan biến động và mô phỏng vốn hóa giữa tối đa 4 đồng tiền.",
+    "title": "So sánh tiền mã hóa",
     "selectCoins": "Chọn đồng tiền để so sánh",
     "addCoinPlaceholder": "Thêm đồng tiền (BTC, ETH, SOL…)",
     "presetsLabel": "Bộ so sánh nhanh",
@@ -1613,14 +1606,14 @@
     "matrixTitle": "Bảng đối chiếu chỉ số",
     "correlationTitle": "Ma trận tương quan biến động",
     "correlationSubtitle": "Hệ số tương quan Pearson theo tỷ suất sinh lời từng nến (-1 đến +1).",
-    "simulatorTitle": "Mô phỏng Vốn hóa (What-If)",
+    "simulatorTitle": "Mô phỏng vốn hóa (what-if)",
     "simulatorSubtitle": "Ước tính giá giả định nếu một đồng tiền đạt mức vốn hóa thị trường của đồng khác.",
     "simulatorIf": "Nếu",
     "simulatorHadMcapOf": "đạt vốn hóa của",
     "simulatorImpliedPrice": "Giá ước tính",
     "simulatorMultiplier": "Hệ số nhân",
     "askAiCompare": "Hỏi AI so sánh nhóm này",
-    "radarTitle": "Biểu đồ Radar Đa chiều (0–100)",
+    "radarTitle": "Biểu đồ radar đa chiều (0–100)",
     "radarSubtitle": "Chấm điểm chuẩn hóa 5 trụ cột: Động lượng, Xu hướng, Thanh khoản, Độ ổn định và Độ khan hiếm cung.",
     "dimMomentum": "Động lượng",
     "dimTrend": "Xu hướng",
@@ -1646,11 +1639,12 @@
       "sharpe": "Tỷ số Sharpe",
       "rsi14": "RSI (14)",
       "trend": "Xu hướng"
-    }
+    },
+    "correlationInsufficient": "Chưa đủ dữ liệu để tính tương quan giữa các đồng tiền này."
   },
   "analyst": {
-    "title": "Trợ lý Nghiên cứu AI",
-    "drawerTitle": "Hỏi Trợ lý AI",
+    "title": "Trợ lý nghiên cứu AI",
+    "drawerTitle": "Hỏi trợ lý AI",
     "drawerSubtitle": "Tra cứu nhanh & phân tích dựa trên dữ liệu thị trường trực tiếp",
     "openFullWorkspace": "Mở không gian phân tích đầy đủ",
     "focusCoinsLabel": "Đồng tiền trọng tâm",
@@ -1669,7 +1663,7 @@
     "groundedTitle": "Dữ liệu tham chiếu trực tiếp",
     "groundedSubtitle": "Mọi phân tích đều đính kèm số liệu thời gian thực từ CoinBucket.",
     "welcomeTitle": "Bắt đầu phiên nghiên cứu cùng CoinBucket AI",
-    "welcomeDesc": "Chọn các đồng tiền trọng tâm, chọn phương pháp phân tích và đặt câu hỏi. Mọi nhận định chỉ phục vụ mục đích nghiên cứu thông tin.",
+    "welcomeDesc": "Chọn các đồng tiền trọng tâm, chọn phương pháp phân tích và đặt câu hỏi.",
     "inputPlaceholder": "Đặt câu hỏi về xu hướng, chỉ báo RSI/MACD, so sánh vốn hóa hoặc rủi ro…",
     "send": "Gửi",
     "sending": "Đang phân tích…",
@@ -1688,18 +1682,18 @@
     "printReport": "In / Lưu PDF",
     "methodologyGuide": "Hướng dẫn chỉ số",
     "methodologyModal": {
-      "title": "Phương pháp luận & Chỉ số Phân tích",
+      "title": "Phương pháp luận và chỉ số phân tích",
       "subtitle": "Giải thích ngắn gọn các chỉ số kỹ thuật, rủi ro định lượng và tokenomics được sử dụng trong CoinBucket.",
       "close": "Đóng",
-      "rsiTitle": "RSI (14) — Chỉ số Sức mạnh Tương đối",
+      "rsiTitle": "RSI (14) — chỉ số sức mạnh tương đối",
       "rsiDesc": "Đo lường tốc độ và biên độ biến động giá trong 14 kỳ. Dưới 30 thường là vùng quá bán, trên 70 là vùng quá mua, quanh 50 là trung tính.",
       "macdTitle": "MACD (12, 26, 9)",
       "macdDesc": "Hiệu số giữa EMA 12 và EMA 26 cùng đường tín hiệu EMA 9. Khi MACD cắt lên đường tín hiệu và Histogram dương thể hiện động lượng tăng.",
       "bbTitle": "Dải Bollinger (20, 2)",
       "bbDesc": "Dải trên/dưới bằng SMA 20 ± 2 độ lệch chuẩn. Bandwidth đo độ co thắt biến động; %B cho biết vị trí giá tương đối trong dải.",
-      "riskTitle": "Chỉ số Rủi ro Định lượng (Volatility, Drawdown, Sharpe)",
+      "riskTitle": "Chỉ số rủi ro định lượng (volatility, drawdown, Sharpe)",
       "riskDesc": "Biến động năm hóa đo mức dao động lợi suất; Max Drawdown đo mức sụt giảm sâu nhất từ đỉnh; Sharpe xấp xỉ tỷ suất sinh lời trên mỗi đơn vị rủi ro.",
-      "tokenomicsTitle": "Tokenomics & Thanh khoản (MCap/FDV, Vol/MCap)",
+      "tokenomicsTitle": "Tokenomics và thanh khoản (MCap/FDV, Vol/MCap)",
       "tokenomicsDesc": "Tỷ lệ Cung lưu hành và MCap/FDV phản ánh áp lực pha loãng nguồn cung tương lai; Vol 24h/MCap đo độ sâu luân chuyển thanh khoản."
     },
     "fallbackBadge": "Chế độ định lượng cục bộ",
@@ -1711,11 +1705,16 @@
       "p2": "So sánh rủi ro, độ biến động và thanh khoản giữa BTC, ETH và SOL",
       "p3": "Đánh giá tỷ lệ Vốn hóa / FDV và mức cách đỉnh ATH của nhóm coin trọng tâm",
       "p4": "Tóm tắt bức tranh thị trường hiện tại và các nhóm ngành dẫn dắt"
-    }
+    },
+    "metricVol": "Biến động",
+    "metricLiq": "Thanh khoản",
+    "metricScore": "Điểm",
+    "metricSupport": "Hỗ trợ",
+    "metricResistance": "Kháng cự"
   },
   "insights": {
     "title": "Tổng quan, tín hiệu thị trường",
-    "sentimentTitle": "Chỉ số Tâm lý Thị trường",
+    "sentimentTitle": "Chỉ số tâm lý thị trường",
     "sentimentSubtitle": "Tổng hợp định lượng từ độ rộng thị trường, động lượng BTC, độ ổn định biến động và thanh khoản.",
     "sentimentScore": "Điểm tâm lý",
     "regime_extreme_fear": "Sợ hãi tột độ",
@@ -1723,23 +1722,23 @@
     "regime_neutral": "Trung tính",
     "regime_greed": "Tham lam",
     "regime_extreme_greed": "Tham lam tột độ",
-    "breadthTitle": "Độ rộng Thị trường (24h)",
+    "breadthTitle": "Độ rộng thị trường (24h)",
     "advancers": "Tăng giá",
     "decliners": "Giảm giá",
     "unchanged": "Đi ngang",
     "weightedChange": "Biến động theo vốn hóa",
-    "componentsTitle": "Thành phần Chỉ số Tâm lý",
+    "componentsTitle": "Thành phần chỉ số tâm lý",
     "compBreadth": "Độ rộng thị trường",
     "compMomentum": "Động lượng BTC",
     "compVolatility": "Độ ổn định",
     "compLiquidity": "Thanh khoản",
-    "liquidityLeadersTitle": "Top Thanh khoản Dẫn đầu",
+    "liquidityLeadersTitle": "Top thanh khoản dẫn đầu",
     "liquidityLeadersDesc": "Các đồng tiền có tỷ lệ Khối lượng 24h / Vốn hóa cao nhất trên thị trường.",
     "liquidityCol": "Thanh khoản (KL/Vốn hóa)",
-    "sectorsTitle": "Hiệu suất Nhóm ngành / Danh mục",
+    "sectorsTitle": "Hiệu suất nhóm ngành / danh mục",
     "sectorsDesc": "Nhấp vào một nhóm ngành để lọc danh sách thị trường theo danh mục tương ứng.",
     "coinCount": "Số coin",
-    "askAiMarket": "Hỏi Trợ lý AI về Toàn cảnh Thị trường"
+    "askAiMarket": "Hỏi trợ lý AI về toàn cảnh thị trường"
   },
   "compliance": {
     "badge": "Chỉ tra cứu & nghiên cứu dữ liệu",
@@ -1747,11 +1746,11 @@
     "description": "CoinBucket hoạt động thuần túy như nền tảng tra cứu thông tin thị trường tiền mã hóa, phân tích kỹ thuật, so sánh đa đồng tiền và trợ lý nghiên cứu AI (phi lưu ký, không trung gian thanh toán, tuân thủ pháp luật Việt Nam).",
     "goMarkets": "Về Thị trường",
     "goCompare": "So sánh Coin",
-    "goScreener": "Bộ lọc Kỹ thuật",
+    "goScreener": "Bộ lọc kỹ thuật",
     "goAnalyst": "Trợ lý AI"
   },
   "screener": {
-    "title": "Bộ lọc Kỹ thuật & Định lượng",
+    "title": "Bộ lọc kỹ thuật và định lượng",
     "rsiFilter": "Vùng RSI (14)",
     "macdFilter": "Trạng thái MACD",
     "trendFilter": "Tín hiệu xu hướng",
@@ -1786,7 +1785,8 @@
       "liquidity": "Thanh khoản",
       "athDrawdown": "Cách ATH",
       "score": "Điểm & Xu hướng"
-    }
+    },
+    "indicatorNoData": "RSI/MACD chưa đủ dữ liệu nến để tính."
   },
   "errors": {
     "sessionExpired": "Phiên đăng nhập đã hết. Đăng nhập lại để tiếp tục.",

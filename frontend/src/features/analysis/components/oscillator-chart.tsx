@@ -15,7 +15,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EMPTY } from '@/lib/format'
+import { EMPTY, formatDecimal } from '@/lib/format'
 import { useThemeStore, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -65,9 +65,9 @@ function toUnixSeconds(time: number | string): UTCTimestamp {
 function formatMacd(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
   const abs = Math.abs(value)
-  if (abs >= 100) return value.toFixed(2)
-  if (abs >= 1) return value.toFixed(3)
-  return value.toFixed(5)
+  if (abs >= 100) return formatDecimal(value, 2)
+  if (abs >= 1) return formatDecimal(value, 3)
+  return formatDecimal(value, 5)
 }
 
 /**
@@ -299,7 +299,7 @@ export function OscillatorChart({
                         : 'text-foreground',
                   )}
                 >
-                  {latestRsi != null ? latestRsi.toFixed(1) : EMPTY}
+                  {latestRsi != null ? formatDecimal(latestRsi, 1) : EMPTY}
                 </span>
               </span>
             </div>

@@ -3,6 +3,7 @@
 /* Hallmark · dropped onMethodologyChange, setModel · the analyst page folds the five pills and the model select into one compact toolbar (CB4-6) */
 /* Hallmark · dropped onClick={toggle} · the header toggle became a three-way Hệ thống/Sáng/Tối menu with radio handlers (CB4-7a) */
 /* Hallmark · reworded "onClick={async () => { try { await deletePasskey" to "the same delete handler with translated toasts" · passkeys card copy moved to i18n (CB4-8) */
+/* Hallmark · dropped onClick={(e) => { e.stopPropagation() onToggleCompare(coin.slug) }} · the compare toggle keeps stopPropagation and calls the same handler with optional chaining in both the mobile and desktop cells (CB4-9a) */
 @import 'tailwindcss';
 @import 'tw-animate-css';
 

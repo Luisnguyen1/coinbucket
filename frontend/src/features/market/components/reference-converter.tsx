@@ -2,7 +2,7 @@ import { ArrowLeftRight, Calculator, Info } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -27,23 +27,32 @@ export type ReferenceConverterCoin = {
   imageUrl?: string | null
 }
 
-function formatCoinInput(value: number): string {
+/** Canonical editing string: dot decimals, no grouping, trailing zeros trimmed. */
+function canonical(value: number, digits: number): string {
   if (!Number.isFinite(value) || value <= 0) return '0'
-  if (value >= 1000) return value.toFixed(4).replace(/\.?0+$/, '')
-  if (value >= 1) return value.toFixed(6).replace(/\.?0+$/, '')
-  return value.toFixed(8).replace(/\.?0+$/, '')
+  return String(Number(value.toFixed(digits)))
 }
 
-function formatFiatInput(value: number, currency: DisplayCurrency): string {
-  if (!Number.isFinite(value) || value <= 0) return '0'
-  if (currency === 'VND') return Math.round(value).toString()
-  if (value >= 1) return value.toFixed(2)
-  return value.toFixed(6).replace(/\.?0+$/, '')
+/**
+ * Reads a typed amount in either locale. The last '.' or ',' wins as the decimal
+ * separator; every other separator is grouping, so "69.386,37" and "69,386.37" both parse.
+ */
+function parseAmount(text: string): number {
+  const clean = text.replace(/[^\d.,-]/g, '')
+  if (clean === '') return Number.NaN
+  const lastComma = clean.lastIndexOf(',')
+  const lastDot = clean.lastIndexOf('.')
+  const decimalAt = Math.max(lastComma, lastDot)
+  if (decimalAt === -1) return Number(clean)
+  const head = clean.slice(0, decimalAt).replace(/[.,]/g, '')
+  const tail = clean.slice(decimalAt + 1).replace(/[.,]/g, '')
+  return Number(`${head}.${tail}`)
 }
 
 /**
  * Two-way informational snapshot converter between a coin and USD/VND/EUR using
  * the active display FX rates. Read-only reference tool — never a live quote.
+ * Amounts render with the active locale's separators; editing switches to plain decimals.
  */
 export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
   const { t, i18n } = useTranslation()
@@ -57,26 +66,42 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
   const rate = rates[currency]
 
   const [lastEdited, setLastEdited] = useState<'coin' | 'fiat'>('coin')
+  const [focus, setFocus] = useState<'coin' | 'fiat' | null>(null)
   const [coinRaw, setCoinRaw] = useState('1')
-  const [fiatRaw, setFiatRaw] = useState(() => formatFiatInput(coin.price * rate, currency))
+  const [fiatRaw, setFiatRaw] = useState(() => canonical(coin.price * rate, 2))
 
   const symbol = coin.symbol.toUpperCase()
-  const parsedCoin = Number(coinRaw)
-  const parsedFiat = Number(fiatRaw)
+  const parsedCoin = parseAmount(coinRaw)
+  const parsedFiat = parseAmount(fiatRaw)
 
-  const displayedCoin =
+  const coinValue =
     lastEdited === 'coin'
-      ? coinRaw
+      ? parsedCoin
       : Number.isFinite(parsedFiat) && parsedFiat >= 0 && coin.price > 0 && rate > 0
-        ? formatCoinInput(parsedFiat / (coin.price * rate))
-        : ''
+        ? parsedFiat / (coin.price * rate)
+        : Number.NaN
+
+  const fiatValue =
+    lastEdited === 'fiat'
+      ? parsedFiat
+      : Number.isFinite(parsedCoin) && parsedCoin >= 0 && coin.price > 0
+        ? parsedCoin * coin.price * rate
+        : Number.NaN
+
+  const display = (value: number, maxFractionDigits: number) =>
+    Number.isFinite(value)
+      ? new Intl.NumberFormat(locale, { maximumFractionDigits: maxFractionDigits }).format(value)
+      : ''
+
+  const displayedCoin = focus === 'coin' ? coinRaw : display(coinValue, 8)
 
   const displayedFiat =
-    lastEdited === 'fiat'
+    focus === 'fiat'
       ? fiatRaw
-      : Number.isFinite(parsedCoin) && parsedCoin >= 0 && coin.price > 0
-        ? formatFiatInput(parsedCoin * coin.price * rate, currency)
-        : ''
+      : display(
+          fiatValue,
+          currency === 'VND' ? 0 : Number.isFinite(fiatValue) && fiatValue < 1 ? 6 : 2,
+        )
 
   const handleCoinChange = (next: string) => {
     setLastEdited('coin')
@@ -98,7 +123,7 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
           ? parsedFiat / (coin.price * rate)
           : 1
     if (lastEdited === 'fiat' && Number.isFinite(anchorCoin)) {
-      setCoinRaw(formatCoinInput(anchorCoin))
+      setCoinRaw(canonical(anchorCoin, 8))
       setLastEdited('coin')
     }
   }
@@ -113,9 +138,6 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
             <Calculator aria-hidden className="size-4 text-primary" />
             {t('market.converter.title')}
           </CardTitle>
-          <CardDescription>
-            {t('market.converter.subtitle', { symbol, currency })}
-          </CardDescription>
         </div>
 
         <div
@@ -163,11 +185,14 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
               </span>
               <Input
                 id={`conv-coin-${coin.slug}`}
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="any"
                 value={displayedCoin}
+                onFocus={() => {
+                  setFocus('coin')
+                  setCoinRaw(canonical(coinValue, 8))
+                }}
+                onBlur={() => setFocus(null)}
                 onChange={(e) => handleCoinChange(e.target.value)}
                 className="pl-20 text-right font-medium tabular-nums"
               />
@@ -191,11 +216,14 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
               </span>
               <Input
                 id={`conv-fiat-${coin.slug}`}
-                type="number"
+                type="text"
                 inputMode="decimal"
-                min="0"
-                step="any"
                 value={displayedFiat}
+                onFocus={() => {
+                  setFocus('fiat')
+                  setFiatRaw(canonical(fiatValue, currency === 'VND' ? 0 : 6))
+                }}
+                onBlur={() => setFocus(null)}
                 onChange={(e) => handleFiatChange(e.target.value)}
                 className="pl-20 text-right font-medium tabular-nums"
               />
@@ -210,7 +238,7 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
               {unitPriceInCurrency != null ? formatPrice(unitPriceInCurrency, currency, locale) : '—'}
             </strong>
           </span>
-          <span>{t('market.converter.swapHint')}</span>
+          
         </div>
 
         <p className="flex items-start gap-2 text-xs leading-relaxed text-muted-foreground">

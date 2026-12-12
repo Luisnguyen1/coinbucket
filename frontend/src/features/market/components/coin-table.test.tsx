@@ -92,11 +92,15 @@ describe('CoinTable', () => {
       />,
     )
 
-    const btcCompare = await screen.findByRole('button', { name: 'Remove Bitcoin from comparison' })
+    // The mobile toggle sits inside the name cell and the desktop one in its own
+    // column; both stay in the DOM, so query the first of each.
+    const btcCompare = (await screen.findAllByRole('button', {
+      name: 'Remove Bitcoin from comparison',
+    }))[0]!
     expect(btcCompare).toHaveAttribute('aria-pressed', 'true')
     expect(btcCompare).not.toBeDisabled()
 
-    const ethCompare = screen.getByRole('button', { name: 'Add Ethereum to comparison' })
+    const ethCompare = screen.getAllByRole('button', { name: 'Add Ethereum to comparison' })[0]
     expect(ethCompare).toHaveAttribute('aria-pressed', 'false')
     expect(ethCompare).toBeDisabled()
 

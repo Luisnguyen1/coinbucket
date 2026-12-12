@@ -51,7 +51,7 @@ function LoginPage() {
   }, [acknowledgeSessionRevoked, sessionRevoked, t])
 
   return (
-    <AuthSplitLayout title={t('auth.login.title')} description={t('auth.login.description')}>
+    <AuthSplitLayout title={t('auth.login.title')}>
       {reset !== undefined && (
         <p
           role="status"

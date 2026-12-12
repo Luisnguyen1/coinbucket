@@ -8,12 +8,17 @@ import {
   useDisplayCurrency,
   type DisplayCurrency,
 } from './currency'
-import { localeOf } from './i18n'
+import { i18n, localeOf } from './i18n'
 
 export const EMPTY = '—'
 
 type Nullable<T> = T | null | undefined
 type Locale = 'vi-VN' | 'en-US'
+
+/** The UI language decides decimal and thousands separators for every number we print. */
+function currentLocale(): Locale {
+  return localeOf(i18n.language)
+}
 
 /**
  * Formatting engine. Pure functions take explicit currency/locale; components use
@@ -68,16 +73,36 @@ export function formatCompactNumber(value: Nullable<number>, locale: Locale = 'e
 }
 
 /**
- * Signed percentage: +2.35%, -0.40%, 0.00%.
- * Dot decimals in both languages — the deliberate house convention (see DESIGN.md).
- * A value that rounds to zero drops the sign: "-0.00%" reads as a loss that is not there.
+ * Signed percentage: +2.35%, −0.40% — separator follows the active locale (+11,91% in vi).
+ * A value that rounds to zero drops the sign: "-0,00%" reads as a loss that is not there.
  */
-export function formatPercent(value: Nullable<number>, fractionDigits = 2): string {
+export function formatPercent(
+  value: Nullable<number>,
+  fractionDigits = 2,
+  locale: Locale = currentLocale(),
+): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
   const rounded = Number(value.toFixed(fractionDigits))
-  if (rounded === 0) return `${(0).toFixed(fractionDigits)}%`
+  const body = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(rounded === 0 ? 0 : rounded)
+  if (rounded === 0) return `${body}%`
   const sign = rounded > 0 ? '+' : ''
-  return `${sign}${rounded.toFixed(fractionDigits)}%`
+  return `${sign}${body}%`
+}
+
+/** Unsigned decimal with locale separators: 31,28 / 1,00 / 0,003122. */
+export function formatDecimal(
+  value: Nullable<number>,
+  fractionDigits = 2,
+  locale: Locale = currentLocale(),
+): string {
+  if (value == null || !Number.isFinite(value)) return EMPTY
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(value)
 }
 
 export function formatDate(
@@ -223,7 +248,7 @@ export function useFormat(timeZone?: string): Formatters {
           : formatCompactCurrency(money(valueUsd), currency, locale),
       compactNumber: (value) => formatCompactNumber(value, locale),
       number: (value) => formatNumber(value, locale),
-      percent: (value, fractionDigits) => formatPercent(value, fractionDigits),
+      percent: (value, fractionDigits) => formatPercent(value, fractionDigits, locale),
       date: (value) => formatDate(value, locale, timeZone),
       dateTime: (value) => formatDateTime(value, locale, timeZone),
       time: (value) => formatTime(value, locale, timeZone),

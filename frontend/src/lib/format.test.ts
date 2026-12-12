@@ -5,6 +5,7 @@ import {
   formatCompactCurrency,
   formatCompactNumber,
   formatDate,
+  formatDecimal,
   formatNumber,
   formatPercent,
   formatUsdString,
@@ -78,14 +79,21 @@ describe('formatUsdString', () => {
 
 describe('formatPercent', () => {
   it('adds a sign for positive values', () => {
-    expect(formatPercent(2.345)).toBe('+2.35%')
-    expect(formatPercent(-0.4)).toBe('-0.40%')
-    expect(formatPercent(0)).toBe('0.00%')
+    expect(formatPercent(2.345, 2, 'en-US')).toBe('+2.35%')
+    expect(formatPercent(-0.4, 2, 'en-US')).toBe('-0.40%')
+    expect(formatPercent(0, 2, 'en-US')).toBe('0.00%')
   })
 
   it('drops the sign when the value rounds to zero', () => {
-    expect(formatPercent(-0.001)).toBe('0.00%')
-    expect(formatPercent(0.004)).toBe('0.00%')
+    expect(formatPercent(-0.001, 2, 'en-US')).toBe('0.00%')
+    expect(formatPercent(0.004, 2, 'en-US')).toBe('0.00%')
+  })
+
+  it('follows the locale decimal separator', () => {
+    expect(formatPercent(11.912, 2, 'vi-VN')).toBe('+11,91%')
+    expect(formatPercent(-0.4, 2, 'vi-VN')).toBe('-0,40%')
+    expect(formatDecimal(31.28, 2, 'vi-VN')).toBe('31,28')
+    expect(formatDecimal(1, 2, 'en-US')).toBe('1.00')
   })
 })
 

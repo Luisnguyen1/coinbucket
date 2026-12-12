@@ -18,7 +18,6 @@ function SecurityPage() {
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-1">
         <h2 className="text-lg font-semibold tracking-tight">{t('account.security.title')}</h2>
-        <p className="text-sm text-muted-foreground">{t('account.security.description')}</p>
       </div>
       <TwoFactorCard />
       <SessionsCard />

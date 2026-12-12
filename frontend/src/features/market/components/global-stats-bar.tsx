@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { useGlobalStats } from '../hooks/use-market-queries'
@@ -25,7 +25,7 @@ export function GlobalStatsBar({ className }: GlobalStatsBarProps) {
     return (
       <div
         className={cn(
-          'grid grid-cols-3 gap-px overflow-hidden rounded-lg border bg-border',
+          'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3',
           className,
         )}
         aria-hidden
@@ -45,7 +45,7 @@ export function GlobalStatsBar({ className }: GlobalStatsBarProps) {
   return (
     <div
       className={cn(
-        'grid grid-cols-3 gap-px overflow-hidden rounded-lg border bg-border',
+        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3',
         className,
       )}
     >
@@ -63,6 +63,7 @@ export function GlobalStatsBar({ className }: GlobalStatsBarProps) {
         label={t('market.stats.btcDominance')}
         value={data.btcDominancePct}
         format="dominance"
+        className="max-sm:col-span-2"
       />
     </div>
   )
@@ -74,10 +75,12 @@ function Stat({
   label,
   value,
   format,
+  className,
 }: {
   label: string
   value: number | null
   format: StatFormat
+  className?: string
 }) {
   const { compactCurrency, number } = useFormat()
   // Count-up runs once on first paint of the data; later updates snap (live-safe).
@@ -89,15 +92,15 @@ function Stat({
   } else if (format === 'compactCurrency') {
     display = compactCurrency(animated)
   } else if (format === 'dominance') {
-    display = `${animated.toFixed(1)}%`
+    display = `${formatDecimal(animated, 1)}%`
   } else {
     display = number(Math.round(animated))
   }
 
   return (
-    <div className="flex flex-col gap-1 bg-card px-2.5 py-3 md:gap-1.5 md:px-5 md:py-5">
+    <div className={cn('flex flex-col gap-1 bg-card px-2.5 py-3 md:gap-1.5 md:px-5 md:py-5', className)}>
       <span className="text-[11px] leading-tight text-muted-foreground md:text-xs">{label}</span>
-      <span className="text-lg font-semibold tracking-tight tabular-nums md:text-3xl">
+      <span className="text-base font-semibold tracking-tight tabular-nums md:text-3xl">
         {display}
       </span>
     </div>

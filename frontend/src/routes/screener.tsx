@@ -42,7 +42,7 @@ import { CoinIcon } from '@/features/market/components/coin-icon'
 import { CompareTray, type CompareSelectionCoin } from '@/features/market/components/compare-tray'
 import { PriceChange } from '@/features/market/components/price-change'
 import { useCategories } from '@/features/market/hooks/use-market-queries'
-import { EMPTY, formatPercent, useFormat } from '@/lib/format'
+import { EMPTY, formatPercent, useFormat, formatDecimal } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +52,7 @@ const MAX_AI_TOP_COINS = 4
 export const Route = createFileRoute('/screener')({
   head: () =>
     seoMeta({
-      title: 'Bộ lọc Kỹ thuật & Định lượng | CoinBucket',
+      title: 'Bộ lọc kỹ thuật và định lượng | CoinBucket',
       description:
         'Sàng lọc tiền mã hóa theo vùng RSI(14), trạng thái MACD, tín hiệu xu hướng, mức thanh khoản và nhóm ngành theo thời gian thực.',
     }),
@@ -127,7 +127,7 @@ function RsiBadge({ rsi14, rsiSignal }: { rsi14: number | null; rsiSignal: strin
 
   return (
     <Badge variant={variant} className="tabular-nums">
-      {rsi14.toFixed(1)}
+      {formatDecimal(rsi14, 1)}
     </Badge>
   )
 }
@@ -203,6 +203,9 @@ function ScreenerPage() {
   const coins = useMemo(() => screenerQuery.data?.items ?? [], [screenerQuery.data?.items])
   const totalMatched = screenerQuery.data?.matchedCount ?? coins.length
   const hasActiveFilters = Boolean(rsiZone || macdState || trend || liquidityTier || category)
+  // A whole column of "—" is noise; hide it and say once why (CB4-9b).
+  const hasRsiValues = coins.some((c) => c.rsi14 != null && Number.isFinite(c.rsi14))
+  const hasMacdValues = coins.some((c) => c.macdState != null)
 
   const selectedCompareSlugs = useMemo(
     () => new Set(selectedCompare.map((c) => c.slug)),
@@ -358,7 +361,7 @@ function ScreenerPage() {
             <div
               role="group"
               aria-label={t('screener.categoryFilter')}
-              className="flex items-center gap-1.5 overflow-x-auto pb-1"
+              className="flex items-center gap-1.5 overflow-x-auto pr-6 pb-1 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
             >
               <button
                 type="button"
@@ -452,7 +455,12 @@ function ScreenerPage() {
         className="enter-up enter-delay-2 rounded-xl border bg-card"
         aria-busy={screenerQuery.isFetching}
       >
-        <Table className="[&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+        {(!hasRsiValues || !hasMacdValues) && !screenerQuery.isLoading && (
+          <p className="border-b px-4 py-2 text-[11px] text-muted-foreground">
+            {t('screener.indicatorNoData')}
+          </p>
+        )}
+        <Table className="[&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4 max-sm:[&_td]:px-1 max-sm:[&_td:first-child]:pl-3 max-sm:[&_td:last-child]:pr-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:pl-3 max-sm:[&_th:last-child]:pr-1">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
@@ -460,8 +468,12 @@ function ScreenerPage() {
               </TableHead>
               <TableHead className="text-right">{t('screener.columns.price')}</TableHead>
               <TableHead className="text-right">{t('screener.columns.change24h')}</TableHead>
-              <TableHead className="text-right">{t('screener.columns.rsi14')}</TableHead>
-              <TableHead className="hidden md:table-cell">{t('screener.columns.macd')}</TableHead>
+              {hasRsiValues && (
+                <TableHead className="text-right">{t('screener.columns.rsi14')}</TableHead>
+              )}
+              {hasMacdValues && (
+                <TableHead className="hidden md:table-cell">{t('screener.columns.macd')}</TableHead>
+              )}
               <TableHead className="hidden text-right md:table-cell">
                 {t('screener.columns.volatility')}
               </TableHead>
@@ -576,7 +588,7 @@ function ScreenerPage() {
                         </div>
                       </TableCell>
 
-                      <TableCell className="text-right text-[13px] font-medium tabular-nums">
+                      <TableCell className="text-right text-[12px] font-medium tabular-nums sm:text-[13px]">
                         {price(coin.price)}
                       </TableCell>
 
@@ -584,18 +596,22 @@ function ScreenerPage() {
                         <PriceChange value={coin.change24hPct} />
                       </TableCell>
 
-                      <TableCell className="text-right">
-                        <RsiBadge rsi14={coin.rsi14} rsiSignal={coin.rsiSignal} />
-                      </TableCell>
+                      {hasRsiValues && (
+                        <TableCell className="text-right">
+                          <RsiBadge rsi14={coin.rsi14} rsiSignal={coin.rsiSignal} />
+                        </TableCell>
+                      )}
 
-                      <TableCell className="hidden md:table-cell">
-                        <MacdCell macdState={coin.macdState} />
-                      </TableCell>
+                      {hasMacdValues && (
+                        <TableCell className="hidden md:table-cell">
+                          <MacdCell macdState={coin.macdState} />
+                        </TableCell>
+                      )}
 
                       <TableCell className="hidden text-right text-[13px] tabular-nums md:table-cell">
                         {coin.annualizedVolatilityPct != null &&
                         Number.isFinite(coin.annualizedVolatilityPct)
-                          ? `${coin.annualizedVolatilityPct.toFixed(1)}%`
+                          ? `${formatDecimal(coin.annualizedVolatilityPct, 1)}%`
                           : EMPTY}
                       </TableCell>
 
@@ -604,49 +620,35 @@ function ScreenerPage() {
                           <span>
                             {coin.liquidityRatioPct != null &&
                             Number.isFinite(coin.liquidityRatioPct)
-                              ? `${coin.liquidityRatioPct.toFixed(2)}%`
+                              ? `${formatDecimal(coin.liquidityRatioPct, 2)}%`
                               : EMPTY}
                           </span>
                           {coin.liquidityTier && (
-                            <Badge variant="outline" className="text-[10px]">
+                            <span className="text-[11px] text-muted-foreground">
                               {LiquidityTierLabel(coin.liquidityTier, t)}
-                            </Badge>
+                            </span>
                           )}
                         </div>
                       </TableCell>
 
                       <TableCell
-                        className={cn(
-                          'hidden text-right text-[13px] tabular-nums lg:table-cell',
-                          coin.athDrawdownPct != null && coin.athDrawdownPct < 0
-                            ? 'text-down'
-                            : 'text-muted-foreground',
-                        )}
+                        className="hidden text-right text-[13px] text-muted-foreground tabular-nums lg:table-cell"
                       >
                         {formatPercent(coin.athDrawdownPct, 2)}
                       </TableCell>
 
                       <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
-                          <span
-                            className={cn(
-                              'w-9 text-right text-[13px] font-semibold tabular-nums',
-                              coin.compositeScore > 5
-                                ? 'text-up'
-                                : coin.compositeScore < -5
-                                  ? 'text-down'
-                                  : 'text-foreground',
-                            )}
-                          >
+                          <span className="w-9 text-right text-[13px] font-semibold text-foreground tabular-nums">
                             {coin.compositeScore > 0
                               ? `+${coin.compositeScore}`
                               : coin.compositeScore}
                           </span>
-                          <TrendSignalBadge signal={coin.trendSignal} />
+                          <TrendSignalBadge signal={coin.trendSignal} plain />
                         </div>
                       </TableCell>
 
-                      <TableCell className="w-9 text-right">
+                      <TableCell className="hidden w-9 text-right md:table-cell">
                         <Button
                           type="button"
                           variant={isCompareSelected ? 'default' : 'outline'}

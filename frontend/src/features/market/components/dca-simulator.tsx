@@ -2,9 +2,9 @@ import { CalendarClock, Info } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import type { Candle } from '@/lib/api/types'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { PriceChange } from './price-change'
@@ -100,7 +100,6 @@ export function DcaSimulator({
             <CalendarClock aria-hidden className="size-4 text-primary" />
             {t('market.dca.title')}
           </CardTitle>
-          <CardDescription>{t('market.dca.subtitle')}</CardDescription>
         </div>
       </CardHeader>
 
@@ -174,7 +173,7 @@ export function DcaSimulator({
           <div className="flex flex-col gap-1 bg-card px-3.5 py-3">
             <span className="text-xs text-muted-foreground">{t('market.dca.accumulatedCoins')}</span>
             <span className="truncate text-sm font-semibold tabular-nums">
-              {result.accumulatedCoins.toFixed(6)} {symbol}
+              {formatDecimal(result.accumulatedCoins, 6)} {symbol}
             </span>
           </div>
           <div className="flex flex-col gap-1 bg-card px-3.5 py-3">

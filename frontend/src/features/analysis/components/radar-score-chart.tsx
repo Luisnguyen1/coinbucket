@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { seriesColor } from '@/lib/series-colors'
+import { useThemeStore } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
 import type { CoinAnalysisDto } from '../types'
-
-const RADAR_SERIES_COLORS = ['#F0B90B', '#3B82F6', '#0ECB81', '#F97316'] as const
 
 type RadarDimensionKey =
   | 'compare.dimMomentum'
@@ -114,6 +114,7 @@ export function RadarScoreChart({
   compact?: boolean
 }) {
   const { t } = useTranslation()
+  const theme = useThemeStore((s) => s.theme)
   const [hoveredSlug, setHoveredSlug] = useState<string | null>(null)
 
   const profiles = useMemo<RadarCoinProfile[]>(() => {
@@ -121,7 +122,7 @@ export function RadarScoreChart({
       slug: coin.slug,
       symbol: coin.symbol.toUpperCase(),
       name: coin.name,
-      color: RADAR_SERIES_COLORS[idx % RADAR_SERIES_COLORS.length] ?? '#F0B90B',
+      color: seriesColor(theme, idx),
       scores: [
         computeMomentumScore(coin),
         computeTrendScore(coin),
@@ -130,7 +131,7 @@ export function RadarScoreChart({
         computeScarcityScore(coin),
       ],
     }))
-  }, [coins])
+  }, [coins, theme])
 
   if (profiles.length === 0) return null
 
@@ -241,7 +242,7 @@ export function RadarScoreChart({
                       fill={profile.color}
                       fillOpacity={isDimmed ? 0.35 : 1}
                     >
-                      <title>{`${profile.symbol} · ${t(axis.key)}: ${score}/100`}</title>
+                      <title>{`${profile.symbol}: ${t(axis.key)} ${score}/100`}</title>
                     </circle>
                   )
                 })}

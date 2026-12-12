@@ -74,7 +74,6 @@ export function Footer() {
               </span>
               <span className="text-sm font-semibold tracking-tight">CoinBucket</span>
             </Link>
-            <p className="text-sm leading-relaxed text-muted-foreground">{t('footer.tagline')}</p>
             <p className="text-xs leading-relaxed text-muted-foreground">
               {t('footer.disclaimer')}
             </p>
