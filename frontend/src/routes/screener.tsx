@@ -321,7 +321,7 @@ function ScreenerPage() {
 
       {/* Filter Toolbar */}
       <Card className="enter-up enter-delay-1">
-        <CardContent className="flex flex-col gap-4 pt-5">
+        <CardContent className="flex flex-col gap-4 pt-2 md:pt-5">
           {/* Phones start with one row; the panel opens on demand, every filter stays inside. */}
           <div className="flex items-center justify-between gap-2 md:hidden">
             <button
@@ -511,16 +511,22 @@ function ScreenerPage() {
             {t('screener.indicatorNoData')}
           </p>
         )}
-        <Table className="[&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4 max-sm:[&_td]:px-1 max-sm:[&_td:first-child]:pl-3 max-sm:[&_td:last-child]:pr-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:pl-3 max-sm:[&_th:last-child]:pr-1">
+        <Table className="max-sm:table-fixed [&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4 max-sm:[&_td]:px-1 max-sm:[&_td:first-child]:pl-3 max-sm:[&_td:last-child]:pr-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:pl-3 max-sm:[&_th:last-child]:pr-1">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
               <TableHead className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
                 {t('screener.columns.coin')}
               </TableHead>
-              <TableHead className="text-right">{t('screener.columns.price')}</TableHead>
-              <TableHead className="text-right">{t('screener.columns.change24h')}</TableHead>
+              <TableHead className="text-right max-sm:w-[5.5rem]">
+                {t('screener.columns.price')}
+              </TableHead>
+              <TableHead className="text-right max-sm:w-[3.75rem]">
+                {t('screener.columns.change24h')}
+              </TableHead>
               {hasRsiValues && (
-                <TableHead className="text-right">{t('screener.columns.rsi14')}</TableHead>
+                <TableHead className="hidden text-right sm:table-cell">
+                  {t('screener.columns.rsi14')}
+                </TableHead>
               )}
               {hasMacdValues && (
                 <TableHead className="hidden md:table-cell">{t('screener.columns.macd')}</TableHead>
@@ -594,7 +600,7 @@ function ScreenerPage() {
                           <Link
                             to="/coins/$slug"
                             params={{ slug: coin.slug }}
-                            className="flex w-fit items-center gap-3 max-sm:max-w-[7rem]"
+                            className="flex min-w-0 items-center gap-2.5 max-sm:max-w-[7rem]"
                           >
                             <CoinIcon
                               src={coin.imageUrl}
@@ -629,7 +635,7 @@ function ScreenerPage() {
                             }
                             onClick={() => toggleCompareCoin(coin)}
                             // Visible 28 px, hit area ~44 px (mobile tap target).
-                            className="relative size-7 shrink-0 p-0 after:absolute after:-inset-2 after:content-[''] md:hidden"
+                            className="relative size-7 shrink-0 p-0 after:absolute after:-inset-2 after:content-[''] max-sm:ml-auto md:hidden"
                           >
                             {isCompareSelected ? (
                               <Check aria-hidden className="size-3.5" />
@@ -642,6 +648,13 @@ function ScreenerPage() {
 
                       <TableCell className="text-right text-[12px] font-medium tabular-nums sm:text-[13px]">
                         {price(coin.price)}
+                        {hasRsiValues &&
+                          coin.rsi14 != null &&
+                          Number.isFinite(coin.rsi14) && (
+                            <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">
+                              RSI {formatDecimal(coin.rsi14, 1)}
+                            </span>
+                          )}
                       </TableCell>
 
                       <TableCell className="text-right">
@@ -649,7 +662,7 @@ function ScreenerPage() {
                       </TableCell>
 
                       {hasRsiValues && (
-                        <TableCell className="text-right">
+                        <TableCell className="hidden text-right sm:table-cell">
                           <RsiBadge rsi14={coin.rsi14} rsiSignal={coin.rsiSignal} />
                         </TableCell>
                       )}

@@ -332,20 +332,21 @@ function CoinPage() {
           </CardContent>
         </Card>
 
-        <Card className="enter-up enter-delay-2">
-          <CardHeader>
-            <CardTitle>{t('market.coin.statsTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CoinStats coin={data} />
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card className="enter-up enter-delay-2">
+            <CardHeader>
+              <CardTitle>{t('market.coin.statsTitle')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CoinStats coin={data} />
+            </CardContent>
+          </Card>
+          {/* Fills the column beside the tall chart instead of leaving a dead gap (CB4-11). */}
+          <ReferenceConverter coin={data} />
+        </div>
       </div>
 
-      <div className={cn('grid gap-6', dcaReady && 'lg:grid-cols-2')}>
-        <ReferenceConverter coin={data} />
-        {dcaReady && <DcaSimulator coin={data} candles={candles.data ?? []} />}
-      </div>
+      {dcaReady && <DcaSimulator coin={data} candles={candles.data ?? []} />}
 
       <IndicatorPanel slug={slug} symbol={data.symbol} interval={interval} />
     </div>

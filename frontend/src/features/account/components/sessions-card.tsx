@@ -32,6 +32,7 @@ import { ApiError } from '@/lib/api/client'
 import { useFormat } from '@/lib/format'
 
 import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-security'
+import { sessionIpLabel, type Translate } from '../lib/session-label'
 import { SecurityCardHeader } from './security-card-header'
 
 /** Sessions shown before the "show more" button: this device plus the five most recent. */
@@ -59,11 +60,8 @@ export function SessionsCard() {
   }, [sessions.data])
   const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_SESSIONS)
   const hiddenCount = rows.length - visibleRows.length
-  /** "::1" and 127.0.0.1 are this browser, not a remote address. */
-  const ipLabel = (ip: string | null) =>
-    !ip || ip === '::1' || ip === '127.0.0.1'
-      ? t('account.security.sessions.thisMachine')
-      : ip
+  const ipLabel = (ip: string | null, isCurrent: boolean) =>
+    sessionIpLabel(t as unknown as Translate, ip, isCurrent)
 
   // Revoking the current session (alone or as part of "revoke all") also kills this browser's
   // refresh cookie, so the local session is dropped and the user is signed out here.
@@ -181,7 +179,7 @@ export function SessionsCard() {
                     </TableCell>
                     <TableCell className="tabular-nums">
                       <div className="flex flex-col">
-                        <span>{ipLabel(session.ipAddress)}</span>
+                        <span>{ipLabel(session.ipAddress, session.isCurrent)}</span>
                         {[session.city, session.country].filter(Boolean).length > 0 && (
                           <span className="text-xs text-muted-foreground">
                             {[session.city, session.country].filter(Boolean).join(', ')}
@@ -229,7 +227,7 @@ export function SessionsCard() {
                     )}
                   </div>
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-                    <span className="tabular-nums">{ipLabel(session.ipAddress)}</span>
+                    <span className="tabular-nums">{ipLabel(session.ipAddress, session.isCurrent)}</span>
                     <span aria-hidden>/</span>
                     <span className="tabular-nums">{dateTime(session.lastSeenAt)}</span>
                   </div>

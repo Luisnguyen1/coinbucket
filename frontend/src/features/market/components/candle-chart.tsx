@@ -240,6 +240,9 @@ export function CandleChart({
       borderVisible: false,
       wickUpColor: UP,
       wickDownColor: DOWN,
+      // The header already shows the live price; hiding this badge keeps the right
+      // scale from stacking two prices on top of each other on narrow screens.
+      lastValueVisible: false,
     })
     chartRef.current = chart
 

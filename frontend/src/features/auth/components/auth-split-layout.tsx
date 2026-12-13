@@ -40,7 +40,7 @@ function AuthBrandPanel() {
   if (!isWide) return null
 
   return (
-    <div className="relative hidden h-full overflow-hidden rounded-2xl border bg-neutral-950 lg:block">
+    <div className="relative hidden h-full overflow-hidden rounded-2xl border bg-background lg:block">
       {showVideo ? (
         <video
           autoPlay
@@ -68,38 +68,14 @@ function AuthBrandPanel() {
       {/* Bottom scrim keeps the sentence readable on top of the moving chart. */}
       <div
         aria-hidden
-        className={
-          theme === 'dark'
-            ? 'absolute inset-0 bg-linear-to-t from-black/75 via-black/25 to-transparent'
-            : 'absolute inset-0 bg-linear-to-t from-white/85 via-white/30 to-transparent'
-        }
+        className="absolute inset-0 bg-linear-to-t from-background/90 via-background/30 to-transparent"
       />
       <div className="relative flex h-full flex-col justify-end p-10">
-        <span
-          className={
-            theme === 'dark'
-              ? 'flex size-10 items-center justify-center rounded-xl bg-white/10 text-amber-300'
-              : 'flex size-10 items-center justify-center rounded-xl bg-black/5 text-amber-700'
-          }
-        >
+        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
           <Coins className="size-5" aria-hidden />
         </span>
-        <p
-          className={
-            theme === 'dark'
-              ? 'mt-4 text-2xl font-semibold tracking-tight text-white'
-              : 'mt-4 text-2xl font-semibold tracking-tight text-foreground'
-          }
-        >
-          CoinBucket
-        </p>
-        <p
-          className={
-            theme === 'dark'
-              ? 'mt-2 max-w-xs text-sm leading-relaxed text-white/80'
-              : 'mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground'
-          }
-        >
+        <p className="mt-4 text-2xl font-semibold tracking-tight text-foreground">CoinBucket</p>
+        <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
           {t('auth.brandPanel.tagline')}
         </p>
       </div>
@@ -150,7 +126,7 @@ export function AuthSplitLayout({
         </main>
       </div>
 
-      <div className="hidden p-4 lg:block">
+      <div className="hidden p-8 lg:block">
         <AuthBrandPanel />
       </div>
     </div>

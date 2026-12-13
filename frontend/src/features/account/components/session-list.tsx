@@ -26,6 +26,7 @@ import { useFormat } from '@/lib/format'
 import type { Session } from '@/lib/api/types'
 
 import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-sessions'
+import { sessionIpLabel, type Translate } from '../lib/session-label'
 import { SecurityCardHeader } from './security-card-header'
 
 /** Sessions shown before "Xem thêm": this device plus the five most recent. */
@@ -149,15 +150,8 @@ export function SessionList({ showHeader = true }: { showHeader?: boolean } = {}
   const hiddenCount = rows.length - visibleRows.length
   // A loopback address only means "this machine" on the current session; other rows
   // would claim the same thing, so they say the network instead (CB4-9d, R7 #6).
-  const ipLabel = (ip: string | null, isCurrent: boolean) => {
-    if (!ip) return ''
-    if (ip === '::1' || ip === '127.0.0.1') {
-      return isCurrent
-        ? t('account.security.sessions.thisMachine')
-        : t('account.security.sessions.localNetwork')
-    }
-    return ip
-  }
+  const ipLabel = (ip: string | null, isCurrent: boolean) =>
+    sessionIpLabel(t as unknown as Translate, ip, isCurrent)
 
   const handleCurrentSessionGone = () => {
     clearSession()

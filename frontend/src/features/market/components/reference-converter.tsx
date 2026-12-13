@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Calculator, Info } from 'lucide-react'
+import { Calculator, Info } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
@@ -168,7 +168,9 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4">
-        <div className="grid items-end gap-3 sm:grid-cols-[1fr_auto_1fr]">
+        {/* Stacked: the card lives in the narrow column beside the chart, where two
+            inputs side by side would clip the fiat amount (CB4-11). */}
+        <div className="grid items-end gap-3">
           <div className="flex flex-col gap-1.5">
             <Label htmlFor={`conv-coin-${coin.slug}`} className="text-xs text-muted-foreground">
               {t('market.converter.coinAmount', { symbol })}
@@ -197,12 +199,6 @@ export function ReferenceConverter({ coin }: { coin: ReferenceConverterCoin }) {
                 className="pl-20 text-right font-medium tabular-nums"
               />
             </div>
-          </div>
-
-          <div className="hidden h-9 items-center justify-center sm:flex" aria-hidden>
-            <span className="flex size-8 items-center justify-center rounded-full border bg-muted/40 text-muted-foreground">
-              <ArrowLeftRight className="size-3.5" />
-            </span>
           </div>
 
           <div className="flex flex-col gap-1.5">
