@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AuthSplitLayout } from '@/features/auth/components/auth-split-layout'
 import { useAuth, useResendVerification, useVerifyEmail } from '@/features/auth/hooks/use-auth'
 import { ApiError } from '@/lib/api/client'
 import { seoMeta } from '@/lib/seo'
@@ -55,65 +55,60 @@ function VerifyEmailPage() {
     }
   }
 
-  return (
-    <div className="flex justify-center py-10">
-      <Card className="w-full max-w-md">
-        {verify.isSuccess ? (
-          <>
-            <CardHeader>
-              <CircleCheck className="size-8 text-up" />
-              <CardTitle className="text-xl">{t('auth.verify.verifiedTitle')}</CardTitle>
-              <CardDescription>{t('auth.verify.verifiedDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/" className={buttonVariants()}>
-                {t('auth.verify.backToMarkets')}
-              </Link>
-            </CardContent>
-          </>
-        ) : verify.isError || !userId || !token ? (
-          <>
-            <CardHeader>
-              <MailWarning className="size-8 text-destructive" />
-              <CardTitle className="text-xl">{t('auth.verify.errorTitle')}</CardTitle>
-              <CardDescription>
-                {!userId || !token || (verify.error instanceof ApiError && verify.error.status === 400)
-                  ? t('auth.verify.errorInvalid')
-                  : t('auth.verify.errorFailed')}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              {status === 'authenticated' ? (
-                <>
-                  <Button onClick={onResend} disabled={resend.isPending}>
-                    {resend.isPending ? t('auth.verify.sending') : t('auth.verify.resend')}
-                  </Button>
-                  {resendMessage && (
-                    <p className="text-sm text-muted-foreground" role="status">
-                      {resendMessage}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">{t('auth.verify.loginHint')}</p>
+  if (verify.isSuccess) {
+    return (
+      <AuthSplitLayout
+        title={t('auth.verify.verifiedTitle')}
+        description={t('auth.verify.verifiedDescription')}
+      >
+        <CircleCheck className="size-8 text-up" />
+        <Link to="/" className={buttonVariants({ className: 'mt-7' })}>
+          {t('auth.verify.backToMarkets')}
+        </Link>
+      </AuthSplitLayout>
+    )
+  }
+
+  if (verify.isError || !userId || !token) {
+    return (
+      <AuthSplitLayout
+        title={t('auth.verify.errorTitle')}
+        description={
+          !userId || !token || (verify.error instanceof ApiError && verify.error.status === 400)
+            ? t('auth.verify.errorInvalid')
+            : t('auth.verify.errorFailed')
+        }
+      >
+        <MailWarning className="size-8 text-destructive" />
+        <div className="mt-7 grid gap-3">
+          {status === 'authenticated' ? (
+            <>
+              <Button onClick={onResend} disabled={resend.isPending}>
+                {resend.isPending ? t('auth.verify.sending') : t('auth.verify.resend')}
+              </Button>
+              {resendMessage && (
+                <p className="text-sm text-muted-foreground" role="status">
+                  {resendMessage}
+                </p>
               )}
-              <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
-                {t('auth.verify.goToLogin')}
-              </Link>
-            </CardContent>
-          </>
-        ) : (
-          <>
-            <CardHeader>
-              <CardTitle className="text-xl">{t('auth.verify.verifyingTitle')}</CardTitle>
-              <CardDescription>{t('auth.verify.verifyingDescription')}</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-2 w-full animate-pulse rounded bg-muted" />
-            </CardContent>
-          </>
-        )}
-      </Card>
-    </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('auth.verify.loginHint')}</p>
+          )}
+          <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
+            {t('auth.verify.goToLogin')}
+          </Link>
+        </div>
+      </AuthSplitLayout>
+    )
+  }
+
+  return (
+    <AuthSplitLayout
+      title={t('auth.verify.verifyingTitle')}
+      description={t('auth.verify.verifyingDescription')}
+    >
+      <div className="mt-7 h-2 w-full animate-pulse rounded bg-muted" />
+    </AuthSplitLayout>
   )
 }

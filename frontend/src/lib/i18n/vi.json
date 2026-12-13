@@ -677,6 +677,9 @@
     }
   },
   "auth": {
+    "brandPanel": {
+      "tagline": "Giá trực tiếp từ thị trường, cập nhật từng giây."
+    },
     "unverified": "Chưa xác thực",
     "demoButton": "Dùng thử tài khoản demo",
     "demoHint": "Dùng thử theo dõi, cảnh báo giá và trợ lý AI, không cần đăng ký.",

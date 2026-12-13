@@ -677,6 +677,9 @@
     }
   },
   "auth": {
+    "brandPanel": {
+      "tagline": "Live prices from the market, updated every second."
+    },
     "unverified": "Unverified",
     "demoButton": "Try the demo account",
     "demoHint": "Try watchlists, price alerts and the AI assistant without signing up.",

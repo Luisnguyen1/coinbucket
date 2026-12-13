@@ -56,7 +56,8 @@ function RootLayout() {
     pathname === '/login' ||
     pathname === '/register' ||
     pathname === '/forgot-password' ||
-    pathname === '/reset-password'
+    pathname === '/reset-password' ||
+    pathname === '/verify-email'
 
   // index.html carries static SEO fallbacks for crawlers that never run JS; once the
   // router's head() is live, drop the duplicates so exactly one copy of each tag remains.
