@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Check,
+  ChevronDown,
   GitCompareArrows,
   Minus,
   RefreshCw,
@@ -185,6 +186,7 @@ function ScreenerPage() {
   const [liquidityTier, setLiquidityTier] = useState<ScreenerLiquidityTier | undefined>(undefined)
   const [category, setCategory] = useState<string | undefined>(undefined)
   const [selectedCompare, setSelectedCompare] = useState<CompareSelectionCoin[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const params: ScreenerParams = useMemo(
     () => ({
@@ -203,6 +205,9 @@ function ScreenerPage() {
   const coins = useMemo(() => screenerQuery.data?.items ?? [], [screenerQuery.data?.items])
   const totalMatched = screenerQuery.data?.matchedCount ?? coins.length
   const hasActiveFilters = Boolean(rsiZone || macdState || trend || liquidityTier || category)
+  const activeFilterCount = [rsiZone, macdState, trend, liquidityTier, category].filter(
+    Boolean,
+  ).length
   // A whole column of "—" is noise; hide it and say once why (CB4-9b).
   const hasRsiValues = coins.some((c) => c.rsi14 != null && Number.isFinite(c.rsi14))
   const hasMacdValues = coins.some((c) => c.macdState != null)
@@ -317,6 +322,51 @@ function ScreenerPage() {
       {/* Filter Toolbar */}
       <Card className="enter-up enter-delay-1">
         <CardContent className="flex flex-col gap-4 pt-5">
+          {/* Phones start with one row; the panel opens on demand, every filter stays inside. */}
+          <div className="flex items-center justify-between gap-2 md:hidden">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="screener-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-link" />
+              <span className="truncate">
+                {t('screener.filtersToggle', { count: activeFilterCount })}
+              </span>
+              <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
+                {screenerQuery.isLoading && !screenerQuery.data
+                  ? t('screener.loading')
+                  : t('screener.matchedCount', { count: totalMatched })}
+              </span>
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  'size-4 shrink-0 text-muted-foreground transition-transform',
+                  filtersOpen && 'rotate-180',
+                )}
+              />
+            </button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+              aria-label={t('screener.resetFilters')}
+              title={t('screener.resetFilters')}
+              className="h-7 shrink-0 gap-1.5 px-2.5 text-xs max-sm:px-1.5"
+            >
+              <RotateCcw aria-hidden className="size-3.5" />
+              <span className="hidden sm:inline">{t('screener.resetFilters')}</span>
+            </Button>
+          </div>
+
+          <div
+            id="screener-filters"
+            className={cn('flex-col gap-4 md:flex', filtersOpen ? 'flex' : 'hidden')}
+          >
           <div className="grid gap-4 lg:grid-cols-2">
             <FilterPillGroup
               label={t('screener.rsiFilter')}
@@ -404,7 +454,7 @@ function ScreenerPage() {
           </div>
 
           {/* Toolbar Footer: Match Count + Reset */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+          <div className="hidden flex-wrap items-center justify-between gap-3 border-t pt-3 md:flex">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <SlidersHorizontal aria-hidden className="size-3.5 text-link" />
               <span className="font-medium tabular-nums">
@@ -425,6 +475,7 @@ function ScreenerPage() {
               <RotateCcw aria-hidden className="size-3.5" />
               {t('screener.resetFilters')}
             </Button>
+          </div>
           </div>
         </CardContent>
       </Card>
@@ -577,7 +628,8 @@ function ScreenerPage() {
                                 : t('market.compare.column')
                             }
                             onClick={() => toggleCompareCoin(coin)}
-                            className="size-7 shrink-0 p-0 md:hidden"
+                            // Visible 28 px, hit area ~44 px (mobile tap target).
+                            className="relative size-7 shrink-0 p-0 after:absolute after:-inset-2 after:content-[''] md:hidden"
                           >
                             {isCompareSelected ? (
                               <Check aria-hidden className="size-3.5" />
@@ -665,7 +717,7 @@ function ScreenerPage() {
                               : t('market.compare.column')
                           }
                           onClick={() => toggleCompareCoin(coin)}
-                          className="size-8 p-0"
+                          className="relative size-8 p-0 after:absolute after:-inset-1 after:content-['']"
                         >
                           {isCompareSelected ? (
                             <Check aria-hidden className="size-3.5" />

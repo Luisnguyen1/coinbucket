@@ -216,7 +216,7 @@ export function CandleChart({
     const colors = PALETTE[theme]
     const chart = createChart(container, {
       autoSize: true,
-      localization: { priceFormatter: axisPriceFormatter(locale) },
+      localization: { locale, priceFormatter: axisPriceFormatter(locale) },
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         attributionLogo: false,

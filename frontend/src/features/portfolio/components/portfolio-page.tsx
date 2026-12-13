@@ -81,7 +81,8 @@ export function PortfolioPage() {
         </p>
       ) : (
         <>
-          {/* Value hero */}
+          {/* An empty portfolio skips the value hero and shows one honest state below. */}
+          {!isEmpty && (
           <section className="enter-up relative overflow-hidden rounded-xl border bg-card px-5 py-6 sm:px-7 sm:py-7">
             {summary.isLoading || animatedValue == null ? (
               <Skeleton className="skeleton-shimmer h-11 w-56 sm:h-12 sm:w-72" />
@@ -121,6 +122,7 @@ export function PortfolioPage() {
               )}
             </div>
           </section>
+          )}
 
           {isEmpty ? (
             <Card className="enter-up enter-delay-1">

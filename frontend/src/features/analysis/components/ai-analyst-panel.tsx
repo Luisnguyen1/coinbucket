@@ -501,6 +501,11 @@ export function AiAnalystPanel({
   }, [focusSlugs.length, singleQuery.data, compareQuery.data])
   const groundedLoading =
     focusSlugs.length === 1 ? singleQuery.isFetching : compareQuery.isFetching
+  // Chips name the coin the way the rest of the app does; the slug is only a key.
+  const coinNameBySlug = useMemo(
+    () => new Map(groundedCoins.map((coin) => [coin.slug, coin.name])),
+    [groundedCoins],
+  )
   const chatMutation = useAiAnalysisChat()
   const isStripExpanded = stripExpandedOverride ?? (!compact && messages.length === 0)
 
@@ -707,10 +712,12 @@ export function AiAnalystPanel({
           {focusSlugs.map((slug) => (
             <Badge key={slug} variant="secondary" className="gap-1.5 py-1 pr-1 pl-2 text-xs">
               <CoinIcon src={null} symbol={slug} slug={slug} className="size-3.5" />
-              <span>{slug}</span>
+              <span>{coinNameBySlug.get(slug) ?? slug.toUpperCase()}</span>
               <button
                 type="button"
-                aria-label={t('compare.removeCoin', { name: slug.toUpperCase() })}
+                aria-label={t('compare.removeCoin', {
+                  name: coinNameBySlug.get(slug) ?? slug.toUpperCase(),
+                })}
                 onClick={() => onFocusSlugsChange(focusSlugs.filter((s) => s !== slug))}
                 className="rounded-sm p-0.5 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
               >

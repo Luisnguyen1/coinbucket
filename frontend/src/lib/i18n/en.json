@@ -152,7 +152,6 @@
       "placeholder": "Search coins…",
       "label": "Search coins"
     },
-    "coinCount": "{{total}} coins",
     "updatedAt": "Updated {{time}}",
     "sort": {
       "label": "Sort",
@@ -859,7 +858,7 @@
       "title": "Security",
       "twoFactor": {
         "title": "Two-factor authentication (2FA)",
-        "description": "A second layer of sign-in protection using an authenticator app .",
+        "description": "A second layer of sign-in protection using an authenticator app.",
         "status": "Status:",
         "enabled": "On",
         "disabled": "Off",
@@ -928,7 +927,8 @@
         "showMore": "Show {{count}} more sessions",
         "showLess": "Show less",
         "hint": "If you don't recognize a device, sign it out and change your password immediately.",
-        "thisMachine": "This device"
+        "thisMachine": "This device",
+        "localNetwork": "Local network"
       },
       "loginHistory": {
         "title": "Login history",
@@ -1567,7 +1567,6 @@
   },
   "settings": {
     "title": "Settings",
-    "sidebarHint": "Manage your profile and sign-in sessions.",
     "profile": {
       "nav": "Profile",
       "title": "Profile",
@@ -1583,7 +1582,6 @@
     "sessions": {
       "nav": "Sign-in sessions",
       "title": "Sign-in sessions",
-      "description": "Review devices signed in to your account and revoke access.",
       "loginHistoryLink": "View login history"
     },
     "loginHistory": {
@@ -1604,6 +1602,8 @@
     "modeBase100": "Base 100",
     "chartTitle": "Price Performance Comparison",
     "matrixTitle": "Metric Comparison Matrix",
+    "metricColumn": "Metric",
+    "hiddenMetrics": "{{count}} metrics without enough data",
     "correlationTitle": "Return Correlation Matrix",
     "correlationSubtitle": "Pearson correlation coefficient on period returns (-1 to +1).",
     "simulatorTitle": "Market-cap simulation (what-if)",
@@ -1770,6 +1770,7 @@
     "trendBearish": "Bearish",
     "trendStrongBearish": "Strong Bearish",
     "resetFilters": "Reset filters",
+    "filtersToggle": "Filters ({{count}})",
     "matchedCount": "{{count}} coins matched",
     "askAiTop": "Analyze Top Results with AI",
     "compareSelected": "Compare Selected ({{count}})",

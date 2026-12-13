@@ -1,5 +1,4 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { useTranslation } from 'react-i18next'
 
 import { AntiPhishingCard } from '@/features/account/components/anti-phishing-card'
 import { LoginHistoryCard } from '@/features/account/components/login-history-card'
@@ -12,13 +11,8 @@ export const Route = createFileRoute('/account/security')({
 })
 
 function SecurityPage() {
-  const { t } = useTranslation()
-
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold tracking-tight">{t('account.security.title')}</h2>
-      </div>
       <TwoFactorCard />
       <SessionsCard />
       <LoginHistoryCard />

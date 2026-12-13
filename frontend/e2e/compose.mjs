@@ -1,5 +1,6 @@
 import { chromium } from '@playwright/test'
-import { mkdirSync, readFileSync, readdirSync, existsSync } from 'node:fs'
+import { mkdirSync, readFileSync, readdirSync, existsSync, writeFileSync } from 'node:fs'
+import { pathToFileURL } from 'node:url'
 
 /**
  * Side-by-side "before | after" sheets for one package.
@@ -14,7 +15,7 @@ const TAG = process.env.TAG ?? 'cb41'
 
 const b64 = (file) => `data:image/png;base64,${readFileSync(file).toString('base64')}`
 
-const shots = readdirSync(AFTER).filter((f) => f.endsWith('.png'))
+const shots = readdirSync(AFTER).filter((f) => f.endsWith('.png') && !f.startsWith('_'))
 const pairs = []
 for (const name of shots) {
   const before = `${BEFORE}\\${name}`
@@ -32,15 +33,19 @@ const html = (p) => `<!doctype html><meta charset="utf-8">
   </div>`
 
 mkdirSync(OUT, { recursive: true })
+// setContent() inherits the blank document's encoding and mangles "TRƯỚC"; a UTF-8 file keeps it.
+const sheet = `${OUT}\\._sheet_${TAG}.html`
 const browser = await chromium.launch({ channel: 'chrome' })
 const context = await browser.newContext({ viewport: { width: 1960, height: 800 } })
 const page = await context.newPage()
 for (const p of pairs) {
-  await page.setContent(html(p), { waitUntil: 'load' })
+  writeFileSync(sheet, html(p), 'utf8')
+  await page.goto(pathToFileURL(sheet).href, { waitUntil: 'load' })
   await page.waitForTimeout(120)
   await page.screenshot({ path: `${OUT}\\${TAG}_${p.name}.png`, fullPage: true })
   console.log(`compare ${TAG}_${p.name}`)
 }
 await context.close()
 await browser.close()
+if (existsSync(sheet)) writeFileSync(sheet, '')
 console.log(`compose done: ${pairs.length} pairs -> ${OUT}`)

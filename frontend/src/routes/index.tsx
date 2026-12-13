@@ -78,7 +78,7 @@ function MarketsPage() {
   const navigate = Route.useNavigate()
   // Star column for everyone: server set signed in, localStorage guest set otherwise (WCH-002).
   const watchedSlugs = useVisitorWatchedSlugs()
-  const { number, time } = useFormat()
+  const { time } = useFormat()
 
   // Debounce the search box into the URL.
   const [searchText, setSearchText] = useState(q ?? '')
@@ -184,11 +184,6 @@ function MarketsPage() {
                 className="pl-8"
               />
             </div>
-            {data && data.totalCount > 0 && (
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {t('market.coinCount', { total: number(data.totalCount) })}
-              </span>
-            )}
             <div className="ml-auto flex w-full items-center gap-2 sm:w-auto">
               <Select
                 value={sort}

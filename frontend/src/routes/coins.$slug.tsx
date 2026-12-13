@@ -221,7 +221,7 @@ function CoinPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <Link
             to="/compare"
             search={{ coins: `${slug},${slug === 'bitcoin' ? 'ethereum' : 'bitcoin'}` }}

@@ -3,6 +3,7 @@ import { Coins } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { LanguageInlineSwitcher } from '@/components/layout/language-switcher'
+import { useAuthStore } from '@/features/auth/store'
 
 /** Core research & account routes, mirroring the non-custodial header grouping. */
 const PRODUCT_LINKS = [
@@ -16,12 +17,19 @@ const PRODUCT_LINKS = [
 
 const SERVICE_LINKS = [
   { to: '/account/alerts', key: 'nav.alerts' },
+] as const
+
+/** Sign-in links only make sense for a visitor; the columns keep their other items. */
+const GUEST_ONLY_LINKS = [
   { to: '/login', key: 'nav.login' },
   { to: '/register', key: 'nav.register' },
 ] as const
 
 /** Literal keys only — typed i18next rejects bare `string`. */
-type FooterLinkKey = (typeof PRODUCT_LINKS)[number]['key'] | (typeof SERVICE_LINKS)[number]['key']
+type FooterLinkKey =
+  | (typeof PRODUCT_LINKS)[number]['key']
+  | (typeof SERVICE_LINKS)[number]['key']
+  | (typeof GUEST_ONLY_LINKS)[number]['key']
 
 const footerLinkClass =
   'w-fit text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground'
@@ -58,6 +66,10 @@ function FooterLink({ to, label }: { to: string; label: FooterLinkKey }) {
  */
 export function Footer() {
   const { t } = useTranslation()
+  const isAuthenticated = useAuthStore((s) => s.status === 'authenticated')
+  const serviceLinks: ReadonlyArray<{ to: string; key: FooterLinkKey }> = isAuthenticated
+    ? SERVICE_LINKS
+    : [...SERVICE_LINKS, ...GUEST_ONLY_LINKS]
 
   return (
     <footer className="border-t">
@@ -80,7 +92,7 @@ export function Footer() {
           </div>
 
           <FooterColumn label={t('footer.product')} links={PRODUCT_LINKS} />
-          <FooterColumn label={t('footer.services')} links={SERVICE_LINKS} />
+          <FooterColumn label={t('footer.services')} links={serviceLinks} />
 
           <div className="flex flex-col gap-3">
             <span className="text-xs font-medium text-muted-foreground">

@@ -152,7 +152,6 @@
       "placeholder": "Tìm kiếm đồng tiền…",
       "label": "Tìm kiếm đồng tiền"
     },
-    "coinCount": "{{total}} coin",
     "updatedAt": "Cập nhật lúc {{time}}",
     "sort": {
       "label": "Sắp xếp",
@@ -859,7 +858,7 @@
       "title": "Bảo mật",
       "twoFactor": {
         "title": "Xác thực hai bước (2FA)",
-        "description": "Lớp bảo vệ thứ hai khi đăng nhập bằng ứng dụng xác thực .",
+        "description": "Lớp bảo vệ thứ hai khi đăng nhập bằng ứng dụng xác thực.",
         "status": "Trạng thái:",
         "enabled": "Đang bật",
         "disabled": "Đang tắt",
@@ -928,7 +927,8 @@
         "showMore": "Xem thêm {{count}} phiên",
         "showLess": "Thu gọn",
         "hint": "Nếu bạn thấy một thiết bị lạ, hãy đăng xuất nó và đổi mật khẩu ngay.",
-        "thisMachine": "Máy này"
+        "thisMachine": "Máy này",
+        "localNetwork": "Mạng nội bộ"
       },
       "loginHistory": {
         "title": "Lịch sử đăng nhập",
@@ -1567,7 +1567,6 @@
   },
   "settings": {
     "title": "Cài đặt",
-    "sidebarHint": "Quản lý hồ sơ và phiên đăng nhập của bạn.",
     "profile": {
       "nav": "Hồ sơ",
       "title": "Hồ sơ",
@@ -1583,7 +1582,6 @@
     "sessions": {
       "nav": "Phiên đăng nhập",
       "title": "Phiên đăng nhập",
-      "description": "Xem các thiết bị đang đăng nhập và thu hồi quyền truy cập.",
       "loginHistoryLink": "Xem lịch sử đăng nhập"
     },
     "loginHistory": {
@@ -1604,6 +1602,8 @@
     "modeBase100": "Chỉ số gốc 100",
     "chartTitle": "So sánh hiệu suất giá",
     "matrixTitle": "Bảng đối chiếu chỉ số",
+    "metricColumn": "Chỉ số",
+    "hiddenMetrics": "{{count}} chỉ số chưa đủ dữ liệu",
     "correlationTitle": "Ma trận tương quan biến động",
     "correlationSubtitle": "Hệ số tương quan Pearson theo tỷ suất sinh lời từng nến (-1 đến +1).",
     "simulatorTitle": "Mô phỏng vốn hóa (what-if)",
@@ -1770,6 +1770,7 @@
     "trendBearish": "Giảm",
     "trendStrongBearish": "Giảm mạnh",
     "resetFilters": "Đặt lại bộ lọc",
+    "filtersToggle": "Bộ lọc ({{count}})",
     "matchedCount": "Khớp {{count}} đồng tiền",
     "askAiTop": "Phân tích Top kết quả với AI",
     "compareSelected": "So sánh các đồng đã chọn ({{count}})",

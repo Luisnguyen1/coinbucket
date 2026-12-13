@@ -206,7 +206,7 @@ export function IndicatorPanel({
   interval: CandleInterval
 }) {
   const { t } = useTranslation()
-  const { price, compactCurrency, compactNumber, percent, relativeTime } = useFormat()
+  const { price, compactCurrency, compactNumber, percent } = useFormat()
   const analysis = useCoinAnalysis(slug, interval)
 
   if (analysis.isLoading && !analysis.data) {
@@ -253,6 +253,9 @@ export function IndicatorPanel({
   const noData = t('common.noData')
   const priceOr = (value: number | null | undefined) =>
     value == null || !Number.isFinite(value) ? noData : price(value)
+  /** Placeholder for the compact moving-average tiles: a dash, not a sentence. */
+  const priceDash = (value: number | null | undefined) =>
+    value == null || !Number.isFinite(value) ? EMPTY : price(value)
   const showOscillators = hasFinite(technical.rsi14, technical.macdLine, technical.macdHistogram)
   const showMovingAverages = hasFinite(
     technical.sma7,
@@ -285,9 +288,6 @@ export function IndicatorPanel({
               })}
             </Badge>
           </div>
-          <CardDescription>
-            {t('market.analysis.subtitle')} ({relativeTime(data.computedAt)})
-          </CardDescription>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
@@ -425,24 +425,44 @@ export function IndicatorPanel({
             {showMovingAverages ? (
               <div className="grid grid-cols-2 gap-x-6 gap-y-2">
                 {(technical.sma7 != null || technical.sma25 != null) && (
-                  <div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {t('market.analysis.sma7')} / {t('market.analysis.sma25')}
+                  <>
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {t('market.analysis.sma7')}
+                      </div>
+                      <div className="text-xs font-medium tabular-nums">
+                        {priceDash(technical.sma7)}
+                      </div>
                     </div>
-                    <div className="text-xs font-medium tabular-nums">
-                      {priceOr(technical.sma7)} / {priceOr(technical.sma25)}
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {t('market.analysis.sma25')}
+                      </div>
+                      <div className="text-xs font-medium tabular-nums">
+                        {priceDash(technical.sma25)}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
                 {(technical.ema12 != null || technical.ema26 != null) && (
-                  <div>
-                    <div className="text-[11px] text-muted-foreground">
-                      {t('market.analysis.ema12')} / {t('market.analysis.ema26')}
+                  <>
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {t('market.analysis.ema12')}
+                      </div>
+                      <div className="text-xs font-medium tabular-nums">
+                        {priceDash(technical.ema12)}
+                      </div>
                     </div>
-                    <div className="text-xs font-medium tabular-nums">
-                      {priceOr(technical.ema12)} / {priceOr(technical.ema26)}
+                    <div>
+                      <div className="text-[11px] text-muted-foreground">
+                        {t('market.analysis.ema26')}
+                      </div>
+                      <div className="text-xs font-medium tabular-nums">
+                        {priceDash(technical.ema26)}
+                      </div>
                     </div>
-                  </div>
+                  </>
                 )}
                 {technical.bollingerPercentB != null && (
                   <div>

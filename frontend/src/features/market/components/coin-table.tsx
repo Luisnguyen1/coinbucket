@@ -146,7 +146,11 @@ export function CoinTable({
         e.stopPropagation()
         onToggleCompare?.(coin.slug)
       }}
-      className={cn('size-7 shrink-0 p-0 md:size-8', className)}
+      // The visible control stays 28 px, but the hit area reaches ~44 px (mobile tap target).
+      className={cn(
+        'relative size-7 shrink-0 p-0 after:absolute after:-inset-2 after:content-[\'\'] md:size-8 md:after:-inset-1',
+        className,
+      )}
     >
       {selected ? (
         <Check aria-hidden className="size-3.5" />
@@ -157,7 +161,10 @@ export function CoinTable({
   )
 
   return (
-    <Table containerClassName={stickyHeader ? 'overflow-x-clip' : undefined}>
+    <Table
+      className="max-sm:table-fixed"
+      containerClassName={stickyHeader ? 'overflow-x-clip' : undefined}
+    >
       <TableHeader className={stickyHeader ? 'sticky top-14 z-10 bg-card' : undefined}>
         <TableRow className="hover:bg-transparent">
           {showWatch && (
@@ -165,14 +172,14 @@ export function CoinTable({
           )}
           {header('rank', '#', 'hidden w-12 sm:table-cell')}
           <TableHead>{t('market.columns.name')}</TableHead>
-          {header('price', t('market.columns.price'), 'text-right [&>button]:ml-auto')}
+          {header('price', t('market.columns.price'), 'text-right max-sm:w-24 [&>button]:ml-auto')}
           {header(
             'change',
             <>
               <span className="sm:hidden">24h</span>
               <span className="hidden sm:inline">{t('market.columns.change24h')}</span>
             </>,
-            'text-right [&>button]:ml-auto',
+            'text-right max-sm:w-16 [&>button]:ml-auto',
           )}
           {header(
             'marketCap',
@@ -269,7 +276,7 @@ export function CoinTable({
                       <Link
                         to="/coins/$slug"
                         params={{ slug: coin.slug }}
-                        className="flex w-fit items-center gap-3 max-sm:max-w-[6rem]"
+                        className="flex min-w-0 items-center gap-2 sm:flex-1 sm:gap-3"
                       >
                         <CoinIcon
                           src={coin.imageUrl}
@@ -278,7 +285,7 @@ export function CoinTable({
                           className="size-7"
                         />
                         <span className="flex min-w-0 flex-col">
-                          <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
+                          <span className="relative min-w-0 truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
                             {coin.name}
                           </span>
                           <span className="text-[11px] leading-tight text-muted-foreground">
@@ -287,11 +294,14 @@ export function CoinTable({
                         </span>
                       </Link>
                       {showCompare &&
-                        compareButton(coin, isCompareSelected, isCompareDisabled, 'md:hidden')}
+                        compareButton(coin, isCompareSelected, isCompareDisabled, 'ml-auto md:hidden')}
                     </div>
                   </TableCell>
-                  <TableCell className="text-right max-sm:px-0.5">
-                    <LivePrice valueUsd={coin.price} className="text-[12px] sm:text-[13px]" />
+                  <TableCell className="text-right max-sm:px-0">
+                    <LivePrice
+                      valueUsd={coin.price}
+                      className="text-[12px] max-sm:px-0 sm:text-[13px]"
+                    />
                   </TableCell>
                   <TableCell className="text-right max-sm:px-0.5">
                     <PriceChange value={coin.change24hPct} />
