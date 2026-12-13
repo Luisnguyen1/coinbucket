@@ -13,6 +13,9 @@ import { writeFileSync } from 'node:fs'
  */
 
 const OUT = process.env.SMOKE_REPORT ?? 'C:\\Users\\Admin\\flow-studio\\_coinbucket_demo\\NUT_TRUOC.md'
+const TITLE =
+  process.env.SMOKE_TITLE ??
+  'NÚT TRƯỚC — kiểm nút/route trước khi sửa UI (Hallmark CB4-0)'
 
 type Route = { path: string; name: string; auth?: boolean }
 
@@ -96,7 +99,7 @@ const section = (title: string, list: Row[]) =>
 function flush(done: number) {
   const issues = rows.filter((r) => r.issue)
   const out = [
-    '# NÚT TRƯỚC — kiểm nút/route trước khi sửa UI (Hallmark CB4-0)',
+    TITLE,
     '',
     `- Chạy: ${new Date().toISOString()} · Playwright (channel chrome) · ${SELECTED.length} route · tài khoản **demo@coinbucket.local** (không dùng tài khoản thật).`,
     '- Nguồn: `frontend/e2e/ui-smoke.spec.ts` · lệnh: `npx playwright test`.',
@@ -137,16 +140,26 @@ async function clientGoto(page: Page, to: string) {
 async function probeRoute(page: Page, route: Route) {
   if (route.auth) {
     // The access token lives in memory, so protected screens are reached by an in-app click.
-    await page.goto('/')
-    await page.waitForTimeout(700)
-    await clientGoto(page, route.path)
-    await page.waitForTimeout(1100)
-    if (page.url().includes('/login')) {
-      await loginDemo(page)
+    // A fresh document load has to restore the session from the refresh cookie; a slow boot
+    // or the auth rate limiter (10 permits/min) can lose that race, so retry with backoff
+    // before reporting: only a guard that fails every attempt is a real finding.
+    let signedIn = false
+    for (const pause of [0, 6_000, 20_000]) {
+      if (signedIn) break
+      if (pause) await page.waitForTimeout(pause)
+      await page.goto('/')
+      await page.waitForTimeout(900)
       await clientGoto(page, route.path)
-      await page.waitForTimeout(1200)
+      await page.waitForTimeout(1300)
+      signedIn = !page.url().includes('/login')
+      if (!signedIn) {
+        await loginDemo(page).catch(() => {})
+        await clientGoto(page, route.path)
+        await page.waitForTimeout(1400)
+        signedIn = !page.url().includes('/login')
+      }
     }
-    if (page.url().includes('/login')) {
+    if (!signedIn) {
       add(route.path, 'phiên đăng nhập', 'ở lại trang bảo vệ', 'bị đẩy về /login', 'mất phiên khi mở tab mới')
       return
     }
@@ -172,20 +185,35 @@ async function probeRoute(page: Page, route: Route) {
     const total = await buttons.count()
     if (!total) break
     const target = buttons.nth(Math.min(i, total - 1))
-    const label = ((await target.textContent()) || (await target.getAttribute('aria-label')) || '').trim().slice(0, 40)
+    // Data arriving mid-probe re-renders the row; bound every read so a detached
+    // locator cannot spend Playwright's default 30 s and blow the route budget.
+    const label = (
+      (await target.textContent({ timeout: 1500 }).catch(() => '')) ||
+      (await target.getAttribute('aria-label', { timeout: 1500 }).catch(() => '')) ||
+      ''
+    )
+      .trim()
+      .slice(0, 40)
     if (!label || DESTRUCTIVE.test(label)) continue
     // A button behind a menu or overlay is not a dead button: skip it, do not report it.
-    const occluded = await target
-      .evaluate((el) => {
+    const occluded = await withTimeout(
+      target.evaluate((el) => {
         const r = el.getBoundingClientRect()
         const x = Math.min(Math.max(r.left + r.width / 2, 0), window.innerWidth - 1)
         const y = Math.min(Math.max(r.top + r.height / 2, 0), window.innerHeight - 1)
         const top = document.elementFromPoint(x, y)
         return !top || !(el === top || el.contains(top))
-      })
-      .catch(() => true)
+      }),
+      3000,
+      'occluded',
+    ).catch(() => true)
     if (occluded) {
       console.log(`  skip (bị che) ${route.path} -> ${label}`)
+      continue
+    }
+    // WebAuthn needs a real authenticator: in headless Chrome the prompt never resolves.
+    if (/passkey|vân tay|sinh trắc|webauthn/i.test(label)) {
+      console.log(`  skip (WebAuthn cần thiết bị thật) ${route.path} -> ${label}`)
       continue
     }
     console.log(`  click ${route.path} -> ${label}`)
@@ -205,9 +233,17 @@ async function probeRoute(page: Page, route: Route) {
       clicked = false
     }
     await page.waitForTimeout(600)
-    const mutations = await page.evaluate(() => (window as unknown as { __smoke?: number }).__smoke ?? 0)
-    const dialogsAfter = await page.locator('[role="dialog"]').count()
-    const urlAfter = page.url()
+    let mutations = await page.evaluate(() => (window as unknown as { __smoke?: number }).__smoke ?? 0)
+    let dialogsAfter = await page.locator('[role="dialog"]').count()
+    let urlAfter = page.url()
+    if (clicked && mutations === 0 && dialogsAfter === dialogsBefore && urlAfter === urlBefore) {
+      // Slow async work (the demo sign-in hits the API before navigating) can land
+      // after the first sample; take a second look before calling the button dead.
+      await page.waitForTimeout(1500)
+      mutations = await page.evaluate(() => (window as unknown as { __smoke?: number }).__smoke ?? 0)
+      dialogsAfter = await page.locator('[role="dialog"]').count()
+      urlAfter = page.url()
+    }
     if (!clicked) add(route.path, `nút "${label}"`, 'bấm được', 'không bấm được (bị che/không nhận)', 'không phản hồi')
     else if (mutations === 0 && dialogsAfter === dialogsBefore && urlAfter === urlBefore) add(route.path, `nút "${label}"`, 'có phản hồi', 'DOM không đổi', 'không phản hồi')
     if (dialogsAfter > dialogsBefore) {
@@ -216,15 +252,49 @@ async function probeRoute(page: Page, route: Route) {
       const leftOpen = await page.locator('[role="dialog"]').count()
       if (leftOpen >= dialogsAfter) add(route.path, `dialog từ nút "${label}"`, 'Escape đóng được', `${leftOpen} còn mở`, 'không đóng được')
     }
+    // Radix menus/popovers keep a modal overlay that swallows the next click; closing
+    // them here keeps the form probe from timing out on an unreachable submit button.
+    await page.keyboard.press('Escape').catch(() => {})
+    await page.waitForTimeout(120)
     if (page.url() !== urlAfter) break
   }
 
-  // Form probes: empty submit, then an invalid email.
+  // Form probes: empty submit, then an invalid email. Only meaningful when the form
+  // has an empty, editable field and an enabled submit button: prefilled profile forms
+  // and the disabled analyst prompt have nothing left to validate.
   const form = page.locator('form').first()
-  if (await form.count()) {
+  const formState = await withTimeout(
+    form.evaluate((f) => {
+      const fields = [...f.querySelectorAll('input, textarea')] as (
+        | HTMLInputElement
+        | HTMLTextAreaElement
+      )[]
+      const textTypes = ['', 'text', 'email', 'password', 'search', 'tel', 'url', 'number']
+      const empty = fields.filter(
+        (el) =>
+          (el.tagName === 'TEXTAREA' ||
+            textTypes.includes(el.getAttribute('type') ?? '')) &&
+          !el.disabled &&
+          !el.readOnly &&
+          el.getClientRects().length > 0 &&
+          !el.value,
+      ).length
+      const submit = f.querySelector('button[type="submit"]') as HTMLButtonElement | null
+      return {
+        empty,
+        submit: !!submit && !submit.disabled,
+        label: (submit?.textContent ?? '').trim().replace(/\s+/g, ' '),
+      }
+    }),
+    3000,
+    'form state',
+  ).catch(() => ({ empty: 0, submit: false, label: '' }))
+  // Search/filter forms accept an empty query by design: there is no validation to show.
+  const SEARCH_FORM = /(tìm|lọc|áp dụng|search|filter|apply)/i
+  if (formState.empty > 0 && formState.submit && !SEARCH_FORM.test(formState.label)) {
     const submit = form.locator('button[type="submit"]').first()
     if (await submit.count()) {
-      await form.locator('input').first().fill('').catch(() => {})
+      await form.locator('input').first().fill('', { timeout: 3000 }).catch(() => {})
       await submit.click({ timeout: 3000 }).catch(() => {})
       await page.waitForTimeout(700)
       const alerts = await page.locator('[role="alert"], .text-destructive').count()
@@ -232,7 +302,7 @@ async function probeRoute(page: Page, route: Route) {
 
       const email = form.locator('input[type="email"]').first()
       if (await email.count()) {
-        await email.fill('khong-phai-email')
+        await email.fill('khong-phai-email', { timeout: 3000 }).catch(() => {})
         await submit.click({ timeout: 3000 }).catch(() => {})
         await page.waitForTimeout(700)
         const alerts2 = await page.locator('[role="alert"], .text-destructive').count()
@@ -276,6 +346,9 @@ test('ui smoke across every route', async ({ browser }) => {
     p.on('response', (res) => {
       const s = res.status()
       if (s < 400 || NOISE_4XX.test(res.url())) return
+      // The harness re-authenticates on every route; hitting the auth limiter is churn,
+      // not a product defect (probeRoute retries after the window).
+      if (s === 429 && /\/api\/auth\/(refresh|login)$/.test(new URL(res.url()).pathname)) return
       rows.push({ page: p.url(), element: `${res.request().method()} ${new URL(res.url()).pathname}`, expected: '< 400', actual: String(s), issue: 'request lỗi' })
     })
   })
@@ -357,7 +430,7 @@ test('ui smoke across every route', async ({ browser }) => {
     try {
       page = await context.newPage()
       const target = page
-      await withTimeout(probeRoute(target, route), 75_000, route.path)
+      await withTimeout(probeRoute(target, route), 120_000, route.path)
     } catch (e) {
       const msg = String(e).slice(0, 120)
       failed.push(`${route.path}: ${msg}`)
@@ -539,6 +612,30 @@ test('compare button visible and tappable on 390px', async ({ browser }) => {
     const btn = row.getByRole('button', { name: /danh sach so sanh|danh sách so sánh/i }).first()
     const visible = await btn.isVisible().catch(() => false)
     const box = visible ? await btn.boundingBox() : null
+    // The icon is 28 px; a transparent ::after ring carries the 40 px tap target.
+    const hit = visible
+      ? await btn.evaluate((el) => {
+          const r = el.getBoundingClientRect()
+          const cx = r.left + r.width / 2
+          const cy = r.top + r.height / 2
+          const own = (x: number, y: number) => {
+            const top = document.elementFromPoint(x, y)
+            return !!top && (top === el || el.contains(top))
+          }
+          let left = 0
+          let right = 0
+          let up = 0
+          let down = 0
+          while (left < 16 && own(cx - r.width / 2 - left - 1, cy)) left += 1
+          while (right < 16 && own(cx + r.width / 2 + right + 1, cy)) right += 1
+          while (up < 16 && own(cx, cy - r.height / 2 - up - 1)) up += 1
+          while (down < 16 && own(cx, cy + r.height / 2 + down + 1)) down += 1
+          return {
+            width: Math.round(r.width + left + right),
+            height: Math.round(r.height + up + down),
+          }
+        })
+      : null
     if (visible) {
       await btn.scrollIntoViewIfNeeded()
       await btn.click({ timeout: 5000 }).catch(() => {})
@@ -550,10 +647,16 @@ test('compare button visible and tappable on 390px', async ({ browser }) => {
     )
     results.push(
       `- ${path}: nút So sánh ${visible ? 'CÓ' : 'KHÔNG'}` +
-        (box ? ` (${Math.round(box.width)}×${Math.round(box.height)} px)` : '') +
+        (box ? ` (icon ${Math.round(box.width)}×${Math.round(box.height)} px)` : '') +
+        (hit ? `, vùng chạm ${hit.width}×${hit.height} px` : '') +
         `, aria-pressed sau khi bấm: ${pressed ?? '-'}, tràn ngang ${spill}px`,
     )
     if (!visible) throw new Error(`compare button is not visible at 390px on ${path}`)
+    if (hit && (hit.width < 40 || hit.height < 40)) {
+      throw new Error(
+        `compare button tap target is ${hit.width}×${hit.height} on ${path} (needs 40×40)`,
+      )
+    }
     if (pressed !== 'true') throw new Error(`compare button did not toggle on ${path}`)
     if (spill > 1) throw new Error(`page spills horizontally at 390px on ${path}: ${spill}px`)
   }
