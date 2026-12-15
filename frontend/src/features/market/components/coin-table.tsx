@@ -71,6 +71,8 @@ type CoinTableProps = {
   selectedCompareSlugs?: Set<string>
   onToggleCompare?: (slug: string) => void
   maxCompare?: number
+  /** Number of rows before current page, e.g. (page - 1) * pageSize. */
+  rowOffset?: number
 }
 
 export function CoinTable({
@@ -84,6 +86,7 @@ export function CoinTable({
   selectedCompareSlugs,
   onToggleCompare,
   maxCompare = 4,
+  rowOffset = 0,
 }: CoinTableProps) {
   const { t } = useTranslation()
   const { compactCurrency } = useFormat()
@@ -191,7 +194,7 @@ export function CoinTable({
                 )}
               </TableRow>
             ))
-          : coins.map((coin) => {
+          : coins.map((coin, index) => {
               const series = sparklines?.[coin.slug]
               const isCompareSelected = selectedCompareSlugs?.has(coin.slug) ?? false
               const isCompareDisabled =
@@ -213,7 +216,7 @@ export function CoinTable({
                     </TableCell>
                   )}
                   <TableCell className="text-[13px] text-muted-foreground tabular-nums">
-                    {coin.rank ?? '—'}
+                    {rowOffset + index + 1}
                   </TableCell>
                   <TableCell>
                     <Link

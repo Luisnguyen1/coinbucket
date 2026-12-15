@@ -56,6 +56,20 @@ describe('CoinTable', () => {
     expect(screen.queryByRole('button', { name: /watchlist/i })).not.toBeInTheDocument()
   })
 
+  it('shows sequential row numbers from rowOffset', async () => {
+    renderWithProviders(<CoinTable coins={coins} rowOffset={50} />)
+
+    const btcLink = await screen.findByRole('link', { name: /bitcoin/i })
+    const btcRow = btcLink.closest('tr')!
+    expect(within(btcRow).getByText(/^51$/)).toBeInTheDocument()
+    expect(within(btcRow).queryByText(/^1$/)).not.toBeInTheDocument()
+
+    const ethLink = screen.getByRole('link', { name: /ethereum/i })
+    const ethRow = ethLink.closest('tr')!
+    expect(within(ethRow).getByText(/^52$/)).toBeInTheDocument()
+    expect(within(ethRow).queryByText(/^2$/)).not.toBeInTheDocument()
+  })
+
   it('cycles price sort between desc and asc', async () => {
     const onSortChange = vi.fn()
     renderWithProviders(<CoinTable coins={coins} sort="price_desc" onSortChange={onSortChange} />)
