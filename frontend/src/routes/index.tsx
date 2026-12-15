@@ -222,6 +222,7 @@ function MarketsPage() {
             selectedCompareSlugs={selectedCompareSlugs}
             onToggleCompare={handleToggleCompare}
             maxCompare={MAX_COMPARE}
+            rowOffset={(page - 1) * PAGE_SIZE}
           />
         )}
 
