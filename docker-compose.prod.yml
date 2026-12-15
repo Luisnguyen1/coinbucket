@@ -50,6 +50,13 @@ services:
       MarketData__Provider: ${MARKET_PROVIDER:-CoinGecko}
       MarketData__CoinGecko__ApiKey: ${COINGECKO_API_KEY:-}
       Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN}
+      Email__Provider: ${EMAIL_PROVIDER:-Log}
+      Email__FromAddress: ${EMAIL_FROM_ADDRESS:-noreply@animobo.com}
+      Email__FromName: ${EMAIL_FROM_NAME:-Coinbucket}
+      Email__Smtp__Host: ${EMAIL_SMTP_HOST:-}
+      Email__Smtp__Port: ${EMAIL_SMTP_PORT:-}
+      Email__Smtp__Username: ${EMAIL_SMTP_USERNAME:-}
+      Email__Smtp__Password: ${EMAIL_SMTP_PASSWORD:-}
 
   web:
     build:
