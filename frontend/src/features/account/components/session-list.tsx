@@ -1,5 +1,6 @@
 import { useNavigate } from '@tanstack/react-router'
 import { Monitor, Smartphone, Tablet } from 'lucide-react'
+import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -25,7 +26,11 @@ import { useFormat } from '@/lib/format'
 import type { Session } from '@/lib/api/types'
 
 import { useRevokeAllSessions, useRevokeSession, useSessions } from '../hooks/use-sessions'
+import { sessionIpLabel, type Translate } from '../lib/session-label'
 import { SecurityCardHeader } from './security-card-header'
+
+/** Sessions shown before "Xem thêm": this device plus the five most recent. */
+const VISIBLE_SESSIONS = 6
 
 function deviceIcon(deviceType: Session['deviceType']) {
   if (deviceType === 'Mobile') return Smartphone
@@ -33,15 +38,120 @@ function deviceIcon(deviceType: Session['deviceType']) {
   return Monitor
 }
 
-export function SessionList() {
+/** The two bulk actions live beside the page heading, so the card needs no second title. */
+export function SessionActions() {
   const { t } = useTranslation()
-  const { relativeTime } = useFormat()
   const sessions = useSessions()
-  const revoke = useRevokeSession()
   const revokeAll = useRevokeAllSessions()
   const logout = useLogout()
   const navigate = useNavigate()
   const clearSession = useAuthStore((s) => s.clearSession)
+
+  const handleCurrentSessionGone = () => {
+    clearSession()
+    void navigate({ to: '/login' })
+  }
+
+  return (
+    <div className="flex flex-wrap gap-2">
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={sessions.isLoading || (sessions.data?.length ?? 0) <= 1}
+          >
+            {t('account.security.sessions.revokeOthers')}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {t('account.security.sessions.revokeOthersTitle')}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('account.security.sessions.revokeOthersDescription')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('account.common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                revokeAll.mutate(false, {
+                  onSuccess: () => toast.success(t('account.security.sessions.othersRevokedToast')),
+                  onError: () => toast.error(t('account.security.sessions.revokeFailed')),
+                })
+              }
+            >
+              {t('account.security.sessions.revokeOthers')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog>
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={sessions.isLoading || (sessions.data?.length ?? 0) === 0}
+          >
+            {t('account.security.sessions.revokeAll')}
+          </Button>
+        </AlertDialogTrigger>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t('account.security.sessions.revokeAllTitle')}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t('account.security.sessions.revokeAllDescription')}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t('account.common.cancel')}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() =>
+                revokeAll.mutate(true, {
+                  onSuccess: () => {
+                    logout.mutate(undefined, {
+                      onSettled: () => handleCurrentSessionGone(),
+                    })
+                    toast.success(t('account.security.sessions.allRevokedToast'))
+                  },
+                  onError: () => toast.error(t('account.security.sessions.revokeFailed')),
+                })
+              }
+            >
+              {t('account.security.sessions.revokeAll')}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+export function SessionList({ showHeader = true }: { showHeader?: boolean } = {}) {
+  const { t } = useTranslation()
+  const { relativeTime } = useFormat()
+  const sessions = useSessions()
+  const revoke = useRevokeSession()
+  const clearSession = useAuthStore((s) => s.clearSession)
+  const navigate = useNavigate()
+  const [expanded, setExpanded] = useState(false)
+  const rows = useMemo(() => {
+    const all = [...(sessions.data ?? [])]
+    return all.sort(
+      (a, b) =>
+        Number(b.isCurrent) - Number(a.isCurrent) ||
+        Date.parse(b.lastSeenAt) - Date.parse(a.lastSeenAt),
+    )
+  }, [sessions.data])
+  const visibleRows = expanded ? rows : rows.slice(0, VISIBLE_SESSIONS)
+  const hiddenCount = rows.length - visibleRows.length
+  // A loopback address only means "this machine" on the current session; other rows
+  // would claim the same thing, so they say the network instead (CB4-9d, R7 #6).
+  const ipLabel = (ip: string | null, isCurrent: boolean) =>
+    sessionIpLabel(t as unknown as Translate, ip, isCurrent)
 
   const handleCurrentSessionGone = () => {
     clearSession()
@@ -66,89 +176,15 @@ export function SessionList() {
 
   return (
     <Card>
-      <SecurityCardHeader
-        icon={Monitor}
-        title={t('account.security.sessions.title')}
-        description={t('account.security.sessions.description')}
-      >
-        <div className="flex flex-wrap gap-2">
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sessions.isLoading || (sessions.data?.length ?? 0) <= 1}
-              >
-                {t('account.security.sessions.revokeOthers')}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>
-                  {t('account.security.sessions.revokeOthersTitle')}
-                </AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t('account.security.sessions.revokeOthersDescription')}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t('account.common.cancel')}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() =>
-                    revokeAll.mutate(false, {
-                      onSuccess: () =>
-                        toast.success(t('account.security.sessions.othersRevokedToast')),
-                      onError: () =>
-                        toast.error(t('account.security.sessions.revokeFailed')),
-                    })
-                  }
-                >
-                  {t('account.security.sessions.revokeOthers')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={sessions.isLoading || (sessions.data?.length ?? 0) === 0}
-              >
-                {t('account.security.sessions.revokeAll')}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t('account.security.sessions.revokeAllTitle')}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t('account.security.sessions.revokeAllDescription')}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel>{t('account.common.cancel')}</AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={() =>
-                    revokeAll.mutate(true, {
-                      onSuccess: () => {
-                        logout.mutate(undefined, {
-                          onSettled: () => handleCurrentSessionGone(),
-                        })
-                        toast.success(t('account.security.sessions.allRevokedToast'))
-                      },
-                      onError: () => toast.error(t('account.security.sessions.revokeFailed')),
-                    })
-                  }
-                >
-                  {t('account.security.sessions.revokeAll')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </div>
-      </SecurityCardHeader>
-      <CardContent>
+      {showHeader && (
+        <SecurityCardHeader
+          icon={Monitor}
+          title={t('account.security.sessions.title')}
+        >
+          <SessionActions />
+        </SecurityCardHeader>
+      )}
+      <CardContent className={showHeader ? undefined : 'pt-4'}>
         {sessions.isError ? (
           <p className="py-6 text-center text-sm text-destructive">
             {t('account.common.loadError', { message: sessions.error.message })}
@@ -165,7 +201,7 @@ export function SessionList() {
           </p>
         ) : (
           <div className="flex flex-col divide-y">
-            {sessions.data.map((session) => {
+            {visibleRows.map((session) => {
               const Icon = deviceIcon(session.deviceType)
               return (
                 <div key={session.id} className="flex items-start justify-between gap-4 py-4">
@@ -188,8 +224,13 @@ export function SessionList() {
                         )}
                       </div>
                       <p className="text-sm text-muted-foreground">
-                        {[session.ipAddress, session.city, session.country].filter(Boolean).join(' · ') ||
-                          '—'}
+                        {[
+                          ipLabel(session.ipAddress, session.isCurrent),
+                          session.city,
+                          session.country,
+                        ]
+                          .filter(Boolean)
+                          .join(', ')}
                       </p>
                       <p className="text-xs text-muted-foreground">
                         {t('account.security.sessions.lastUsed')}:{' '}
@@ -202,7 +243,7 @@ export function SessionList() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className="text-destructive hover:text-destructive"
+                        className="text-muted-foreground hover:text-destructive"
                         disabled={revoke.isPending && revoke.variables === session.id}
                       >
                         {revoke.isPending && revoke.variables === session.id
@@ -236,6 +277,15 @@ export function SessionList() {
                 </div>
               )
             })}
+          </div>
+        )}
+        {(hiddenCount > 0 || expanded) && (
+          <div className="mt-2 flex justify-center">
+            <Button variant="ghost" size="sm" onClick={() => setExpanded((prev) => !prev)}>
+              {expanded
+                ? t('account.security.sessions.showLess')
+                : t('account.security.sessions.showMore', { count: hiddenCount })}
+            </Button>
           </div>
         )}
       </CardContent>

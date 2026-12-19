@@ -1,6 +1,8 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useState } from 'react'
+import type { TFunction } from 'i18next'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -8,28 +10,29 @@ import { isProblemCode } from '@/lib/api/client'
 import { applyServerErrors } from '@/lib/forms'
 
 import { FormField } from '@/features/auth/components/form-field'
-import { passwordHint, passwordSchema } from '@/features/auth/lib/password'
+import { makePasswordSchema, PASSWORD_MAX_LENGTH } from '@/features/auth/lib/password'
 
 import { useChangePassword } from '../hooks/use-account'
 
-const password = passwordSchema
+const makeSchema = (t: TFunction) =>
+  z
+    .object({
+      currentPassword: z.string().min(1, t('account.security.changePassword.currentRequired')),
+      newPassword: makePasswordSchema(t),
+      confirmPassword: z.string(),
+    })
+    .refine((values) => values.newPassword === values.confirmPassword, {
+      path: ['confirmPassword'],
+      message: t('auth.errors.passwordsNoMatch'),
+    })
 
-const schema = z
-  .object({
-    currentPassword: z.string().min(1, 'Current password is required'),
-    newPassword: password,
-    confirmPassword: z.string(),
-  })
-  .refine((values) => values.newPassword === values.confirmPassword, {
-    path: ['confirmPassword'],
-    message: 'Passwords do not match',
-  })
-
-type ChangePasswordValues = z.infer<typeof schema>
+type ChangePasswordValues = z.infer<ReturnType<typeof makeSchema>>
 
 export function ChangePasswordForm() {
+  const { t } = useTranslation()
   const changePassword = useChangePassword()
   const [saved, setSaved] = useState(false)
+  const schema = useMemo(() => makeSchema(t), [t])
   const {
     register,
     handleSubmit,
@@ -47,7 +50,9 @@ export function ChangePasswordForm() {
       setSaved(true)
     } catch (error) {
       if (isProblemCode(error, 'Identity.InvalidPassword')) {
-        setError('currentPassword', { message: 'The current password is incorrect' })
+        setError('currentPassword', {
+          message: t('account.security.changePassword.incorrectCurrent'),
+        })
         return
       }
       applyServerErrors(error, setError, ['currentPassword', 'newPassword'])
@@ -58,7 +63,7 @@ export function ChangePasswordForm() {
     <form onSubmit={onSubmit} className="grid gap-4" noValidate>
       <FormField
         id="currentPassword"
-        label="Current password"
+        label={t('account.security.changePassword.currentPassword')}
         type="password"
         autoComplete="current-password"
         error={errors.currentPassword?.message}
@@ -66,22 +71,24 @@ export function ChangePasswordForm() {
       />
       <FormField
         id="newPassword"
-        label="New password"
+        label={t('auth.reset.newPassword')}
         type="password"
         autoComplete="new-password"
         error={errors.newPassword?.message}
         {...register('newPassword')}
       />
-      <p className="text-xs text-muted-foreground">{passwordHint}</p>
+      <p className="text-xs text-muted-foreground">{t('auth.fields.passwordHint')}</p>
       <div aria-hidden className="h-1 w-full overflow-hidden rounded bg-muted">
         <div
-          className="h-full bg-primary transition-all"
-          style={{ width: `${Math.min(100, ((watch('newPassword')?.length ?? 0) / 128) * 100)}%` }}
+          className="h-full bg-primary transition-colors"
+          style={{
+            width: `${Math.min(100, ((watch('newPassword')?.length ?? 0) / PASSWORD_MAX_LENGTH) * 100)}%`,
+          }}
         />
       </div>
       <FormField
         id="confirmPassword"
-        label="Confirm new password"
+        label={t('auth.reset.confirmPassword')}
         type="password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
@@ -89,7 +96,7 @@ export function ChangePasswordForm() {
       />
       {saved && (
         <p role="status" className="text-sm text-up">
-          Password changed. All other devices have been signed out.
+          {t('account.security.changePassword.saved')}
         </p>
       )}
       {errors.root?.server && (
@@ -99,7 +106,9 @@ export function ChangePasswordForm() {
       )}
       <div>
         <Button type="submit" disabled={isSubmitting}>
-          {isSubmitting ? 'Changing…' : 'Change password'}
+          {isSubmitting
+            ? t('account.security.changePassword.submitting')
+            : t('account.security.changePassword.submit')}
         </Button>
       </div>
     </form>

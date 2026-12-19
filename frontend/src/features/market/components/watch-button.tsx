@@ -24,7 +24,7 @@ export function WatchButton({ coin, watched }: { coin: CoinSummary; watched: boo
     <Button
       variant="ghost"
       size="icon"
-      className="size-7 rounded-full hover:bg-accent"
+      className="relative size-7 rounded-full before:absolute before:-inset-1.5 before:content-[''] hover:bg-accent"
       aria-pressed={watched}
       aria-label={t(watched ? 'market.watch.remove' : 'market.watch.add', { name: coin.name })}
       onClick={(e) => {

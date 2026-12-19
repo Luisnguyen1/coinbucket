@@ -15,7 +15,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { EMPTY } from '@/lib/format'
+import { EMPTY, formatDecimal } from '@/lib/format'
 import { useThemeStore, type Theme } from '@/lib/theme'
 import { cn } from '@/lib/utils'
 
@@ -65,9 +65,9 @@ function toUnixSeconds(time: number | string): UTCTimestamp {
 function formatMacd(value: number | null | undefined): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
   const abs = Math.abs(value)
-  if (abs >= 100) return value.toFixed(2)
-  if (abs >= 1) return value.toFixed(3)
-  return value.toFixed(5)
+  if (abs >= 100) return formatDecimal(value, 2)
+  if (abs >= 1) return formatDecimal(value, 3)
+  return formatDecimal(value, 5)
 }
 
 /**
@@ -267,14 +267,24 @@ export function OscillatorChart({
   const latestSignal = macdSignalData[macdSignalData.length - 1]?.value ?? null
   const latestHist = macdHistogramData[macdHistogramData.length - 1]?.value ?? null
 
+  // Nothing to plot yet: one quiet line, no empty 190px canvas and no dead tabs.
+  if (!hasDataForTab) {
+    return (
+      <div className="mt-3 flex flex-wrap items-baseline gap-x-2 border-t pt-3 text-xs text-muted-foreground">
+        <span className="font-semibold">{t('market.oscillator.title')}</span>
+        <span>{t('market.oscillator.insufficient')}</span>
+      </div>
+    )
+  }
+
   return (
     <div className="mt-4 flex flex-col gap-3 border-t pt-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
+          <span className="text-xs font-semibold text-muted-foreground">
             {t('market.oscillator.title')}
           </span>
-          {tab === 'rsi' ? (
+          {hasDataForTab && (tab === 'rsi' ? (
             <div className="flex items-center gap-2 text-xs tabular-nums">
               <span className="inline-flex items-center gap-1.5">
                 <span aria-hidden className="h-0.5 w-3 rounded-full" style={{ backgroundColor: AMBER }} />
@@ -289,7 +299,7 @@ export function OscillatorChart({
                         : 'text-foreground',
                   )}
                 >
-                  {latestRsi != null ? latestRsi.toFixed(1) : EMPTY}
+                  {latestRsi != null ? formatDecimal(latestRsi, 1) : EMPTY}
                 </span>
               </span>
             </div>
@@ -322,7 +332,7 @@ export function OscillatorChart({
                 </span>
               </span>
             </div>
-          )}
+          ))}
         </div>
 
         <div
@@ -357,13 +367,7 @@ export function OscillatorChart({
         </div>
       </div>
 
-      {hasDataForTab ? (
-        <div ref={containerRef} style={{ height }} className="w-full" />
-      ) : (
-        <p className="py-10 text-center text-xs text-muted-foreground">
-          {t('market.oscillator.insufficient')}
-        </p>
-      )}
+      <div ref={containerRef} style={{ height }} className="w-full min-w-0" />
     </div>
   )
 }

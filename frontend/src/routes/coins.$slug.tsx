@@ -28,11 +28,15 @@ import { useCandles, useCoin } from '@/features/market/hooks/use-market-queries'
 import { useVisitorWatchedSlugs } from '@/features/market/hooks/use-watchlist'
 import { ApiError } from '@/lib/api/client'
 import type { CandleInterval } from '@/lib/api/types'
+import { useFormat } from '@/lib/format'
 import { DEFAULT_DESCRIPTION, seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
 import { useTickerSubscription } from '@/features/market/hooks/use-ticker-subscription'
 
 const INTERVALS: CandleInterval[] = ['15m', '1h', '4h', '1d']
+
+/** Below this many candles the chart shows a sparse explanatory line under the canvas. */
+const SPARSE_CANDLE_NOTE = 40
 
 const OVERLAY_OPTIONS: Array<{
   key: keyof CandleChartOverlays
@@ -77,6 +81,7 @@ function usd(value: number): string {
 
 function CoinPage() {
   const { t } = useTranslation()
+  const { time } = useFormat()
   const { slug } = Route.useParams()
   const [interval, setCandleInterval] = useState<CandleInterval>('1h')
   const [overlays, setOverlays] = useState<CandleChartOverlays>({
@@ -144,6 +149,9 @@ function CoinPage() {
   }
 
   const data = coin.data
+  // The DCA card is hidden entirely while there are not enough candles to simulate (PICKS #5).
+  const dcaReady =
+    (candles.data ?? []).filter((c) => Number.isFinite(c.close) && c.close > 0).length >= 2
 
   return (
     <div className="flex flex-col gap-6">
@@ -161,11 +169,8 @@ function CoinPage() {
       {/* Header: brand mark with a soft halo, live price with direction. */}
       <header className="enter-up flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
         <div className="flex items-center gap-4">
-          <span className="relative inline-flex">
-            <span
-              aria-hidden
-              className="absolute inset-0 -z-10 scale-[1.9] rounded-full bg-primary/10 blur-lg dark:bg-primary/15"
-            />
+          {/* Halo is a pseudo-element so the decorative glow never widens the layout box. */}
+          <span className="relative inline-flex before:absolute before:inset-0 before:-z-10 before:scale-[1.9] before:rounded-full before:bg-primary/10 before:blur-lg dark:before:bg-primary/15">
             <CoinIcon
               src={data.imageUrl}
               symbol={data.symbol}
@@ -176,7 +181,7 @@ function CoinPage() {
           <div className="flex flex-col gap-1.5">
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">{data.name}</h1>
-              <span className="text-sm text-muted-foreground uppercase">{data.symbol}</span>
+              <span className="text-sm text-muted-foreground">{data.symbol}</span>
               {data.rank != null && <Badge variant="secondary">#{data.rank}</Badge>}
               <WatchButton coin={data} watched={watchedSlugs.has(data.slug)} />
               {isAuthenticated && (
@@ -189,6 +194,11 @@ function CoinPage() {
                 className="-ml-1 text-3xl font-semibold tracking-tight md:text-4xl"
               />
               <PriceChange value={data.change24hPct} />
+            </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 pt-0.5 text-xs text-muted-foreground">
+              <span className="tabular-nums">
+                {t('market.updatedAt', { time: time(data.lastUpdatedAt) })}
+              </span>
             </div>
             {data.categories.length > 0 && (
               <div
@@ -211,7 +221,7 @@ function CoinPage() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center">
           <Link
             to="/compare"
             search={{ coins: `${slug},${slug === 'bitcoin' ? 'ethereum' : 'bitcoin'}` }}
@@ -231,8 +241,9 @@ function CoinPage() {
         </div>
       </header>
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Card className="enter-up enter-delay-1 lg:col-span-2">
+      {/* items-start: the stats card keeps its own height instead of stretching to the chart. */}
+      <div className="grid items-start gap-6 lg:grid-cols-3">
+        <Card className="enter-up enter-delay-1 min-w-0 lg:col-span-2">
           <CardHeader className="flex-row flex-wrap items-center justify-between gap-3">
             <CardTitle>{t('market.coin.chartTitle')}</CardTitle>
             <div className="flex flex-wrap items-center gap-2">
@@ -291,7 +302,9 @@ function CoinPage() {
               </div>
             </div>
           </CardHeader>
-          <CardContent className={cn(candles.isFetching && 'opacity-70 transition-opacity')}>
+          <CardContent
+            className={cn('min-w-0 overflow-hidden', candles.isFetching && 'opacity-70 transition-opacity')}
+          >
             {candles.isError ? (
               <p className="py-20 text-center text-sm text-muted-foreground">
                 {t('market.coin.chartUnavailable')}
@@ -302,7 +315,15 @@ function CoinPage() {
               </p>
             ) : candles.data ? (
               <>
-                <CandleChart candles={candles.data} overlays={overlays} />
+                <CandleChart candles={candles.data} overlays={overlays} height={400} />
+                {candles.data.length < SPARSE_CANDLE_NOTE && (
+                  <p className="pt-2 text-[11px] text-muted-foreground">
+                    {t('market.coin.chartSparse', {
+                      time: time(new Date(Math.min(...candles.data.map((c) => c.time)) * 1000)),
+                      count: candles.data.length,
+                    })}
+                  </p>
+                )}
                 <OscillatorChart series={analysisQuery.data?.series} />
               </>
             ) : (
@@ -311,27 +332,23 @@ function CoinPage() {
           </CardContent>
         </Card>
 
-        <Card className="enter-up enter-delay-2">
-          <CardHeader>
-            <CardTitle>{t('market.coin.statsTitle')}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <CoinStats coin={data} />
-          </CardContent>
-        </Card>
+        <div className="flex min-w-0 flex-col gap-6">
+          <Card className="enter-up enter-delay-2">
+            <CardHeader>
+              <CardTitle>{t('market.coin.statsTitle')}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <CoinStats coin={data} />
+            </CardContent>
+          </Card>
+          {/* Fills the column beside the tall chart instead of leaving a dead gap (CB4-11). */}
+          <ReferenceConverter coin={data} />
+        </div>
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-2">
-        <ReferenceConverter coin={data} />
-        <DcaSimulator coin={data} candles={candles.data ?? []} />
-      </div>
+      {dcaReady && <DcaSimulator coin={data} candles={candles.data ?? []} />}
 
-      <IndicatorPanel
-        slug={slug}
-        symbol={data.symbol}
-        interval={interval}
-        onAskAi={() => openAiDrawer([slug], 'technical')}
-      />
+      <IndicatorPanel slug={slug} symbol={data.symbol} interval={interval} />
     </div>
   )
 }

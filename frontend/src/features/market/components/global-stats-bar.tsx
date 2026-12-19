@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 
 import { Skeleton } from '@/components/ui/skeleton'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { useGlobalStats } from '../hooks/use-market-queries'
@@ -25,15 +25,15 @@ export function GlobalStatsBar({ className }: GlobalStatsBarProps) {
     return (
       <div
         className={cn(
-          'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4',
+          'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3',
           className,
         )}
         aria-hidden
       >
-        {Array.from({ length: 4 }, (_, i) => (
-          <div key={i} className="bg-card px-4 py-4 md:px-5 md:py-5">
-            <Skeleton className="h-3 w-20" />
-            <Skeleton className="mt-2 h-7 w-28" />
+        {Array.from({ length: 3 }, (_, i) => (
+          <div key={i} className="bg-card px-2.5 py-3 md:px-5 md:py-5">
+            <Skeleton className="h-3 w-16 md:w-20" />
+            <Skeleton className="mt-2 h-5 w-20 md:h-7 md:w-28" />
           </div>
         ))}
       </div>
@@ -45,7 +45,7 @@ export function GlobalStatsBar({ className }: GlobalStatsBarProps) {
   return (
     <div
       className={cn(
-        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border md:grid-cols-4',
+        'grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border sm:grid-cols-3',
         className,
       )}
     >
@@ -63,8 +63,8 @@ export function GlobalStatsBar({ className }: GlobalStatsBarProps) {
         label={t('market.stats.btcDominance')}
         value={data.btcDominancePct}
         format="dominance"
+        className="max-sm:col-span-2"
       />
-      <Stat label={t('market.stats.coinsTracked')} value={data.activeCoins} format="number" />
     </div>
   )
 }
@@ -75,10 +75,12 @@ function Stat({
   label,
   value,
   format,
+  className,
 }: {
   label: string
   value: number | null
   format: StatFormat
+  className?: string
 }) {
   const { compactCurrency, number } = useFormat()
   // Count-up runs once on first paint of the data; later updates snap (live-safe).
@@ -90,15 +92,15 @@ function Stat({
   } else if (format === 'compactCurrency') {
     display = compactCurrency(animated)
   } else if (format === 'dominance') {
-    display = `${animated.toFixed(1)}%`
+    display = `${formatDecimal(animated, 1)}%`
   } else {
     display = number(Math.round(animated))
   }
 
   return (
-    <div className="flex flex-col gap-1.5 bg-card px-4 py-4 md:px-5 md:py-5">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-2xl font-semibold tracking-tight tabular-nums md:text-3xl">
+    <div className={cn('flex flex-col gap-1 bg-card px-2.5 py-3 md:gap-1.5 md:px-5 md:py-5', className)}>
+      <span className="text-[11px] leading-tight text-muted-foreground md:text-xs">{label}</span>
+      <span className="text-base font-semibold tracking-tight tabular-nums md:text-3xl">
         {display}
       </span>
     </div>

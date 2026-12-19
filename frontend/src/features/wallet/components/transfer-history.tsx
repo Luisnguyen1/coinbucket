@@ -218,7 +218,7 @@ function DepositRow({ deposit }: { deposit: WalletDeposit }) {
             </span>
             <span aria-hidden className="h-1 w-full overflow-hidden rounded-full bg-muted">
               <span
-                className="block h-full rounded-full bg-primary transition-[width] duration-500"
+                className="block h-full rounded-full bg-primary transition-colors duration-500"
                 style={{ width: `${progress}%` }}
               />
             </span>
@@ -269,7 +269,7 @@ function WithdrawalRow({ withdrawal }: { withdrawal: WalletWithdrawal }) {
         {withdrawal.txHash ? (
           <TxCell network={withdrawal.network} txHash={withdrawal.txHash} />
         ) : (
-          <span className="text-muted-foreground">—</span>
+          <span className="text-muted-foreground">Chưa có</span>
         )}
       </TableCell>
     </TableRow>

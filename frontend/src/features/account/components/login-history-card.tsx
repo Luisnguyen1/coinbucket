@@ -2,30 +2,36 @@ import { History } from 'lucide-react'
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useFormat } from '@/lib/format'
 
-import { LOGIN_HISTORY_PAGE_SIZE, useLoginHistory } from '../hooks/use-security'
+import { useLoginHistory } from '../hooks/use-security'
 import { useUserProfile } from '../hooks/use-profile'
 import { LoginHistoryTable } from './login-history-table'
 import { SecurityCardHeader } from './security-card-header'
-import { Pagination } from '@/features/market/components/pagination'
+
+/** Ten rows at a time; "show more" widens the page (the API caps a page at 50). */
+const PAGE_STEP = 10
+const PAGE_MAX = 50
 
 /** Paged login history with success/failure badges. */
 export function LoginHistoryCard() {
   const { t } = useTranslation()
-  const [page, setPage] = useState(1)
-  const history = useLoginHistory(page)
+  const [pageSize, setPageSize] = useState(PAGE_STEP)
+  const history = useLoginHistory(1, pageSize)
   const profile = useUserProfile()
   useFormat(profile.data?.timeZone)
+
+  const total = history.data?.totalCount ?? 0
+  const shown = history.data?.items.length ?? 0
 
   return (
     <Card>
       <SecurityCardHeader
         icon={History}
         title={t('account.security.loginHistory.title')}
-        description={t('account.security.loginHistory.description')}
       />
       <CardContent className="flex flex-col gap-3">
         {history.isError ? (
@@ -50,12 +56,22 @@ export function LoginHistoryCard() {
         ) : (
           <>
             <LoginHistoryTable items={history.data.items} timeZone={profile.data?.timeZone} />
-            <Pagination
-              page={history.data.page}
-              pageSize={history.data.pageSize || LOGIN_HISTORY_PAGE_SIZE}
-              totalCount={history.data.totalCount}
-              onPageChange={setPage}
-            />
+            {total > shown && pageSize < PAGE_MAX && (
+              <div className="flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setPageSize((prev) => Math.min(prev + PAGE_STEP, PAGE_MAX))}
+                >
+                  {t('account.common.showMore', { count: Math.min(total - shown, PAGE_MAX - pageSize) })}
+                </Button>
+              </div>
+            )}
+            {total > PAGE_MAX && pageSize >= PAGE_MAX && (
+              <p className="text-center text-xs text-muted-foreground">
+                {t('account.security.loginHistory.latestOnly', { count: PAGE_MAX })}
+              </p>
+            )}
           </>
         )}
       </CardContent>

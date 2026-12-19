@@ -1,27 +1,25 @@
 import { Link } from '@tanstack/react-router'
 import { MailCheck } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 
 export function CheckEmailNotice({ email }: { email: string }) {
+  const { t } = useTranslation()
+
   return (
-    <Card className="w-full max-w-sm">
+    <Card className="w-full">
       <CardHeader>
-        <MailCheck className="size-8 text-primary" />
-        <CardTitle className="text-xl">Check your email</CardTitle>
-        <CardDescription>
-          We sent a verification link to{' '}
-          <span className="font-medium text-foreground">{email}</span>. Open it to finish setting up
-          your account.
-        </CardDescription>
+        <MailCheck className="size-8 text-up" />
+        <CardTitle className="text-xl">{t('auth.checkEmail.title')}</CardTitle>
+        <CardDescription>{t('auth.checkEmail.sentTo')}</CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3">
-        <p className="text-sm text-muted-foreground">
-          The link expires in 24 hours. If you do not see the message, check your spam folder.
-        </p>
+        <p className="text-sm font-medium break-all text-foreground">{email}</p>
+        <p className="text-sm text-muted-foreground">{t('auth.checkEmail.expires')}</p>
         <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
-          Back to log in
+          {t('auth.forgot.backToLogin')}
         </Link>
       </CardContent>
     </Card>

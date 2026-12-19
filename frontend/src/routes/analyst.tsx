@@ -103,7 +103,7 @@ function ConversationList({
               aria-label={t('agent.deleteChat')}
               title={t('agent.deleteChat')}
               onClick={() => onDelete(c.id)}
-              className="absolute top-2 right-1.5 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background hover:text-destructive focus-visible:opacity-100"
+              className="absolute top-2 right-1.5 rounded-md p-1 text-muted-foreground transition-opacity hover:bg-background hover:text-destructive focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
             >
               <Trash2 aria-hidden className="size-3.5" />
             </button>
@@ -159,7 +159,7 @@ function AnalystPage() {
           <SquarePen aria-hidden className="size-4" />
           {t('agent.newChat')}
         </Button>
-        <p className="mt-2 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+        <p className="mt-2 px-2.5 text-xs font-semibold text-muted-foreground">
           {t('agent.history')}
         </p>
         <div className="-mr-1 min-h-0 flex-1 overflow-y-auto pr-1">{list}</div>

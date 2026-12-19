@@ -17,7 +17,7 @@ import {
 } from '@/components/ui/table'
 import { useAiDrawer } from '@/features/analysis/use-ai-drawer'
 import type { CoinSummary } from '@/lib/api/types'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 
 import { CoinIcon } from './coin-icon'
 import { LivePrice } from './live-price'
@@ -235,13 +235,13 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                       .map((r, idx) => (
                         <div
                           key={r.coin.slug}
-                          title={`${r.coin.symbol.toUpperCase()} ${r.allocationPct.toFixed(1)}%`}
+                          title={`${r.coin.symbol.toUpperCase()} ${formatDecimal(r.allocationPct, 1)}%`}
                           style={{
                             width: `${r.allocationPct}%`,
                             backgroundColor:
                               ALLOCATION_COLORS[idx % ALLOCATION_COLORS.length],
                           }}
-                          className="h-full transition-all duration-300"
+                          className="h-full transition-colors duration-300"
                         />
                       ))}
                   </div>
@@ -259,10 +259,10 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                                 ALLOCATION_COLORS[idx % ALLOCATION_COLORS.length],
                             }}
                           />
-                          <span className="font-medium text-foreground uppercase">
+                          <span className="font-medium text-foreground">
                             {r.coin.symbol}
                           </span>
-                          <span className="tabular-nums">{r.allocationPct.toFixed(1)}%</span>
+                          <span className="tabular-nums">{formatDecimal(r.allocationPct, 1)}%</span>
                         </span>
                       ))}
                   </div>
@@ -302,7 +302,7 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                             slug={coin.slug}
                           />
                           <span className="truncate">{coin.name}</span>
-                          <span className="text-xs text-muted-foreground uppercase">
+                          <span className="text-xs text-muted-foreground">
                             {coin.symbol}
                           </span>
                         </Link>
@@ -336,12 +336,12 @@ export function PaperPortfolio({ coins, isLoading }: PaperPortfolioProps) {
                         <div className="flex items-center justify-end gap-2">
                           <div className="hidden h-1.5 w-16 overflow-hidden rounded-full bg-muted sm:block">
                             <div
-                              className="h-full rounded-full bg-primary transition-all duration-300"
+                              className="h-full rounded-full bg-primary transition-colors duration-300"
                               style={{ width: `${Math.min(100, allocationPct)}%` }}
                             />
                           </div>
                           <span className="w-12 text-xs font-medium tabular-nums">
-                            {allocationPct > 0 ? `${allocationPct.toFixed(1)}%` : '—'}
+                            {allocationPct > 0 ? `${formatDecimal(allocationPct, 1)}%` : '—'}
                           </span>
                         </div>
                       </TableCell>

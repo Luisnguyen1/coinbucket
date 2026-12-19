@@ -46,7 +46,7 @@ export function AssetIcon({ assetCode, className }: AssetIconProps) {
           className,
         )}
       >
-        {assetCode.slice(0, 3).toUpperCase()}
+        {assetCode.slice(0, 2).toUpperCase()}
       </span>
     )
   }
@@ -55,7 +55,6 @@ export function AssetIcon({ assetCode, className }: AssetIconProps) {
     <img
       src={`/coins/${slug}.svg`}
       alt=""
-      loading="lazy"
       decoding="async"
       draggable={false}
       onError={() => setFailed(true)}

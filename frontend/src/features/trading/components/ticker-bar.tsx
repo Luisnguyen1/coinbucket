@@ -19,6 +19,7 @@ import { useTerminalFormat } from '../lib/format'
 import { AssetIcon } from './asset-icon'
 import { PairSelector } from './pair-selector'
 import { PriceFlash } from './price-flash'
+import { formatDecimal } from '@/lib/format'
 
 /** One marquee entry: primitives only, so the memo below actually blocks re-renders. */
 type MarqueeItem = {
@@ -54,7 +55,7 @@ const TickerTile = memo(function TickerTile({
       {item.change !== null && (
         <span className={cn('tabular-nums', changeTint(item.change))}>
           {item.change > 0 ? '+' : ''}
-          {item.change.toFixed(2)}%
+          {formatDecimal(item.change, 2)}%
         </span>
       )}
     </Link>
@@ -137,7 +138,7 @@ function PairMarquee() {
 
 /** Change cell: sign-colored percent, already on the percent scale on the wire. */
 function ChangeText({ changePercent }: { changePercent: number | null }) {
-  if (changePercent === null) return <span className="tabular-nums">—</span>
+  if (changePercent === null) return <span className="tabular-nums">Chưa có</span>
   return (
     <span
       className={cn(
@@ -146,7 +147,7 @@ function ChangeText({ changePercent }: { changePercent: number | null }) {
       )}
     >
       {changePercent > 0 ? '+' : ''}
-      {changePercent.toFixed(2)}%
+      {formatDecimal(changePercent, 2)}%
     </span>
   )
 }
@@ -276,10 +277,10 @@ function FeeBadge({ fees, loading }: { fees: TradingFees | undefined; loading: b
         <TooltipContent side="bottom" className="text-xs">
           <p className="font-medium">{t('trading.ticker.feesTier', { tier: fees.tier })}</p>
           <p className="tabular-nums">
-            {t('trading.ticker.maker')}: {(fees.makerBps / 100).toFixed(3)}%
+            {t('trading.ticker.maker')}: {formatDecimal(fees.makerBps / 100, 3)}%
           </p>
           <p className="tabular-nums">
-            {t('trading.ticker.taker')}: {(fees.takerBps / 100).toFixed(3)}%
+            {t('trading.ticker.taker')}: {formatDecimal(fees.takerBps / 100, 3)}%
           </p>
         </TooltipContent>
       </Tooltip>

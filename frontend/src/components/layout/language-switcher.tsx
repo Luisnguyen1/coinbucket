@@ -58,11 +58,12 @@ export function LanguageInlineSwitcher({ className }: { className?: string }) {
             type="button"
             onClick={() => void changeAppLanguage(language)}
             aria-current={current === language || undefined}
-            className={
+            className={cn(
+              'inline-flex min-h-8 items-center',
               current === language
                 ? 'text-sm font-medium text-foreground'
-                : 'text-sm text-muted-foreground transition-colors hover:text-foreground'
-            }
+                : 'text-sm text-muted-foreground transition-colors hover:text-foreground',
+            )}
           >
             {LANGUAGE_NAMES[language]}
           </button>

@@ -17,7 +17,7 @@ import { useMyAssets } from '@/features/trading/hooks/use-trading-queries'
 import { AssetIcon } from '@/features/wallet/components/asset-icon'
 import { useCountUp } from '@/features/wallet/hooks/use-count-up'
 import { PriceChange } from '@/features/market/components/price-change'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { PORTFOLIO_RANGES, type PortfolioRange } from '../api/portfolio-api'
@@ -41,6 +41,8 @@ export function PortfolioPage() {
 
   const points = useMemo(() => history.data ?? [], [history.data])
   const animatedValue = useCountUp(summary.data ? Number(summary.data.currentValueUsd) : null)
+  // A zero-value portfolio gets one compact state, not an empty chart plus a table of zeros.
+  const isEmpty = summary.data != null && Number(summary.data.currentValueUsd) <= 0
 
   /** Change across the selected range: last snapshot vs first, real data only. */
   const periodDelta = useMemo(() => {
@@ -71,7 +73,6 @@ export function PortfolioPage() {
       <div className="ambient-glow" aria-hidden />
       <div className="enter-up flex flex-col gap-1">
         <h1 className="text-2xl font-semibold tracking-tight">{t('portfolio.title')}</h1>
-        <p className="text-sm text-muted-foreground">{t('portfolio.subtitle')}</p>
       </div>
 
       {summary.isError ? (
@@ -80,7 +81,8 @@ export function PortfolioPage() {
         </p>
       ) : (
         <>
-          {/* Value hero */}
+          {/* An empty portfolio skips the value hero and shows one honest state below. */}
+          {!isEmpty && (
           <section className="enter-up relative overflow-hidden rounded-xl border bg-card px-5 py-6 sm:px-7 sm:py-7">
             {summary.isLoading || animatedValue == null ? (
               <Skeleton className="skeleton-shimmer h-11 w-56 sm:h-12 sm:w-72" />
@@ -120,7 +122,31 @@ export function PortfolioPage() {
               )}
             </div>
           </section>
+          )}
 
+          {isEmpty ? (
+            <Card className="enter-up enter-delay-1">
+              <CardContent className="flex flex-col items-center gap-4 px-6 py-12 text-center">
+                <p className="text-base font-semibold">{t('portfolio.emptyTitle')}</p>
+                <p className="max-w-md text-sm leading-relaxed text-muted-foreground">
+                  {t('portfolio.emptyBody')}
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Link
+                    to="/trade/$pair"
+                    params={{ pair: 'BTCUSDT' }}
+                    className={buttonVariants({ variant: 'outline' })}
+                  >
+                    {t('trading.assets.cta')}
+                  </Link>
+                  <Link to="/wallet" className={buttonVariants({ variant: 'ghost' })}>
+                    {t('nav.wallet')}
+                  </Link>
+                </div>
+              </CardContent>
+            </Card>
+          ) : (
+            <>
           {/* History chart */}
           <Card className="enter-up enter-delay-1">
             <CardHeader className="flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -221,7 +247,7 @@ export function PortfolioPage() {
                             width: `${Math.min(100, row.share)}%`,
                             backgroundColor: `color-mix(in oklab, var(--chart-${(i % 4) + 1}) 70%, transparent)`,
                           }}
-                          title={`${row.asset} — ${row.share.toFixed(2)}%`}
+                          title={`${row.asset} — ${formatDecimal(row.share, 2)}%`}
                         />
                       ))}
                     </div>
@@ -261,7 +287,7 @@ export function PortfolioPage() {
                                   className="h-1.5 w-16 overflow-hidden rounded-full bg-muted"
                                 >
                                   <span
-                                    className="block h-full rounded-full transition-[width] duration-500"
+                                    className="block h-full rounded-full transition-colors duration-500"
                                     style={{
                                       width: `${Math.min(100, row.share)}%`,
                                       backgroundColor: `color-mix(in oklab, var(--chart-${(i % 4) + 1}) 70%, transparent)`,
@@ -269,7 +295,7 @@ export function PortfolioPage() {
                                   />
                                 </span>
                                 <span className="w-14 text-right tabular-nums">
-                                  {row.share.toFixed(2)}%
+                                  {formatDecimal(row.share, 2)}%
                                 </span>
                               </div>
                             </TableCell>
@@ -282,6 +308,8 @@ export function PortfolioPage() {
               )}
             </CardContent>
           </Card>
+            </>
+          )}
         </>
       )}
     </div>

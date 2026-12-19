@@ -87,7 +87,7 @@ export function AdminShell() {
 
       <aside
         className={cn(
-          'fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r bg-card transition-[width,transform] duration-200 lg:static',
+          'fixed inset-y-0 left-0 z-50 flex shrink-0 flex-col border-r bg-card transition-transform duration-200 lg:static',
           collapsed ? 'w-[3.75rem]' : 'w-60',
           mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0',
         )}

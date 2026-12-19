@@ -17,7 +17,7 @@ import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Skeleton } from '@/components/ui/skeleton'
 import {
   Table,
@@ -32,7 +32,7 @@ import { CoinIcon } from '@/features/market/components/coin-icon'
 import { PriceChange } from '@/features/market/components/price-change'
 import { api, unwrap } from '@/lib/api/client'
 import type { paths } from '@/lib/api/schema'
-import { useFormat } from '@/lib/format'
+import { useFormat, formatDecimal } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
 
@@ -317,7 +317,7 @@ function normalizeIntelligence(raw: RawIntelligence): NormalizedIntelligence {
 export const Route = createFileRoute('/insights')({
   head: () =>
     seoMeta({
-      title: 'Tổng quan & Tín hiệu Thị trường | CoinBucket',
+      title: 'Tổng quan và tín hiệu thị trường | CoinBucket',
       description:
         'Chỉ số tâm lý thị trường, độ rộng tăng giảm, thanh khoản dẫn đầu và hiệu suất nhóm ngành tiền mã hóa trực tiếp trên CoinBucket.',
     }),
@@ -514,7 +514,6 @@ function InsightsPage() {
           <h1 className="text-2xl font-semibold tracking-tight md:text-3xl">
             {t('insights.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">{t('insights.subtitle')}</p>
         </div>
 
         <Button
@@ -556,7 +555,6 @@ function InsightsPage() {
               <Gauge aria-hidden className="size-4 text-primary" />
               {t('insights.sentimentTitle')}
             </CardTitle>
-            <CardDescription>{t('insights.sentimentSubtitle')}</CardDescription>
           </CardHeader>
           <CardContent>
             {intelligence.isLoading || !data ? (
@@ -573,19 +571,19 @@ function InsightsPage() {
                 <SentimentGauge score={data.score} regime={data.regime} />
 
                 <div className="flex flex-col gap-3.5">
-                  <p className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+                  <p className="text-xs font-medium text-muted-foreground">
                     {t('insights.componentsTitle')}
                   </p>
                   {subScoreRows.map((sub) => (
                     <div key={sub.key} className="flex flex-col gap-1.5">
                       <div className="flex items-center justify-between text-xs">
                         <span className="text-muted-foreground">{sub.label}</span>
-                        <span className="font-semibold tabular-nums">{sub.value} / 100</span>
+                        <span className="font-semibold tabular-nums">{sub.value}</span>
                       </div>
                       <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
                         <div
                           className={cn(
-                            'h-full rounded-full transition-all duration-300',
+                            'h-full rounded-full transition-colors duration-300',
                             subScoreBarClass(sub.value),
                           )}
                           style={{ width: `${sub.value}%` }}
@@ -627,15 +625,15 @@ function InsightsPage() {
                     aria-label={t('insights.breadthTitle')}
                   >
                     <div
-                      className="h-full bg-up transition-all duration-300"
+                      className="h-full bg-up transition-colors duration-300"
                       style={{ width: `${pctOf(data.breadth.advancers)}%` }}
                     />
                     <div
-                      className="h-full bg-muted-foreground/35 transition-all duration-300"
+                      className="h-full bg-muted-foreground/35 transition-colors duration-300"
                       style={{ width: `${pctOf(data.breadth.unchanged)}%` }}
                     />
                     <div
-                      className="h-full bg-down transition-all duration-300"
+                      className="h-full bg-down transition-colors duration-300"
                       style={{ width: `${pctOf(data.breadth.decliners)}%` }}
                     />
                   </div>
@@ -651,7 +649,7 @@ function InsightsPage() {
                         {number(data.breadth.advancers)}
                       </span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {pctOf(data.breadth.advancers).toFixed(1)}%
+                        {formatDecimal(pctOf(data.breadth.advancers), 1)}%
                       </span>
                     </div>
 
@@ -667,7 +665,7 @@ function InsightsPage() {
                         {number(data.breadth.unchanged)}
                       </span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {pctOf(data.breadth.unchanged).toFixed(1)}%
+                        {formatDecimal(pctOf(data.breadth.unchanged), 1)}%
                       </span>
                     </div>
 
@@ -680,7 +678,7 @@ function InsightsPage() {
                         {number(data.breadth.decliners)}
                       </span>
                       <span className="text-[11px] text-muted-foreground tabular-nums">
-                        {pctOf(data.breadth.decliners).toFixed(1)}%
+                        {formatDecimal(pctOf(data.breadth.decliners), 1)}%
                       </span>
                     </div>
                   </div>
@@ -707,7 +705,6 @@ function InsightsPage() {
             <Droplets aria-hidden className="size-4 text-primary" />
             {t('insights.liquidityLeadersTitle')}
           </CardTitle>
-          <CardDescription>{t('insights.liquidityLeadersDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="px-0 sm:px-5">
           {intelligence.isLoading ? (
@@ -717,13 +714,15 @@ function InsightsPage() {
               ))}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div>
+              <Table className="[&_td]:px-1.5 [&_th]:px-1.5 [&_th]:max-sm:whitespace-normal sm:[&_td]:px-3 sm:[&_th]:px-3">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10 text-center">#</TableHead>
+                    <TableHead className="hidden w-10 text-center sm:table-cell">#</TableHead>
                     <TableHead>{t('market.columns.name')}</TableHead>
-                    <TableHead className="text-right">{t('market.columns.price')}</TableHead>
+                    <TableHead className="hidden text-right sm:table-cell">
+                      {t('market.columns.price')}
+                    </TableHead>
                     <TableHead className="text-right">{t('market.columns.change24h')}</TableHead>
                     <TableHead className="hidden text-right md:table-cell">
                       {t('market.columns.marketCap')}
@@ -743,7 +742,7 @@ function InsightsPage() {
                         void navigate({ to: '/coins/$slug', params: { slug: coin.slug } })
                       }
                     >
-                      <TableCell className="text-center text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="hidden text-center text-xs text-muted-foreground tabular-nums sm:table-cell">
                         {index + 1}
                       </TableCell>
                       <TableCell>
@@ -758,13 +757,13 @@ function InsightsPage() {
                             symbol={coin.symbol}
                             slug={coin.slug}
                           />
-                          <span className="truncate">{coin.name}</span>
-                          <span className="text-xs text-muted-foreground uppercase">
+                          <span className="max-sm:max-w-[6.5rem] max-sm:truncate">{coin.name}</span>
+                          <span className="hidden text-xs text-muted-foreground sm:inline">
                             {coin.symbol}
                           </span>
                         </Link>
                       </TableCell>
-                      <TableCell className="text-right font-medium tabular-nums">
+                      <TableCell className="hidden text-right font-medium tabular-nums sm:table-cell">
                         {price(coin.price)}
                       </TableCell>
                       <TableCell className="text-right">
@@ -779,7 +778,7 @@ function InsightsPage() {
                       <TableCell className="text-right">
                         <span className="inline-flex items-center justify-end gap-2 font-semibold text-link tabular-nums">
                           {coin.liquidityRatioPct != null
-                            ? `${coin.liquidityRatioPct.toFixed(2)}%`
+                            ? `${formatDecimal(coin.liquidityRatioPct, 2)}%`
                             : '—'}
                         </span>
                       </TableCell>
@@ -809,7 +808,6 @@ function InsightsPage() {
             <Layers aria-hidden className="size-4 text-primary" />
             {t('insights.sectorsTitle')}
           </CardTitle>
-          <CardDescription>{t('insights.sectorsDesc')}</CardDescription>
         </CardHeader>
         <CardContent className="px-0 sm:px-5">
           {intelligence.isLoading ? (
@@ -819,11 +817,11 @@ function InsightsPage() {
               ))}
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
+            <div>
+              <Table className="[&_td]:px-1.5 [&_th]:px-1.5 [&_th]:max-sm:whitespace-normal sm:[&_td]:px-3 sm:[&_th]:px-3">
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="w-10 text-center">#</TableHead>
+                    <TableHead className="hidden w-10 text-center sm:table-cell">#</TableHead>
                     <TableHead>{t('market.columns.name')}</TableHead>
                     <TableHead className="text-right">{t('insights.coinCount')}</TableHead>
                     <TableHead className="text-right">{t('market.columns.marketCap')}</TableHead>
@@ -831,7 +829,7 @@ function InsightsPage() {
                       {t('market.columns.volume24h')}
                     </TableHead>
                     <TableHead className="text-right">{t('market.columns.change24h')}</TableHead>
-                    <TableHead className="w-8" />
+                    <TableHead className="w-8 max-sm:hidden" />
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -846,7 +844,7 @@ function InsightsPage() {
                         })
                       }
                     >
-                      <TableCell className="text-center text-xs text-muted-foreground tabular-nums">
+                      <TableCell className="hidden text-center text-xs text-muted-foreground tabular-nums sm:table-cell">
                         {index + 1}
                       </TableCell>
                       <TableCell className="font-medium">
@@ -854,7 +852,7 @@ function InsightsPage() {
                           to="/"
                           search={{ category: sector.id, page: 1, sort: 'rank' }}
                           onClick={(e) => e.stopPropagation()}
-                          className="hover:text-primary"
+                          className="max-sm:block max-sm:max-w-[5.5rem] max-sm:truncate hover:text-primary"
                         >
                           {sector.name}
                         </Link>
@@ -871,7 +869,7 @@ function InsightsPage() {
                       <TableCell className="text-right">
                         <PriceChange value={sector.change24hPct} />
                       </TableCell>
-                      <TableCell className="text-right">
+                      <TableCell className="text-right max-sm:hidden">
                         <ArrowUpRight
                           aria-hidden
                           className="ml-auto size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-foreground"
@@ -898,3 +896,6 @@ function InsightsPage() {
     </div>
   )
 }
+
+
+

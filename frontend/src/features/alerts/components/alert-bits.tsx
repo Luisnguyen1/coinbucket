@@ -41,7 +41,7 @@ export function CoinBadge({
           className,
         )}
       >
-        {symbol.slice(0, 3).toUpperCase()}
+        {symbol.slice(0, 2).toUpperCase()}
       </span>
     )
   }
@@ -50,7 +50,6 @@ export function CoinBadge({
     <img
       src={`/coins/${slug}.svg`}
       alt=""
-      loading="lazy"
       onError={() => setFailed(true)}
       className={cn('size-7 shrink-0 rounded-full', className)}
     />

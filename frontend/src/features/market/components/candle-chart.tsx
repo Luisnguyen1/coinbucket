@@ -11,8 +11,10 @@ import {
   type UTCTimestamp,
 } from 'lightweight-charts'
 import { useEffect, useMemo, useRef } from 'react'
+import { useTranslation } from 'react-i18next'
 
 import type { Candle } from '@/lib/api/types'
+import { localeOf } from '@/lib/i18n'
 import { useThemeStore, type Theme } from '@/lib/theme'
 
 import { OVERLAY_COLORS, type CandleChartOverlays } from './chart-overlays'
@@ -21,6 +23,31 @@ import { OVERLAY_COLORS, type CandleChartOverlays } from './chart-overlays'
 // Hex mirrors of the --up/--down/muted-foreground tokens (Binance-anchored palette, DESIGN.md).
 const UP = '#0ECB81'
 const DOWN = '#F6465D'
+
+/**
+ * A short candle history (the seeded database can hold only a handful of buckets)
+ * would otherwise be stretched across the whole chart, one body filling half the
+ * canvas. Past this many bars the regular fit-to-width zoom is fine.
+ */
+const SPARSE_BARS = 40
+/** Readable bar width used instead of fitContent while the history is sparse. */
+const SPARSE_BAR_SPACING = 12
+
+/**
+ * Axis labels follow the page locale, not the browser: 65.095,75 in Vietnamese,
+ * 65,095.75 in English. Lightweight-charts prints raw numbers otherwise.
+ */
+function axisPriceFormatter(locale: string): (value: number) => string {
+  const formatter = new Intl.NumberFormat(locale, {
+    maximumFractionDigits: 2,
+    minimumFractionDigits: 2,
+  })
+  const precise = new Intl.NumberFormat(locale, {
+    maximumSignificantDigits: 4,
+    minimumSignificantDigits: 2,
+  })
+  return (value) => (Math.abs(value) >= 1 ? formatter : precise).format(value)
+}
 
 const PALETTE: Record<
   Theme,
@@ -173,6 +200,8 @@ export function CandleChart({
   const bbMiddleRef = useRef<ISeriesApi<'Line'> | null>(null)
   const bbLowerRef = useRef<ISeriesApi<'Line'> | null>(null)
   const theme = useThemeStore((s) => s.theme)
+  const { i18n } = useTranslation()
+  const locale = localeOf(i18n.language)
 
   const sortedCandles = useMemo(
     () => [...candles].sort((a, b) => a.time - b.time),
@@ -187,6 +216,7 @@ export function CandleChart({
     const colors = PALETTE[theme]
     const chart = createChart(container, {
       autoSize: true,
+      localization: { locale, priceFormatter: axisPriceFormatter(locale) },
       layout: {
         background: { type: ColorType.Solid, color: 'transparent' },
         attributionLogo: false,
@@ -210,6 +240,9 @@ export function CandleChart({
       borderVisible: false,
       wickUpColor: UP,
       wickDownColor: DOWN,
+      // The header already shows the live price; hiding this badge keeps the right
+      // scale from stacking two prices on top of each other on narrow screens.
+      lastValueVisible: false,
     })
     chartRef.current = chart
 
@@ -224,7 +257,7 @@ export function CandleChart({
       bbMiddleRef.current = null
       bbLowerRef.current = null
     }
-  }, [theme])
+  }, [theme, locale])
 
   // Re-theme without recreating.
   useEffect(() => {
@@ -240,8 +273,10 @@ export function CandleChart({
     })
   }, [theme])
 
-  // Push candlestick data.
+  // Push candlestick data. `theme` is a dependency because switching the theme
+  // recreates the chart instance above (and the series with it).
   useEffect(() => {
+    const chart = chartRef.current
     seriesRef.current?.setData(
       sortedCandles.map((c) => ({
         time: c.time as UTCTimestamp,
@@ -251,8 +286,11 @@ export function CandleChart({
         close: c.close,
       })),
     )
-    chartRef.current?.timeScale().fitContent()
-  }, [sortedCandles])
+    chart?.timeScale().fitContent()
+    if (chart && sortedCandles.length > 0 && sortedCandles.length < SPARSE_BARS) {
+      chart.timeScale().applyOptions({ barSpacing: SPARSE_BAR_SPACING })
+    }
+  }, [sortedCandles, theme])
 
   // Push / toggle technical overlays cleanly.
   useEffect(() => {
@@ -293,5 +331,5 @@ export function CandleChart({
     })
   }, [sortedCandles, overlays, theme])
 
-  return <div ref={containerRef} style={{ height }} className="w-full" />
+  return <div ref={containerRef} style={{ height }} className="w-full min-w-0" />
 }

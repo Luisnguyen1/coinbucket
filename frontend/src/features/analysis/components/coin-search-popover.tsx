@@ -76,7 +76,7 @@ export function CoinSearchPopover({
           variant="outline"
           size="sm"
           disabled={disabled || atLimit}
-          className={cn('h-7 gap-1 px-2.5 text-xs', triggerClassName)}
+          className={cn('h-8 gap-1 px-2.5 text-xs', triggerClassName)}
         >
           <Plus aria-hidden className="size-3.5" />
           {buttonLabel}
@@ -123,7 +123,7 @@ export function CoinSearchPopover({
                         className="size-5"
                       />
                       <span className="truncate text-xs font-medium">{coin.name}</span>
-                      <span className="ml-auto text-[11px] text-muted-foreground uppercase">
+                      <span className="ml-auto text-[11px] text-muted-foreground">
                         {coin.symbol}
                       </span>
                       {alreadyAdded && <Check aria-hidden className="size-3.5 text-link" />}

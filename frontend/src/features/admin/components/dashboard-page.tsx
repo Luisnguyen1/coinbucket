@@ -168,7 +168,7 @@ function StatTile({
           {query.isLoading ? (
             <Skeleton className="h-7 w-12" />
           ) : query.error ? (
-            <span className="text-muted-foreground">—</span>
+            <span className="text-muted-foreground">Chưa có</span>
           ) : (
             number(query.data ?? 0)
           )}

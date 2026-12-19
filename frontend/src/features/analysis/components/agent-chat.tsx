@@ -414,7 +414,7 @@ export function AgentChat({ compact = false, onNavigate }: AgentChatProps) {
           compact ? 'px-0' : 'px-1',
         )}
       >
-        <span className="hidden text-[11px] font-medium tracking-wide text-muted-foreground uppercase sm:inline">
+        <span className="hidden text-[11px] font-medium text-muted-foreground sm:inline">
           {t('agent.pinned')}
         </span>
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">

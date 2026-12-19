@@ -8,10 +8,10 @@ import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
-import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
+import { applyServerErrors, retryAfterSeconds } from '@/lib/forms'
 
 import { useGoogleEnabled, useRegister } from '../hooks/use-auth'
-import { passwordHint, passwordSchema } from '../lib/password'
+import { makePasswordSchema } from '../lib/password'
 import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { CheckEmailNotice } from './check-email-notice'
 import { FormField } from './form-field'
@@ -28,7 +28,7 @@ const makeSchema = (t: TFunction) =>
         .min(2, t('auth.errors.displayNameMin'))
         .max(50, t('auth.errors.displayNameMax')),
       email: z.email(t('auth.errors.emailInvalid')),
-      password: passwordSchema,
+      password: makePasswordSchema(t),
       confirmPassword: z.string(),
     })
     .refine((v) => v.password === v.confirmPassword, {
@@ -68,7 +68,7 @@ export function RegisterForm() {
     } catch (error) {
       const seconds = retryAfterSeconds(error)
       if (seconds !== null) {
-        setRateLimited(rateLimitMessage(error))
+        setRateLimited(t('auth.errors.rateLimited', { seconds }))
         cooldown.start(seconds)
         return
       }
@@ -122,13 +122,13 @@ export function RegisterForm() {
           error={errors.password?.message}
           {...register('password')}
         />
-        <p className="text-xs text-muted-foreground">{passwordHint}</p>
+        <p className="text-xs text-muted-foreground">{t('auth.fields.passwordHint')}</p>
         <div
           aria-hidden
           className="h-1 w-full overflow-hidden rounded bg-muted"
         >
           <div
-            className="h-full bg-primary transition-all"
+            className="h-full bg-primary transition-colors"
             style={{ width: `${Math.min(100, ((watch('password')?.length ?? 0) / 128) * 100)}%` }}
           />
         </div>

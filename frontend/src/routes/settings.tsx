@@ -50,7 +50,6 @@ function SettingsLayout() {
             {t('account.nav.apiKeys')}
           </Link>
         </nav>
-        <p className="text-xs text-muted-foreground">{t('settings.sidebarHint')}</p>
       </aside>
       <div className="min-w-0 flex-1">
         <Outlet />

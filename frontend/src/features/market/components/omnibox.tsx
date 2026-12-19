@@ -76,7 +76,7 @@ export function Omnibox() {
       >
         <Search aria-hidden className="size-3.5 shrink-0" />
         <span className="hidden truncate xl:inline">{t('palette.label')}</span>
-        <kbd className="ml-auto hidden rounded border bg-muted px-1 py-0.5 font-sans text-[10px] text-muted-foreground xl:inline">
+        <kbd className="ml-auto hidden rounded border bg-muted px-1 py-0.5 font-sans text-[11px] text-muted-foreground xl:inline">
           {t('palette.hint')}
         </kbd>
       </button>
@@ -123,7 +123,7 @@ function Hint({ keys }: { keys: string[] }) {
       {keys.map((key) => (
         <kbd
           key={key}
-          className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-muted px-1 font-sans text-[10px] tabular-nums"
+          className="inline-flex h-5 min-w-5 items-center justify-center rounded border bg-muted px-1 font-sans text-[11px] tabular-nums"
         >
           {key}
         </kbd>
@@ -147,7 +147,7 @@ function Row({
       <span className="truncate text-sm">
         <Highlight text={entry.name} query={query} />
       </span>
-      <span className="ml-auto text-xs text-muted-foreground uppercase">{entry.symbol}</span>
+      <span className="ml-auto text-xs text-muted-foreground">{entry.symbol}</span>
     </CommandItem>
   )
 }

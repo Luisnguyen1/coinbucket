@@ -1,26 +1,47 @@
-import { Moon, Sun } from 'lucide-react'
+import { Monitor, Moon, Sun } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import type { ThemePreference } from '@/lib/theme'
 import { useThemeStore } from '@/lib/theme'
 
+/**
+ * Three-way theme choice: follow the OS, or pin light/dark. The trigger icon shows
+ * the preference (not just the resolved colour) so "system" is visible at a glance.
+ */
 export function ThemeToggle() {
   const { t } = useTranslation()
-  const theme = useThemeStore((s) => s.theme)
-  const toggle = useThemeStore((s) => s.toggle)
+  const preference = useThemeStore((s) => s.preference)
+  const setPreference = useThemeStore((s) => s.setPreference)
+
+  const Icon = preference === 'system' ? Monitor : preference === 'light' ? Sun : Moon
 
   return (
-    <Button
-      variant="ghost"
-      size="icon"
-      onClick={toggle}
-      aria-label={theme === 'dark' ? t('common.switchToLightTheme') : t('common.switchToDarkTheme')}
-    >
-      {theme === 'dark' ? (
-        <Sun aria-hidden className="size-4" />
-      ) : (
-        <Moon aria-hidden className="size-4" />
-      )}
-    </Button>
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="icon" aria-label={t('common.theme')}>
+          <Icon aria-hidden className="size-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="min-w-44">
+        <DropdownMenuLabel>{t('common.theme')}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup
+          value={preference}
+          onValueChange={(value) => setPreference(value as ThemePreference)}
+        >
+          <DropdownMenuRadioItem value="system">{t('common.themeSystem')}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="light">{t('common.themeLight')}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark">{t('common.themeDark')}</DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
   )
 }

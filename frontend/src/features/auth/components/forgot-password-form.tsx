@@ -1,35 +1,37 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Link } from '@tanstack/react-router'
-import { useState } from 'react'
+import { LoaderCircle, MailCheck } from 'lucide-react'
+import type { TFunction } from 'i18next'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { applyServerErrors, rateLimitMessage, retryAfterSeconds } from '@/lib/forms'
+import { applyServerErrors, retryAfterSeconds } from '@/lib/forms'
 
 import { useForgotPassword } from '../hooks/use-auth'
 import { useRateLimitCooldown } from '../hooks/use-rate-limit-cooldown'
 import { FormField } from './form-field'
 
-const schema = z.object({
-  email: z.email('Enter a valid email'),
-})
+const makeSchema = (t: TFunction) =>
+  z.object({
+    email: z.email(t('auth.errors.emailInvalid')),
+  })
 
-type ForgotPasswordValues = z.infer<typeof schema>
+type ForgotPasswordValues = z.infer<ReturnType<typeof makeSchema>>
 
 /**
  * The same message is shown for every email, so the form cannot be used to find out
  * which addresses have an account.
  */
-const NEUTRAL_MESSAGE =
-  'If the email exists, you will receive a reset link within a few minutes. Check your spam folder if it does not arrive.'
-
 export function ForgotPasswordForm() {
+  const { t } = useTranslation()
   const forgotPassword = useForgotPassword()
   const cooldown = useRateLimitCooldown()
   const [sent, setSent] = useState(false)
   const [rateLimited, setRateLimited] = useState<string | null>(null)
+  const schema = useMemo(() => makeSchema(t), [t])
   const {
     register,
     handleSubmit,
@@ -45,7 +47,7 @@ export function ForgotPasswordForm() {
     } catch (error) {
       const seconds = retryAfterSeconds(error)
       if (seconds !== null) {
-        setRateLimited(rateLimitMessage(error))
+        setRateLimited(t('auth.errors.rateLimited', { seconds }))
         cooldown.start(seconds)
         return
       }
@@ -56,61 +58,66 @@ export function ForgotPasswordForm() {
 
   if (sent) {
     return (
-      <Card className="w-full max-w-sm">
-        <CardHeader>
-          <CardTitle className="text-xl">Check your email</CardTitle>
-          <CardDescription>{NEUTRAL_MESSAGE}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
-            Back to log in
-          </Link>
-        </CardContent>
-      </Card>
+      <div className="grid gap-4">
+        <div className="flex items-start gap-3 rounded-lg border bg-card px-4 py-3.5">
+          <MailCheck aria-hidden className="mt-0.5 size-4 shrink-0 text-up" />
+          <div className="grid gap-1">
+            <p className="text-sm font-medium">{t('auth.forgot.sentTitle')}</p>
+            <p className="text-sm leading-relaxed text-muted-foreground">
+              {t('auth.forgot.sentDescription')}
+            </p>
+          </div>
+        </div>
+        <Link to="/login" className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+          {t('auth.forgot.backToLogin')}
+        </Link>
+      </div>
     )
   }
 
   return (
-    <Card className="w-full max-w-sm">
-      <CardHeader>
-        <CardTitle className="text-xl">Forgot password</CardTitle>
-        <CardDescription>We will email you a link to choose a new password.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form onSubmit={onSubmit} className="grid gap-4" noValidate>
-          <FormField
-            id="email"
-            label="Email"
-            type="email"
-            autoComplete="email"
-            error={errors.email?.message}
-            {...register('email')}
-          />
-          {errors.root?.server && (
-            <p role="alert" className="text-sm text-destructive">
-              {errors.root.server.message}
-            </p>
-          )}
-          {rateLimited && (
-            <p role="alert" className="text-sm text-destructive">
-              {rateLimited}
-            </p>
-          )}
-          <Button type="submit" disabled={isSubmitting || cooldown.isCoolingDown}>
-            {cooldown.isCoolingDown
-              ? `Try again in ${cooldown.seconds}s`
-              : isSubmitting
-                ? 'Sending…'
-                : 'Send reset link'}
-          </Button>
-          <p className="text-center text-sm text-muted-foreground">
-            Remembered it?{' '}
-            <Link to="/login" className="text-primary hover:underline">
-              Log in
-            </Link>
-          </p>
-        </form>
-      </CardContent>
-    </Card>
+    <form onSubmit={onSubmit} className="grid gap-5" noValidate>
+      <FormField
+        id="email"
+        label={t('auth.fields.email')}
+        type="email"
+        autoComplete="email"
+        error={errors.email?.message}
+        {...register('email')}
+      />
+      {errors.root?.server && (
+        <p role="alert" className="text-sm text-destructive">
+          {errors.root.server.message}
+        </p>
+      )}
+      {rateLimited && (
+        <p role="alert" className="text-sm text-destructive">
+          {rateLimited}
+        </p>
+      )}
+      <Button
+        type="submit"
+        size="lg"
+        className="w-full"
+        disabled={isSubmitting || cooldown.isCoolingDown}
+      >
+        {cooldown.isCoolingDown ? (
+          t('auth.login.retryIn', { seconds: cooldown.seconds })
+        ) : isSubmitting ? (
+          <>
+            <LoaderCircle aria-hidden className="size-4 animate-spin" />
+            {t('auth.forgot.submitting')}
+          </>
+        ) : (
+          t('auth.forgot.submit')
+        )}
+      </Button>
+      <p className="text-center text-sm text-muted-foreground">
+        {t('auth.forgot.remembered')}{' '}
+        <Link to="/login" className="text-link font-medium hover:underline">
+          {t('nav.login')}
+        </Link>
+      </p>
+    </form>
   )
 }

@@ -44,6 +44,7 @@ import {
   TableRow,
 } from '@/components/ui/table'
 import { ApiError, isProblemCode } from '@/lib/api/client'
+import { errorText } from '@/lib/errors'
 import { applyServerErrors } from '@/lib/forms'
 import { useFormat } from '@/lib/format'
 import type { ApiKey, ApiKeyCreated, ApiKeyScope } from '@/lib/api/types'
@@ -305,7 +306,7 @@ export function ApiKeysCard() {
     return (
       <Alert variant="destructive">
         <AlertTitle>{t('auth.errors.generic')}</AlertTitle>
-        <AlertDescription>{twoFactor.error.message}</AlertDescription>
+        <AlertDescription>{errorText(twoFactor.error, t)}</AlertDescription>
       </Alert>
     )
   }
@@ -347,7 +348,7 @@ export function ApiKeysCard() {
         <CardContent>
           {keys.isError ? (
             <p className="py-6 text-center text-sm text-destructive">
-              {t('account.common.loadError', { message: keys.error.message })}
+              {t('account.common.loadError', { message: errorText(keys.error, t) })}
             </p>
           ) : !keys.data ? (
             <div className="flex flex-col gap-2">

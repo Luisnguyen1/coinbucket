@@ -33,8 +33,7 @@ function SettingsLoginHistoryPage() {
         <SecurityCardHeader
           icon={History}
           title={t('account.security.loginHistory.title')}
-          description={t('account.security.loginHistory.description')}
-        />
+          />
         <CardContent className="flex flex-col gap-3">
           {history.isError ? (
             <p className="py-6 text-center text-sm text-destructive">

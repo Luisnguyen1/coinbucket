@@ -8,12 +8,17 @@ import {
   useDisplayCurrency,
   type DisplayCurrency,
 } from './currency'
-import { localeOf } from './i18n'
+import { i18n, localeOf } from './i18n'
 
 export const EMPTY = '—'
 
 type Nullable<T> = T | null | undefined
 type Locale = 'vi-VN' | 'en-US'
+
+/** The UI language decides decimal and thousands separators for every number we print. */
+function currentLocale(): Locale {
+  return localeOf(i18n.language)
+}
 
 /**
  * Formatting engine. Pure functions take explicit currency/locale; components use
@@ -68,13 +73,36 @@ export function formatCompactNumber(value: Nullable<number>, locale: Locale = 'e
 }
 
 /**
- * Signed percentage: +2.35%, -0.40%, 0.00%.
- * Dot decimals in both languages — the deliberate house convention (see DESIGN.md).
+ * Signed percentage: +2.35%, −0.40% — separator follows the active locale (+11,91% in vi).
+ * A value that rounds to zero drops the sign: "-0,00%" reads as a loss that is not there.
  */
-export function formatPercent(value: Nullable<number>, fractionDigits = 2): string {
+export function formatPercent(
+  value: Nullable<number>,
+  fractionDigits = 2,
+  locale: Locale = currentLocale(),
+): string {
   if (value == null || !Number.isFinite(value)) return EMPTY
-  const sign = value > 0 ? '+' : ''
-  return `${sign}${value.toFixed(fractionDigits)}%`
+  const rounded = Number(value.toFixed(fractionDigits))
+  const body = new Intl.NumberFormat(locale, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(rounded === 0 ? 0 : rounded)
+  if (rounded === 0) return `${body}%`
+  const sign = rounded > 0 ? '+' : ''
+  return `${sign}${body}%`
+}
+
+/** Unsigned decimal with locale separators: 31,28 / 1,00 / 0,003122. */
+export function formatDecimal(
+  value: Nullable<number>,
+  fractionDigits = 2,
+  locale: Locale = currentLocale(),
+): string {
+  if (value == null || !Number.isFinite(value)) return EMPTY
+  return new Intl.NumberFormat(locale, {
+    minimumFractionDigits: fractionDigits,
+    maximumFractionDigits: fractionDigits,
+  }).format(value)
 }
 
 export function formatDate(
@@ -108,6 +136,24 @@ export function formatDateTime(
     hour12: false,
     ...(timeZone ? { timeZone } : {}),
   })}`
+}
+
+/** Locale 24h clock: 14:32:05 / 14:32:05. */
+export function formatTime(
+  value: Nullable<string | Date>,
+  locale: Locale = 'en-US',
+  timeZone?: string,
+): string {
+  if (!value) return EMPTY
+  const date = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(date.getTime())) return EMPTY
+  return date.toLocaleTimeString(locale, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+    ...(timeZone ? { timeZone } : {}),
+  })
 }
 
 /** Relative time from now: "2 minutes ago" / "2 phút trước". */
@@ -152,9 +198,9 @@ export function formatUsdString(value: Nullable<string>, locale: Locale = 'en-US
     maximumFractionDigits: 2,
   }).format(amount)
 }
-/** Direction of a change, used for coloring. */
+/** Direction of a change, used for coloring. A change that displays as 0.00% is flat. */
 export function trendOf(value: Nullable<number>): 'up' | 'down' | 'flat' {
-  if (value == null || value === 0 || !Number.isFinite(value)) return 'flat'
+  if (value == null || !Number.isFinite(value) || Math.abs(value) < 0.005) return 'flat'
   return value > 0 ? 'up' : 'down'
 }
 
@@ -174,6 +220,8 @@ export type Formatters = {
   date: (value: Nullable<string>) => string
   /** Locale date + 24h time: Nov 5, 2026, 14:32 */
   dateTime: (value: Nullable<string>) => string
+  /** Locale 24h clock: 14:32:05 */
+  time: (value: Nullable<string | Date>) => string
   /** Relative time: "2 minutes ago" / "2 phút trước" */
   relativeTime: (value: Nullable<string>) => string
 }
@@ -200,9 +248,10 @@ export function useFormat(timeZone?: string): Formatters {
           : formatCompactCurrency(money(valueUsd), currency, locale),
       compactNumber: (value) => formatCompactNumber(value, locale),
       number: (value) => formatNumber(value, locale),
-      percent: (value, fractionDigits) => formatPercent(value, fractionDigits),
+      percent: (value, fractionDigits) => formatPercent(value, fractionDigits, locale),
       date: (value) => formatDate(value, locale, timeZone),
       dateTime: (value) => formatDateTime(value, locale, timeZone),
+      time: (value) => formatTime(value, locale, timeZone),
       relativeTime: (value) => formatRelativeTime(value, locale),
     }
   }, [currency, locale, rates, timeZone])

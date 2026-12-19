@@ -177,12 +177,19 @@ export function WithdrawForm({
           )}
         </div>
         {asset && (
-          <p className="text-xs text-muted-foreground tabular-nums">
-            {t('wallet.withdraw.balance')}: <span className="tabular-nums">{available}</span>{' '}
-            {asset.assetCode} · {t('wallet.withdraw.fee')}:{' '}
-            <span className="tabular-nums">{asset.withdrawFee}</span> {asset.assetCode} ·{' '}
-            {t('wallet.withdraw.min')}: <span className="tabular-nums">{asset.minWithdraw}</span>{' '}
-            {asset.assetCode}
+          <p className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-muted-foreground">
+            <span>
+              {t('wallet.withdraw.balance')}: <span className="tabular-nums">{available}</span>{' '}
+              {asset.assetCode}
+            </span>
+            <span>
+              {t('wallet.withdraw.fee')}:{' '}
+              <span className="tabular-nums">{asset.withdrawFee}</span> {asset.assetCode}
+            </span>
+            <span>
+              {t('wallet.withdraw.min')}: <span className="tabular-nums">{asset.minWithdraw}</span>{' '}
+              {asset.assetCode}
+            </span>
           </p>
         )}
         {amountError && (

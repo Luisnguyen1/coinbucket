@@ -44,7 +44,6 @@ export function CoinIcon({ src, symbol, slug, className }: CoinIconProps) {
       <img
         src={localSrc}
         alt=""
-        loading="lazy"
         decoding="async"
         aria-hidden
         draggable={false}
@@ -59,7 +58,6 @@ export function CoinIcon({ src, symbol, slug, className }: CoinIconProps) {
       <img
         src={src}
         alt=""
-        loading="lazy"
         decoding="async"
         aria-hidden
         draggable={false}

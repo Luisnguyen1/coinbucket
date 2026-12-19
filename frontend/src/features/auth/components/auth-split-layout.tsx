@@ -1,126 +1,92 @@
 import { Link } from '@tanstack/react-router'
-import { Coins, Lock, ShieldCheck } from 'lucide-react'
-import { motion, useReducedMotion, type Variants } from 'motion/react'
+import { Coins } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 
+import { LanguageSwitcher } from '@/components/layout/language-switcher'
+import { useThemeStore } from '@/lib/theme'
+
+/** Matches Tailwind's `lg` breakpoint; the brand panel only exists from here up. */
+const WIDE_QUERY = '(min-width: 1024px)'
+
+function useMediaQuery(query: string) {
+  const [matches, setMatches] = useState(() =>
+    typeof window === 'undefined' ? false : window.matchMedia(query).matches,
+  )
+  useEffect(() => {
+    const media = window.matchMedia(query)
+    const onChange = () => setMatches(media.matches)
+    onChange()
+    media.addEventListener('change', onChange)
+    return () => media.removeEventListener('change', onChange)
+  }, [query])
+  return matches
+}
+
 /**
- * Auth split screen (Persuade mode): form on the left, brand panel on the right.
- * The brand panel is the page's single continuous element (slow coin float) and
- * carries exactly one entrance choreography, both disabled under reduced motion.
+ * Brand panel beside the form on wide screens (CB4-10). The moving background is a
+ * self-made canvas loop of candles and a price line (`public/media/auth-bg.*`).
+ * Phones never request the video: it only mounts above `lg`, in the dark theme, and
+ * with motion allowed. The light theme keeps its own static poster so a dark block
+ * never sits in the middle of a light page.
  */
-
-const stack: Variants = {
-  hidden: {},
-  show: { transition: { staggerChildren: 0.07 } },
-}
-
-const item: Variants = {
-  hidden: { opacity: 0, y: 10 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.3, ease: 'easeOut' } },
-}
-
-/** Floating coin glyph: one real brand asset drifting within the glow field. */
-function FloatingCoin({
-  src,
-  className,
-  duration,
-  drift,
-}: {
-  src: string
-  className?: string
-  duration: number
-  drift: number
-}) {
-  const reduce = useReducedMotion()
-  return (
-    <motion.img
-      src={src}
-      alt=""
-      loading="eager"
-      aria-hidden
-      className={className}
-      animate={reduce ? undefined : { y: [-drift, drift] }}
-      transition={
-        reduce
-          ? undefined
-          : { duration, repeat: Infinity, repeatType: 'mirror', ease: 'easeInOut' }
-      }
-    />
-  )
-}
-
-/** The right half: deep background wash, one amber glow, real coin art, real copy. */
-function BrandPanel() {
+function AuthBrandPanel() {
   const { t } = useTranslation()
-  const reduce = useReducedMotion()
+  const theme = useThemeStore((s) => s.theme)
+  const isWide = useMediaQuery(WIDE_QUERY)
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const showVideo = isWide && theme === 'dark' && !reduceMotion
+  if (!isWide) return null
 
   return (
-    <motion.aside
-      aria-hidden={false}
-      className="relative hidden w-[44%] shrink-0 overflow-hidden border-l lg:flex xl:w-[48%]"
-      initial={reduce ? undefined : { opacity: 0 }}
-      animate={reduce ? undefined : { opacity: 1 }}
-      transition={reduce ? undefined : { duration: 0.35, ease: 'easeOut' }}
-    >
-      {/* Deep wash: card tone fading into the page background. */}
+    <div className="relative hidden h-full overflow-hidden rounded-2xl border bg-background lg:block">
+      {showVideo ? (
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          preload="metadata"
+          poster="/media/auth-bg-poster.webp"
+          aria-hidden
+          className="absolute inset-0 size-full object-cover"
+        >
+          <source src="/media/auth-bg.webm" type="video/webm" />
+          <source src="/media/auth-bg.mp4" type="video/mp4" />
+        </video>
+      ) : (
+        <img
+          src={
+            theme === 'dark' ? '/media/auth-bg-poster.webp' : '/media/auth-bg-poster-light.webp'
+          }
+          alt=""
+          aria-hidden
+          className="absolute inset-0 size-full object-cover"
+        />
+      )}
+      {/* Bottom scrim keeps the sentence readable on top of the moving chart. */}
       <div
         aria-hidden
-        className="absolute inset-0 bg-[linear-gradient(168deg,var(--card)_0%,var(--background)_72%)]"
+        className="absolute inset-0 bg-linear-to-t from-background/90 via-background/30 to-transparent"
       />
-      {/* The page's single ambient brand glow (4–8% primary). */}
-      <div
-        aria-hidden
-        className="absolute inset-0 bg-[radial-gradient(58%_46%_at_62%_26%,color-mix(in_oklab,var(--primary)_7%,transparent)_0%,transparent_72%)]"
-      />
-
-      <div className="relative flex w-full flex-col justify-between p-10 xl:p-14">
-        {/* Coin composition — three real brand glyphs, slow drift. */}
-        <div className="relative flex flex-1 items-center justify-center py-10">
-          <FloatingCoin
-            src="/coins/bitcoin.svg"
-            duration={6.5}
-            drift={9}
-            className="size-24 opacity-90 drop-shadow-[0_18px_36px_oklch(0_0_0/0.35)] xl:size-28"
-          />
-          <FloatingCoin
-            src="/coins/ethereum.svg"
-            duration={7.5}
-            drift={12}
-            className="absolute bottom-[24%] left-[18%] size-16 opacity-80 drop-shadow-[0_14px_28px_oklch(0_0_0/0.3)] xl:size-20"
-          />
-          <FloatingCoin
-            src="/coins/solana.svg"
-            duration={8.5}
-            drift={7}
-            className="absolute top-[28%] right-[16%] size-12 opacity-70 xl:size-14"
-          />
-        </div>
-
-        {/* One real product fact — no invented claims. */}
-        <p className="max-w-sm text-balance text-lg leading-snug font-medium xl:text-xl">
-          {t('auth.brand.fact')}
+      <div className="relative flex h-full flex-col justify-end p-10">
+        <span className="flex size-10 items-center justify-center rounded-xl bg-primary/15 text-primary">
+          <Coins className="size-5" aria-hidden />
+        </span>
+        <p className="mt-4 text-2xl font-semibold tracking-tight text-foreground">CoinBucket</p>
+        <p className="mt-2 max-w-xs text-sm leading-relaxed text-muted-foreground">
+          {t('auth.brandPanel.tagline')}
         </p>
-
-        {/* Factual trust microcopy (token handling matches the app's real auth design). */}
-        <div className="mt-8 flex flex-col gap-2 border-t pt-5">
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <Lock aria-hidden className="size-3.5 shrink-0 text-primary" />
-            {t('auth.brand.trustTokens')}
-          </span>
-          <span className="flex items-center gap-2 text-xs text-muted-foreground">
-            <ShieldCheck aria-hidden className="size-3.5 shrink-0 text-primary" />
-            {t('auth.brand.trustTwoFactor')}
-          </span>
-        </div>
       </div>
-    </motion.aside>
+    </div>
   )
 }
 
 /**
- * Full-viewport auth page: brand row, benefit heading, the form (children),
- * quiet footer — and the brand panel on wide screens.
+ * Auth shell: on phones a single centred column; from `lg` the form sits in the left
+ * column and a rounded brand panel fills the right half. Brand row, form and language
+ * switch stay exactly as they were — only the panel around them is new (CB4-10).
  */
 export function AuthSplitLayout({
   title,
@@ -128,19 +94,14 @@ export function AuthSplitLayout({
   children,
 }: {
   title: string
-  description: string
+  /** Optional supporting line; the H1 alone is enough on most forms. */
+  description?: string
   children: ReactNode
 }) {
-  const { t } = useTranslation()
-  const reduce = useReducedMotion()
-
   return (
-    <div className="flex min-h-svh bg-background">
-      <motion.div
-        className="flex min-w-0 flex-1 flex-col px-6 py-6 sm:px-10 lg:py-8"
-        {...(reduce ? {} : { variants: stack, initial: 'hidden', animate: 'show' })}
-      >
-        <motion.div variants={item} className="flex items-center">
+    <div className="grid min-h-svh grid-cols-1 bg-background lg:grid-cols-2">
+      <div className="flex min-w-0 flex-col px-6 py-6 lg:px-12 lg:py-8">
+        <div className="flex items-center justify-between gap-4">
           <Link
             to="/"
             className="flex items-center gap-2.5 rounded-md focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
@@ -153,24 +114,21 @@ export function AuthSplitLayout({
             </span>
             <span className="text-base font-semibold tracking-tight">CoinBucket</span>
           </Link>
-        </motion.div>
+          <LanguageSwitcher />
+        </div>
 
         <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-10">
-          <motion.div variants={item}>
-            <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-balance">{title}</h1>
+          {description ? (
             <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{description}</p>
-          </motion.div>
-          <motion.div variants={item} className="mt-8">
-            {children}
-          </motion.div>
+          ) : null}
+          <div className="mt-7">{children}</div>
         </main>
+      </div>
 
-        <motion.footer variants={item} className="text-xs text-muted-foreground">
-          {t('auth.brand.footer')}
-        </motion.footer>
-      </motion.div>
-
-      <BrandPanel />
+      <div className="hidden p-8 lg:block">
+        <AuthBrandPanel />
+      </div>
     </div>
   )
 }

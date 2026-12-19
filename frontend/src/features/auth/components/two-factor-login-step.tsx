@@ -151,7 +151,7 @@ export function TwoFactorLoginStep({ challenge, onBack, onSuccess }: Props) {
                 }
               }}
             >
-              Use passkey
+              {t('auth.login.passkeySignIn')}
             </Button>
           )}
           <p id="two-factor-otp-label" className="text-sm font-medium">

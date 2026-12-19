@@ -1,24 +1,35 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { CircleCheck, MailWarning } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { z } from 'zod'
 
 import { Button, buttonVariants } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { AuthSplitLayout } from '@/features/auth/components/auth-split-layout'
 import { useAuth, useResendVerification, useVerifyEmail } from '@/features/auth/hooks/use-auth'
 import { ApiError } from '@/lib/api/client'
+import { seoMeta } from '@/lib/seo'
 
+// Optional so a direct visit shows the calm "invalid link" card instead of the router
+// error screen; the API still validates both values.
 const searchSchema = z.object({
-  userId: z.uuid(),
-  token: z.string().min(1),
+  userId: z.uuid().optional(),
+  token: z.string().min(1).optional(),
 })
 
 export const Route = createFileRoute('/verify-email')({
   validateSearch: searchSchema,
+  head: () =>
+    seoMeta({
+      title: 'Xác thực email | CoinBucket',
+      description: 'Xác nhận địa chỉ email cho tài khoản CoinBucket của bạn.',
+      noIndex: true,
+    }),
   component: VerifyEmailPage,
 })
 
 function VerifyEmailPage() {
+  const { t } = useTranslation()
   const { userId, token } = Route.useSearch()
   const { status } = useAuth()
   const verify = useVerifyEmail()
@@ -28,7 +39,7 @@ function VerifyEmailPage() {
 
   useEffect(() => {
     // StrictMode mounts effects twice in development; the token must only be consumed once.
-    if (started.current) return
+    if (started.current || !userId || !token) return
     started.current = true
     verify.mutate({ userId, token })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once for this link
@@ -38,75 +49,66 @@ function VerifyEmailPage() {
     setResendMessage(null)
     try {
       await resend.mutateAsync()
-      setResendMessage('A new verification link is on its way.')
+      setResendMessage(t('auth.verify.resendSent'))
     } catch {
-      setResendMessage('Could not send a new link. Please try again later.')
+      setResendMessage(t('auth.verify.resendFailed'))
     }
   }
 
-  return (
-    <div className="flex justify-center py-10">
-      <Card className="w-full max-w-md">
-        {verify.isSuccess ? (
-          <>
-            <CardHeader>
-              <CircleCheck className="size-8 text-up" />
-              <CardTitle className="text-xl">Email verified</CardTitle>
-              <CardDescription>
-                Your email address is confirmed. You can now use every account feature.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Link to="/" className={buttonVariants()}>
-                Back to markets
-              </Link>
-            </CardContent>
-          </>
-        ) : verify.isError ? (
-          <>
-            <CardHeader>
-              <MailWarning className="size-8 text-destructive" />
-              <CardTitle className="text-xl">We could not verify this link</CardTitle>
-              <CardDescription>
-                {verify.error instanceof ApiError && verify.error.status === 400
-                  ? 'The link is invalid or has expired.'
-                  : verify.error.message}
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-3">
-              {status === 'authenticated' ? (
-                <>
-                  <Button onClick={onResend} disabled={resend.isPending}>
-                    {resend.isPending ? 'Sending…' : 'Send a new link'}
-                  </Button>
-                  {resendMessage && (
-                    <p className="text-sm text-muted-foreground" role="status">
-                      {resendMessage}
-                    </p>
-                  )}
-                </>
-              ) : (
-                <p className="text-sm text-muted-foreground">
-                  Log in with the same account to request a new verification email.
+  if (verify.isSuccess) {
+    return (
+      <AuthSplitLayout
+        title={t('auth.verify.verifiedTitle')}
+        description={t('auth.verify.verifiedDescription')}
+      >
+        <CircleCheck className="size-8 text-up" />
+        <Link to="/" className={buttonVariants({ className: 'mt-7' })}>
+          {t('auth.verify.backToMarkets')}
+        </Link>
+      </AuthSplitLayout>
+    )
+  }
+
+  if (verify.isError || !userId || !token) {
+    return (
+      <AuthSplitLayout
+        title={t('auth.verify.errorTitle')}
+        description={
+          !userId || !token || (verify.error instanceof ApiError && verify.error.status === 400)
+            ? t('auth.verify.errorInvalid')
+            : t('auth.verify.errorFailed')
+        }
+      >
+        <MailWarning className="size-8 text-destructive" />
+        <div className="mt-7 grid gap-3">
+          {status === 'authenticated' ? (
+            <>
+              <Button onClick={onResend} disabled={resend.isPending}>
+                {resend.isPending ? t('auth.verify.sending') : t('auth.verify.resend')}
+              </Button>
+              {resendMessage && (
+                <p className="text-sm text-muted-foreground" role="status">
+                  {resendMessage}
                 </p>
               )}
-              <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
-                Go to log in
-              </Link>
-            </CardContent>
-          </>
-        ) : (
-          <>
-            <CardHeader>
-              <CardTitle className="text-xl">Verifying your email…</CardTitle>
-              <CardDescription>This only takes a moment.</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="h-2 w-full animate-pulse rounded bg-muted" />
-            </CardContent>
-          </>
-        )}
-      </Card>
-    </div>
+            </>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('auth.verify.loginHint')}</p>
+          )}
+          <Link to="/login" className={buttonVariants({ variant: 'outline' })}>
+            {t('auth.verify.goToLogin')}
+          </Link>
+        </div>
+      </AuthSplitLayout>
+    )
+  }
+
+  return (
+    <AuthSplitLayout
+      title={t('auth.verify.verifyingTitle')}
+      description={t('auth.verify.verifyingDescription')}
+    >
+      <div className="mt-7 h-2 w-full animate-pulse rounded bg-muted" />
+    </AuthSplitLayout>
   )
 }

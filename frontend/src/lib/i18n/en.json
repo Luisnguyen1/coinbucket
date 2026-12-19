@@ -7,7 +7,18 @@
     "currency": "Display currency",
     "liveFeed": "Real-time price feed",
     "switchToLightTheme": "Switch to light theme",
-    "switchToDarkTheme": "Switch to dark theme"
+    "switchToDarkTheme": "Switch to dark theme",
+    "theme": "Theme",
+    "themeSystem": "System",
+    "themeLight": "Light",
+    "themeDark": "Dark",
+    "loading": "Loading…",
+    "loadErrorTitle": "This page could not load",
+    "loadErrorBody": "Something went wrong while loading the content. Try again, or go back to markets.",
+    "retry": "Try again",
+    "close": "Close",
+    "none": "None",
+    "noData": "No data yet"
   },
   "nav": {
     "primary": "Primary navigation",
@@ -40,30 +51,18 @@
   "footer": {
     "product": "Product",
     "services": "Tools & Account",
-    "tagline": "Crypto market lookup, multi-coin comparison, watchlist tracking & AI research assistant — non-custodial, informational only.",
+    "tagline": "Non-custodial - for information only.",
     "disclaimer": "Market data is for information only and is not financial advice.",
     "copyright": "© {{year}} CoinBucket — All rights reserved."
   },
   "market": {
     "title": "Cryptocurrency prices",
-    "subtitle": "Live prices by market cap, updated in real time.",
     "hero": {
-      "title": "Crypto Market Lookup & AI Intelligence",
-      "subtitleLive": "Total market cap {{marketCap}} · {{coins}} coins — real-time market intelligence.",
+      "title": "Look up and analyse the crypto market",
       "startTrading": "Start trading",
       "compareCta": "Compare coins",
       "analystCta": "Ask AI Analyst",
-      "complianceBadge": "Non-custodial · Research & lookup only"
-    },
-    "marquee": {
-      "label": "Live market ticker"
-    },
-    "highlights": {
-      "topGainers": "Top Gainers 24h",
-      "topLosers": "Top Losers 24h",
-      "trending": "Trending Lookups",
-      "views24h": "{{count}} views",
-      "empty": "No highlights available yet."
+      "complianceBadge": "Non-custodial — research & lookup only"
     },
     "categories": {
       "all": "All",
@@ -119,19 +118,20 @@
       "compareAction": "Compare with others",
       "askAiAction": "Analyze with AI",
       "overlays": "Chart Overlays",
-      "insufficientData": "Not enough candle data to compute this indicator."
+      "insufficientData": "Not enough candle data to compute this indicator.",
+      "notEnoughData": "Not enough data",
+      "momentum24h": "24h Momentum",
+      "candleBadge": "{{interval}}, {{count}} candles"
     },
     "converter": {
-      "title": "Reference Price Converter",
-      "subtitle": "Instant two-way reference estimate between {{symbol}} and {{currency}}.",
+      "title": "Reference price converter",
       "coinAmount": "Amount ({{symbol}})",
       "fiatAmount": "Converted value ({{currency}})",
       "referenceNote": "Informational reference estimate based on live spot snapshot and display FX rate — not a trading quote.",
       "swapHint": "Type in either field for instant two-way conversion"
     },
     "dca": {
-      "title": "Historical DCA Simulator",
-      "subtitle": "Simulate periodic Dollar-Cost Averaging across the currently loaded candle window.",
+      "title": "Historical DCA simulator",
       "amountPerStep": "Amount per step (USD)",
       "stepsCount": "Executed steps",
       "totalInvested": "Total simulated cost",
@@ -143,7 +143,7 @@
       "insufficient": "Not enough historical candle data to run the DCA simulation."
     },
     "oscillator": {
-      "title": "Momentum Oscillators (RSI / MACD)",
+      "title": "Momentum oscillators (RSI / MACD)",
       "rsiTab": "RSI (14)",
       "macdTab": "MACD (12,26,9)",
       "insufficient": "Not enough candle data to render the oscillator chart."
@@ -152,6 +152,19 @@
       "placeholder": "Search coins…",
       "label": "Search coins"
     },
+    "updatedAt": "Updated {{time}}",
+    "sort": {
+      "label": "Sort",
+      "rank": "Market-cap rank",
+      "price_desc": "Price, high to low",
+      "price_asc": "Price, low to high",
+      "change_desc": "24h gainers",
+      "change_asc": "24h losers",
+      "volume_desc": "24h volume",
+      "market_cap_desc": "Market cap"
+    },
+    "topGainers": "Top gainers",
+    "topLosers": "Top losers",
     "columns": {
       "name": "Name",
       "price": "Price",
@@ -183,6 +196,7 @@
       "statsTitle": "Statistics",
       "chartUnavailable": "Chart unavailable.",
       "noHistory": "Not enough price history yet.",
+      "chartSparse": "Data from {{time}} — only {{count}} candles so far.",
       "notFound": "Coin not found",
       "error": "Something went wrong.",
       "categories": "Categories"
@@ -274,7 +288,6 @@
   },
   "portfolio": {
     "title": "Portfolio",
-    "subtitle": "Your account value and how it moves over time.",
     "valueLabel": "Portfolio value",
     "change24h": "24h",
     "noChange": "No 24h data yet",
@@ -337,7 +350,6 @@
   },
   "watchlist": {
     "title": "Watchlist",
-    "subtitle": "Coins you are tracking.",
     "emptyTitle": "Nothing starred yet",
     "emptyGuestTitle": "Your local list is empty",
     "empty": "Your watchlist is empty. Star coins on the markets page to track them here.",
@@ -348,10 +360,10 @@
     "guestLogin": "Sign in to sync",
     "guestMergedToast": "Watchlist synced to your account.",
     "paper": {
-      "title": "Paper Portfolio Tracker",
+      "title": "Simulated portfolio",
       "subtitle": "Stored locally in your browser (non-custodial) — enter simulated holdings to view total value, allocation weights, and AI insights.",
-      "toggleOn": "Paper Portfolio On",
-      "toggleOff": "Paper Portfolio",
+      "toggleOn": "Simulated portfolio on",
+      "toggleOff": "Open simulated portfolio",
       "quantityLabel": "Simulated qty",
       "valueCol": "Est. Value",
       "allocationCol": "Allocation",
@@ -665,19 +677,15 @@
     }
   },
   "auth": {
-    "unverified": "Unverified",
-    "demoButton": "Try Demo Account",
-    "demoHint": "Instantly explore Watchlist, Price Alerts, and AI Research Analyst without registering.",
-    "demoError": "Could not sign in to the Demo account right now. Please try again.",
-    "brand": {
-      "fact": "Prices straight from the market — real-time data, refreshed every second.",
-      "trustTokens": "Access tokens live in memory only; sessions renew through an HttpOnly cookie.",
-      "trustTwoFactor": "An extra layer of protection with two-factor authentication (TOTP) and recovery codes.",
-      "footer": "CoinBucket — real-time cryptocurrency market data."
+    "brandPanel": {
+      "tagline": "Live prices from the market, updated every second."
     },
+    "unverified": "Unverified",
+    "demoButton": "Try the demo account",
+    "demoHint": "Try watchlists, price alerts and the AI assistant without signing up.",
+    "demoError": "Could not sign in to the Demo account right now. Please try again.",
     "login": {
       "title": "Log in",
-      "description": "Welcome back to CoinBucket.",
       "submit": "Log in",
       "submitting": "Logging in…",
       "noAccount": "No account?",
@@ -688,15 +696,57 @@
       "lockedOut": "This account is temporarily locked after too many failed attempts. It unlocks in 15 minutes.",
       "retryIn": "Try again in {{seconds}}s",
       "passwordReset": "Your password has been reset. Please log in with your new password.",
-      "sessionRevoked": "Your session was revoked. Please sign in again."
+      "sessionRevoked": "Your session was revoked. Please sign in again.",
+      "passkeySignIn": "Sign in with passkey"
     },
     "register": {
       "title": "Create account",
-      "description": "Track markets and build your watchlist.",
       "submit": "Create account",
       "submitting": "Creating account…",
       "hasAccount": "Already registered?",
       "signUpWithGoogle": "Sign up with Google"
+    },
+    "forgot": {
+      "title": "Forgot password",
+      "description": "We will email you a link to choose a new password.",
+      "submit": "Send reset link",
+      "submitting": "Sending…",
+      "remembered": "Remembered it?",
+      "sentTitle": "Check your email",
+      "sentDescription": "If the email exists, you will receive a reset link within a few minutes. Check your spam folder if it does not arrive.",
+      "backToLogin": "Back to log in"
+    },
+    "reset": {
+      "title": "Choose a new password",
+      "description": "Choose a new password for your account.",
+      "newPassword": "New password",
+      "confirmPassword": "Confirm new password",
+      "submit": "Set new password",
+      "saving": "Saving…",
+      "expiredTitle": "This link is no longer valid",
+      "expiredDescription": "The link has expired or has already been used. Request a new one to reset your password.",
+      "requestNew": "Request a new link"
+    },
+    "verify": {
+      "verifiedTitle": "Email verified",
+      "verifiedDescription": "Your email address is confirmed. You can now use every account feature.",
+      "backToMarkets": "Back to markets",
+      "errorTitle": "We could not verify this link",
+      "errorInvalid": "The link is invalid or has expired.",
+      "errorFailed": "Verification failed. Please try again later or request a new link.",
+      "resend": "Send a new link",
+      "sending": "Sending…",
+      "resendSent": "A new verification link is on its way.",
+      "resendFailed": "Could not send a new link. Please try again later.",
+      "loginHint": "Log in with the same account to request a new verification email.",
+      "goToLogin": "Go to log in",
+      "verifyingTitle": "Verifying your email…",
+      "verifyingDescription": "This only takes a moment."
+    },
+    "checkEmail": {
+      "title": "Check your email",
+      "sentTo": "We sent a verification link to this address:",
+      "expires": "The link expires in 24 hours. If you do not see the message, check your spam folder."
     },
     "fields": {
       "email": "Email",
@@ -704,21 +754,24 @@
       "displayName": "Display name",
       "confirmPassword": "Confirm password",
       "showPassword": "Show password",
-      "hidePassword": "Hide password"
+      "hidePassword": "Hide password",
+      "passwordHint": "Minimum 12 characters. A memorable phrase is recommended."
     },
     "errors": {
       "emailInvalid": "Enter a valid email",
       "passwordRequired": "Password is required",
       "displayNameMin": "At least 2 characters",
       "displayNameMax": "At most 50 characters",
-      "passwordMin": "At least 8 characters",
+      "passwordMin": "At least 12 characters.",
+      "passwordMax": "At most 128 characters.",
       "passwordsNoMatch": "Passwords do not match",
+      "rateLimited": "You have tried too many times. Please try again in {{seconds}} seconds.",
       "network": "Network error. Please try again.",
       "generic": "Something went wrong. Please try again."
     },
     "twoFactor": {
       "title": "Two-factor authentication",
-      "description": "Enter the code from your authenticator app (TOTP) or a recovery code.",
+      "description": "Enter the code from your authenticator app or a recovery code.",
       "codeLabel": "Authentication code",
       "submit": "Verify",
       "back": "Back",
@@ -744,7 +797,6 @@
   },
   "account": {
     "title": "Account",
-    "subtitle": "Manage your security, notifications and personal settings.",
     "nav": {
       "label": "Account navigation",
       "heading": "Settings",
@@ -776,7 +828,8 @@
       "prevPage": "Prev",
       "nextPage": "Next",
       "copyLabel": "Copy {{label}}",
-      "done": "Done"
+      "done": "Done",
+      "showMore": "Show {{count}} more"
     },
     "verifyEmail": {
       "title": "Verify your email",
@@ -787,12 +840,28 @@
       "resent": "Verification email resent.",
       "resendFailed": "Could not send the email. Please try again in a few minutes."
     },
+    "passkeys": {
+      "title": "Passkeys",
+      "description": "Sign in with a device-bound credential — passkeys resist phishing.",
+      "add": "Add passkey",
+      "addTitle": "Add a passkey",
+      "nameLabel": "Passkey name",
+      "empty": "No passkeys yet.",
+      "created": "Created {{date}}",
+      "lastUsed": "Last used {{date}}",
+      "remove": "Remove",
+      "continue": "Continue",
+      "working": "Working…",
+      "added": "Passkey added.",
+      "addFailed": "Could not add the passkey.",
+      "removed": "Passkey removed.",
+      "removeFailed": "Could not remove the passkey."
+    },
     "security": {
       "title": "Security",
-      "description": "Protect your account with two-factor authentication, session control and an anti-phishing code.",
       "twoFactor": {
         "title": "Two-factor authentication (2FA)",
-        "description": "A second layer of sign-in protection using an authenticator app (TOTP).",
+        "description": "A second layer of sign-in protection using an authenticator app.",
         "status": "Status:",
         "enabled": "On",
         "disabled": "Off",
@@ -828,9 +897,16 @@
         "lowCodes": "Generate a new set before you run out. Each code works only once.",
         "codeOrRecoveryLabel": "Authenticator code or recovery code"
       },
+      "changePassword": {
+        "currentPassword": "Current password",
+        "currentRequired": "Current password is required",
+        "incorrectCurrent": "The current password is incorrect",
+        "submit": "Change password",
+        "submitting": "Changing…",
+        "saved": "Password changed. All other devices have been signed out."
+      },
       "sessions": {
         "title": "Active sessions",
-        "description": "Devices currently signed in to your account.",
         "device": "Device",
         "ip": "IP address",
         "lastUsed": "Last active",
@@ -851,11 +927,14 @@
         "allRevokedToast": "All devices signed out.",
         "revokeFailed": "Could not sign out the session. Please try again.",
         "empty": "No active sessions.",
-        "hint": "If you don't recognize a device, sign it out and change your password immediately."
+        "showMore": "Show {{count}} more sessions",
+        "showLess": "Show less",
+        "hint": "If you don't recognize a device, sign it out and change your password immediately.",
+        "thisMachine": "This device",
+        "localNetwork": "Local network"
       },
       "loginHistory": {
         "title": "Login history",
-        "description": "Recent sign-in attempts on your account.",
         "time": "Time",
         "device": "Device",
         "ip": "IP address",
@@ -863,6 +942,7 @@
         "success": "Success",
         "failure": "Failed",
         "empty": "No sign-ins recorded yet.",
+        "latestOnly": "Showing the {{count}} most recent sign-ins.",
         "location": "Location",
         "failureReasons": {
           "unknown": "Unknown reason",
@@ -1196,6 +1276,7 @@
       "theme": "Theme",
       "themeSystem": "Match operating system",
       "timeZone": "Time zone",
+      "timeZonePlaceholder": "Choose a time zone",
       "reset": "Reset"
     },
     "privacy": {
@@ -1489,7 +1570,6 @@
   },
   "settings": {
     "title": "Settings",
-    "sidebarHint": "Manage your profile and sign-in sessions.",
     "profile": {
       "nav": "Profile",
       "title": "Profile",
@@ -1505,7 +1585,6 @@
     "sessions": {
       "nav": "Sign-in sessions",
       "title": "Sign-in sessions",
-      "description": "Review devices signed in to your account and revoke access.",
       "loginHistoryLink": "View login history"
     },
     "loginHistory": {
@@ -1515,8 +1594,7 @@
     }
   },
   "compare": {
-    "title": "Compare Cryptocurrencies",
-    "subtitle": "Compare historical performance, technical metrics, return correlation, and market-cap scenarios across up to 4 coins.",
+    "title": "Compare coins",
     "selectCoins": "Select coins to compare",
     "addCoinPlaceholder": "Add a coin (BTC, ETH, SOL…)",
     "presetsLabel": "Quick presets",
@@ -1527,16 +1605,18 @@
     "modeBase100": "Base 100",
     "chartTitle": "Price Performance Comparison",
     "matrixTitle": "Metric Comparison Matrix",
+    "metricColumn": "Metric",
+    "hiddenMetrics": "{{count}} metrics without enough data",
     "correlationTitle": "Return Correlation Matrix",
     "correlationSubtitle": "Pearson correlation coefficient on period returns (-1 to +1).",
-    "simulatorTitle": "Market Cap Simulator (What-If)",
+    "simulatorTitle": "Market-cap simulation (what-if)",
     "simulatorSubtitle": "Estimate implied price if one coin reached another coin's market cap.",
     "simulatorIf": "If",
     "simulatorHadMcapOf": "had the market cap of",
     "simulatorImpliedPrice": "Implied price",
     "simulatorMultiplier": "Multiplier",
     "askAiCompare": "Ask AI to compare",
-    "radarTitle": "Multi-Dimensional Radar (0–100)",
+    "radarTitle": "Multi-axis radar chart (0–100)",
     "radarSubtitle": "Normalized scoring across 5 pillars: Momentum, Trend, Liquidity, Stability, and Supply Scarcity.",
     "dimMomentum": "Momentum",
     "dimTrend": "Trend",
@@ -1562,7 +1642,8 @@
       "sharpe": "Sharpe Ratio",
       "rsi14": "RSI (14)",
       "trend": "Trend"
-    }
+    },
+    "correlationInsufficient": "Not enough data to compute correlation between these coins."
   },
   "agent": {
     "title": "AI Copilot",
@@ -1646,9 +1727,8 @@
     }
   },
   "analyst": {
-    "title": "AI Research Analyst",
-    "subtitle": "Deep-dive research grounded in live CoinBucket prices, technical indicators, and market context.",
-    "drawerTitle": "Ask AI Analyst",
+    "title": "AI research assistant",
+    "drawerTitle": "Ask the AI assistant",
     "drawerSubtitle": "Quick research grounded in live market data",
     "openFullWorkspace": "Open full workspace",
     "focusCoinsLabel": "Focus coins",
@@ -1667,12 +1747,18 @@
     "groundedTitle": "Grounded Live Context",
     "groundedSubtitle": "Every response is grounded with live CoinBucket metrics.",
     "welcomeTitle": "Start a research session with CoinBucket AI",
-    "welcomeDesc": "Pick focus coins, choose a methodology, and ask your question. All insights are strictly informational.",
+    "welcomeDesc": "Pick focus coins, choose an analysis method and ask a question.",
     "inputPlaceholder": "Ask about price trend, RSI/MACD signals, valuation comparison, or risk factors…",
     "send": "Send",
     "sending": "Analyzing…",
+    "thinking": "Reading market data…",
+    "errorReply": "No response yet. Check your connection and try again.",
+    "dataSource": "Source: CoinBucket data",
+    "dataUpdated": "updated {{time}}",
+    "modelMenu": "Choose AI model",
     "newChat": "New session",
     "historyTitle": "Session History",
+    "deleteSession": "Delete session",
     "noHistory": "No saved research sessions yet.",
     "copyReport": "Copy report",
     "copiedToast": "Analysis report copied.",
@@ -1703,12 +1789,16 @@
       "p2": "Compare risk, volatility, and liquidity across BTC, ETH, and SOL",
       "p3": "Evaluate MCap / FDV ratio and ATH drawdown for focus coins",
       "p4": "Summarize current market regime and leading sector narratives"
-    }
+    },
+    "metricVol": "Volatility",
+    "metricLiq": "Liquidity",
+    "metricScore": "Score",
+    "metricSupport": "Support",
+    "metricResistance": "Resistance"
   },
   "insights": {
-    "title": "Market Intelligence & Signals",
-    "subtitle": "Real-time market sentiment index, breadth balance, liquidity leaders, and sector performance.",
-    "sentimentTitle": "Market Sentiment Index",
+    "title": "Market overview and signals",
+    "sentimentTitle": "Market sentiment index",
     "sentimentSubtitle": "Quantitative composite of market breadth, BTC momentum, volatility stability, and liquidity.",
     "sentimentScore": "Sentiment score",
     "regime_extreme_fear": "Extreme Fear",
@@ -1716,23 +1806,23 @@
     "regime_neutral": "Neutral",
     "regime_greed": "Greed",
     "regime_extreme_greed": "Extreme Greed",
-    "breadthTitle": "Market Breadth (24h)",
+    "breadthTitle": "Market breadth (24h)",
     "advancers": "Advancers",
     "decliners": "Decliners",
     "unchanged": "Unchanged",
     "weightedChange": "MCap-weighted 24h",
-    "componentsTitle": "Sentiment Components",
+    "componentsTitle": "Sentiment index components",
     "compBreadth": "Market breadth",
     "compMomentum": "BTC momentum",
     "compVolatility": "Volatility stability",
     "compLiquidity": "Market liquidity",
-    "liquidityLeadersTitle": "Top Liquidity Leaders",
+    "liquidityLeadersTitle": "Top liquidity leaders",
     "liquidityLeadersDesc": "Coins with the highest 24h Volume-to-Market Cap turnover ratios.",
     "liquidityCol": "Turnover (Vol/MCap)",
-    "sectorsTitle": "Sector & Category Performance",
+    "sectorsTitle": "Sector / portfolio performance",
     "sectorsDesc": "Click any sector to filter the markets table by that category.",
     "coinCount": "Coins",
-    "askAiMarket": "Ask AI about Market Overview"
+    "askAiMarket": "Ask the AI assistant about the market"
   },
   "compliance": {
     "badge": "Research & Market Lookup Only",
@@ -1740,12 +1830,11 @@
     "description": "CoinBucket operates strictly as a non-custodial crypto market lookup, technical analytics, multi-coin comparison, and AI research assistant platform (no custody, payments, or exchange execution).",
     "goMarkets": "Back to Markets",
     "goCompare": "Compare Coins",
-    "goScreener": "Technical Screener",
+    "goScreener": "Technical screener",
     "goAnalyst": "AI Analyst"
   },
   "screener": {
-    "title": "Quantitative & Technical Screener",
-    "subtitle": "Filter cryptocurrencies by RSI(14) zone, MACD momentum state, composite trend signal, liquidity tier, and sector.",
+    "title": "Technical and quantitative screener",
     "rsiFilter": "RSI (14) Zone",
     "macdFilter": "MACD State",
     "trendFilter": "Trend Signal",
@@ -1765,6 +1854,7 @@
     "trendBearish": "Bearish",
     "trendStrongBearish": "Strong Bearish",
     "resetFilters": "Reset filters",
+    "filtersToggle": "Filters ({{count}})",
     "matchedCount": "{{count}} coins matched",
     "askAiTop": "Analyze Top Results with AI",
     "compareSelected": "Compare Selected ({{count}})",
@@ -1780,6 +1870,15 @@
       "liquidity": "Liquidity",
       "athDrawdown": "ATH Drawdown",
       "score": "Score & Trend"
-    }
+    },
+    "indicatorNoData": "Not enough candle data to compute RSI/MACD."
+  },
+  "errors": {
+    "sessionExpired": "Your session expired. Sign in again to continue.",
+    "forbidden": "You do not have access to this area.",
+    "notFound": "This item no longer exists.",
+    "rateLimited": "Too many requests. Wait a moment and try again.",
+    "server": "The server could not answer. Try again shortly.",
+    "network": "Could not reach the server. Check your connection."
   }
 }

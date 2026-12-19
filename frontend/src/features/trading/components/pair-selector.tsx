@@ -16,13 +16,14 @@ import type { PairTicker, TradingPair } from '../api/types'
 import { decimalsOfIncrement, percentOf } from '../lib/math'
 import { useAllPairTickers, useTradingPairs } from '../hooks/use-trading-queries'
 import { useFavoritePairs } from '../hooks/use-favorite-pairs'
+import { formatDecimal } from '@/lib/format'
 import { cn } from '@/lib/utils'
 import { AssetIcon } from './asset-icon'
 
 /** Change cell: green/red by sign, dot-decimals both languages (house convention). */
 function ChangeCell({ changePercent }: { changePercent: number | null }) {
   // Wire value is already on the percent scale ("1.5" = +1.5%) — no ×100 here.
-  if (changePercent === null) return <span className="text-muted-foreground">—</span>
+  if (changePercent === null) return <span className="text-muted-foreground">Chưa có</span>
   return (
     <span
       className={cn(
@@ -31,7 +32,7 @@ function ChangeCell({ changePercent }: { changePercent: number | null }) {
       )}
     >
       {changePercent > 0 ? '+' : ''}
-      {changePercent.toFixed(2)}%
+      {formatDecimal(changePercent, 2)}%
     </span>
   )
 }

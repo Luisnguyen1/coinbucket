@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
   Check,
+  ChevronDown,
   GitCompareArrows,
   Minus,
   RefreshCw,
@@ -42,7 +43,7 @@ import { CoinIcon } from '@/features/market/components/coin-icon'
 import { CompareTray, type CompareSelectionCoin } from '@/features/market/components/compare-tray'
 import { PriceChange } from '@/features/market/components/price-change'
 import { useCategories } from '@/features/market/hooks/use-market-queries'
-import { EMPTY, formatPercent, useFormat } from '@/lib/format'
+import { EMPTY, formatPercent, useFormat, formatDecimal } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
 
@@ -52,7 +53,7 @@ const MAX_AI_TOP_COINS = 4
 export const Route = createFileRoute('/screener')({
   head: () =>
     seoMeta({
-      title: 'Bộ lọc Kỹ thuật & Định lượng | CoinBucket',
+      title: 'Bộ lọc kỹ thuật và định lượng | CoinBucket',
       description:
         'Sàng lọc tiền mã hóa theo vùng RSI(14), trạng thái MACD, tín hiệu xu hướng, mức thanh khoản và nhóm ngành theo thời gian thực.',
     }),
@@ -127,7 +128,7 @@ function RsiBadge({ rsi14, rsiSignal }: { rsi14: number | null; rsiSignal: strin
 
   return (
     <Badge variant={variant} className="tabular-nums">
-      {rsi14.toFixed(1)}
+      {formatDecimal(rsi14, 1)}
     </Badge>
   )
 }
@@ -185,6 +186,7 @@ function ScreenerPage() {
   const [liquidityTier, setLiquidityTier] = useState<ScreenerLiquidityTier | undefined>(undefined)
   const [category, setCategory] = useState<string | undefined>(undefined)
   const [selectedCompare, setSelectedCompare] = useState<CompareSelectionCoin[]>([])
+  const [filtersOpen, setFiltersOpen] = useState(false)
 
   const params: ScreenerParams = useMemo(
     () => ({
@@ -203,6 +205,12 @@ function ScreenerPage() {
   const coins = useMemo(() => screenerQuery.data?.items ?? [], [screenerQuery.data?.items])
   const totalMatched = screenerQuery.data?.matchedCount ?? coins.length
   const hasActiveFilters = Boolean(rsiZone || macdState || trend || liquidityTier || category)
+  const activeFilterCount = [rsiZone, macdState, trend, liquidityTier, category].filter(
+    Boolean,
+  ).length
+  // A whole column of "—" is noise; hide it and say once why (CB4-9b).
+  const hasRsiValues = coins.some((c) => c.rsi14 != null && Number.isFinite(c.rsi14))
+  const hasMacdValues = coins.some((c) => c.macdState != null)
 
   const selectedCompareSlugs = useMemo(
     () => new Set(selectedCompare.map((c) => c.slug)),
@@ -274,7 +282,6 @@ function ScreenerPage() {
       <div className="enter-up flex flex-wrap items-start justify-between gap-4">
         <div className="flex max-w-2xl flex-col gap-1">
           <h1 className="text-2xl font-semibold tracking-tight">{t('screener.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('screener.subtitle')}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -314,7 +321,52 @@ function ScreenerPage() {
 
       {/* Filter Toolbar */}
       <Card className="enter-up enter-delay-1">
-        <CardContent className="flex flex-col gap-4 pt-5">
+        <CardContent className="flex flex-col gap-4 pt-2 md:pt-5">
+          {/* Phones start with one row; the panel opens on demand, every filter stays inside. */}
+          <div className="flex items-center justify-between gap-2 md:hidden">
+            <button
+              type="button"
+              aria-expanded={filtersOpen}
+              aria-controls="screener-filters"
+              onClick={() => setFiltersOpen((open) => !open)}
+              className="flex min-w-0 flex-1 items-center gap-2 rounded-md py-1 text-sm font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <SlidersHorizontal aria-hidden className="size-4 shrink-0 text-link" />
+              <span className="truncate">
+                {t('screener.filtersToggle', { count: activeFilterCount })}
+              </span>
+              <span className="shrink-0 text-xs font-normal text-muted-foreground tabular-nums">
+                {screenerQuery.isLoading && !screenerQuery.data
+                  ? t('screener.loading')
+                  : t('screener.matchedCount', { count: totalMatched })}
+              </span>
+              <ChevronDown
+                aria-hidden
+                className={cn(
+                  'size-4 shrink-0 text-muted-foreground transition-transform',
+                  filtersOpen && 'rotate-180',
+                )}
+              />
+            </button>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              disabled={!hasActiveFilters}
+              onClick={resetFilters}
+              aria-label={t('screener.resetFilters')}
+              title={t('screener.resetFilters')}
+              className="h-7 shrink-0 gap-1.5 px-2.5 text-xs max-sm:px-1.5"
+            >
+              <RotateCcw aria-hidden className="size-3.5" />
+              <span className="hidden sm:inline">{t('screener.resetFilters')}</span>
+            </Button>
+          </div>
+
+          <div
+            id="screener-filters"
+            className={cn('flex-col gap-4 md:flex', filtersOpen ? 'flex' : 'hidden')}
+          >
           <div className="grid gap-4 lg:grid-cols-2">
             <FilterPillGroup
               label={t('screener.rsiFilter')}
@@ -359,7 +411,7 @@ function ScreenerPage() {
             <div
               role="group"
               aria-label={t('screener.categoryFilter')}
-              className="flex items-center gap-1.5 overflow-x-auto pb-1"
+              className="flex items-center gap-1.5 overflow-x-auto pr-6 pb-1 [mask-image:linear-gradient(to_right,black_calc(100%-2rem),transparent)]"
             >
               <button
                 type="button"
@@ -402,7 +454,7 @@ function ScreenerPage() {
           </div>
 
           {/* Toolbar Footer: Match Count + Reset */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t pt-3">
+          <div className="hidden flex-wrap items-center justify-between gap-3 border-t pt-3 md:flex">
             <div className="flex items-center gap-2 text-xs text-muted-foreground">
               <SlidersHorizontal aria-hidden className="size-3.5 text-link" />
               <span className="font-medium tabular-nums">
@@ -423,6 +475,7 @@ function ScreenerPage() {
               <RotateCcw aria-hidden className="size-3.5" />
               {t('screener.resetFilters')}
             </Button>
+          </div>
           </div>
         </CardContent>
       </Card>
@@ -450,17 +503,34 @@ function ScreenerPage() {
 
       {/* Quantitative Screener Table */}
       <div
-        className="enter-up enter-delay-2 overflow-x-auto rounded-xl border bg-card"
+        className="enter-up enter-delay-2 rounded-xl border bg-card"
         aria-busy={screenerQuery.isFetching}
       >
-        <Table className="[&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+        {(!hasRsiValues || !hasMacdValues) && !screenerQuery.isLoading && (
+          <p className="border-b px-4 py-2 text-[11px] text-muted-foreground">
+            {t('screener.indicatorNoData')}
+          </p>
+        )}
+        <Table className="max-sm:table-fixed [&_td]:px-2 [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th]:px-2 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4 max-sm:[&_td]:px-1 max-sm:[&_td:first-child]:pl-3 max-sm:[&_td:last-child]:pr-1 max-sm:[&_th]:px-1 max-sm:[&_th:first-child]:pl-3 max-sm:[&_th:last-child]:pr-1">
           <TableHeader>
             <TableRow className="hover:bg-transparent">
-              <TableHead>{t('screener.columns.coin')}</TableHead>
-              <TableHead className="text-right">{t('screener.columns.price')}</TableHead>
-              <TableHead className="text-right">{t('screener.columns.change24h')}</TableHead>
-              <TableHead className="text-right">{t('screener.columns.rsi14')}</TableHead>
-              <TableHead>{t('screener.columns.macd')}</TableHead>
+              <TableHead className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
+                {t('screener.columns.coin')}
+              </TableHead>
+              <TableHead className="text-right max-sm:w-[5.5rem]">
+                {t('screener.columns.price')}
+              </TableHead>
+              <TableHead className="text-right max-sm:w-[3.75rem]">
+                {t('screener.columns.change24h')}
+              </TableHead>
+              {hasRsiValues && (
+                <TableHead className="hidden text-right sm:table-cell">
+                  {t('screener.columns.rsi14')}
+                </TableHead>
+              )}
+              {hasMacdValues && (
+                <TableHead className="hidden md:table-cell">{t('screener.columns.macd')}</TableHead>
+              )}
               <TableHead className="hidden text-right md:table-cell">
                 {t('screener.columns.volatility')}
               </TableHead>
@@ -470,8 +540,10 @@ function ScreenerPage() {
               <TableHead className="hidden text-right lg:table-cell">
                 {t('screener.columns.athDrawdown')}
               </TableHead>
-              <TableHead>{t('screener.columns.score')}</TableHead>
-              <TableHead className="text-right">{t('market.compare.column')}</TableHead>
+              <TableHead className="hidden md:table-cell">{t('screener.columns.score')}</TableHead>
+              <TableHead className="hidden w-10 text-right md:table-cell">
+                {t('market.compare.column')}
+              </TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -496,7 +568,7 @@ function ScreenerPage() {
                     <TableCell className="text-right">
                       <Skeleton className="ml-auto h-5 w-12 rounded-md" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <Skeleton className="h-5 w-20 rounded-md" />
                     </TableCell>
                     <TableCell className="hidden text-right md:table-cell">
@@ -508,11 +580,11 @@ function ScreenerPage() {
                     <TableCell className="hidden text-right lg:table-cell">
                       <Skeleton className="ml-auto h-4 w-14" />
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="hidden md:table-cell">
                       <Skeleton className="h-5 w-28 rounded-md" />
                     </TableCell>
-                    <TableCell className="text-right">
-                      <Skeleton className="ml-auto h-7 w-16 rounded-md" />
+                    <TableCell className="hidden text-right md:table-cell">
+                      <Skeleton className="ml-auto size-8 rounded-md" />
                     </TableCell>
                   </TableRow>
                 ))
@@ -523,49 +595,88 @@ function ScreenerPage() {
 
                   return (
                     <TableRow key={coin.slug} className="group">
-                      <TableCell>
-                        <Link
-                          to="/coins/$slug"
-                          params={{ slug: coin.slug }}
-                          className="flex w-fit items-center gap-3"
-                        >
-                          <CoinIcon
-                            src={coin.imageUrl}
-                            symbol={coin.symbol}
-                            slug={coin.slug}
-                            className="size-7"
-                          />
-                          <span className="flex min-w-0 flex-col">
-                            <span className="relative w-fit text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-0 after:bg-current after:transition-[width] after:duration-200 after:ease-out group-hover:after:w-full">
-                              {coin.name}
+                      <TableCell className="max-sm:sticky max-sm:left-0 max-sm:z-[1] max-sm:bg-card">
+                        <div className="flex items-center gap-1.5">
+                          <Link
+                            to="/coins/$slug"
+                            params={{ slug: coin.slug }}
+                            className="flex min-w-0 items-center gap-2.5 max-sm:max-w-[7rem]"
+                          >
+                            <CoinIcon
+                              src={coin.imageUrl}
+                              symbol={coin.symbol}
+                              slug={coin.slug}
+                              className="size-7"
+                            />
+                            <span className="flex min-w-0 flex-col">
+                              <span className="relative w-fit max-w-full truncate text-sm leading-tight font-medium text-foreground transition-colors duration-150 group-hover:text-link after:absolute after:-bottom-px after:left-0 after:h-px after:w-full after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 after:ease-out group-hover:after:scale-x-100">
+                                {coin.name}
+                              </span>
+                              <span className="text-[11px] leading-tight text-muted-foreground">
+                                {coin.symbol}
+                              </span>
                             </span>
-                            <span className="text-[11px] leading-tight text-muted-foreground uppercase">
-                              {coin.symbol}
-                            </span>
-                          </span>
-                        </Link>
+                          </Link>
+                          {/* Below md the compare column would sit off-screen; keep the action here. */}
+                          <Button
+                            type="button"
+                            variant={isCompareSelected ? 'default' : 'outline'}
+                            size="sm"
+                            disabled={isCompareDisabled}
+                            aria-pressed={isCompareSelected}
+                            aria-label={t(
+                              isCompareSelected ? 'market.compare.remove' : 'market.compare.add',
+                              { name: coin.name },
+                            )}
+                            title={
+                              isCompareDisabled
+                                ? t('market.compare.maxReached', { max: MAX_COMPARE_COINS })
+                                : t('market.compare.column')
+                            }
+                            onClick={() => toggleCompareCoin(coin)}
+                            // Visible 28 px, hit area ~44 px (mobile tap target).
+                            className="relative size-7 shrink-0 p-0 after:absolute after:-inset-2 after:content-[''] max-sm:ml-auto md:hidden"
+                          >
+                            {isCompareSelected ? (
+                              <Check aria-hidden className="size-3.5" />
+                            ) : (
+                              <GitCompareArrows aria-hidden className="size-3.5" />
+                            )}
+                          </Button>
+                        </div>
                       </TableCell>
 
-                      <TableCell className="text-right text-[13px] font-medium tabular-nums">
+                      <TableCell className="text-right text-[12px] font-medium tabular-nums sm:text-[13px]">
                         {price(coin.price)}
+                        {hasRsiValues &&
+                          coin.rsi14 != null &&
+                          Number.isFinite(coin.rsi14) && (
+                            <span className="block text-[11px] font-normal text-muted-foreground sm:hidden">
+                              RSI {formatDecimal(coin.rsi14, 1)}
+                            </span>
+                          )}
                       </TableCell>
 
                       <TableCell className="text-right">
                         <PriceChange value={coin.change24hPct} />
                       </TableCell>
 
-                      <TableCell className="text-right">
-                        <RsiBadge rsi14={coin.rsi14} rsiSignal={coin.rsiSignal} />
-                      </TableCell>
+                      {hasRsiValues && (
+                        <TableCell className="hidden text-right sm:table-cell">
+                          <RsiBadge rsi14={coin.rsi14} rsiSignal={coin.rsiSignal} />
+                        </TableCell>
+                      )}
 
-                      <TableCell>
-                        <MacdCell macdState={coin.macdState} />
-                      </TableCell>
+                      {hasMacdValues && (
+                        <TableCell className="hidden md:table-cell">
+                          <MacdCell macdState={coin.macdState} />
+                        </TableCell>
+                      )}
 
                       <TableCell className="hidden text-right text-[13px] tabular-nums md:table-cell">
                         {coin.annualizedVolatilityPct != null &&
                         Number.isFinite(coin.annualizedVolatilityPct)
-                          ? `${coin.annualizedVolatilityPct.toFixed(1)}%`
+                          ? `${formatDecimal(coin.annualizedVolatilityPct, 1)}%`
                           : EMPTY}
                       </TableCell>
 
@@ -574,49 +685,35 @@ function ScreenerPage() {
                           <span>
                             {coin.liquidityRatioPct != null &&
                             Number.isFinite(coin.liquidityRatioPct)
-                              ? `${coin.liquidityRatioPct.toFixed(2)}%`
+                              ? `${formatDecimal(coin.liquidityRatioPct, 2)}%`
                               : EMPTY}
                           </span>
                           {coin.liquidityTier && (
-                            <Badge variant="outline" className="text-[10px]">
+                            <span className="text-[11px] text-muted-foreground">
                               {LiquidityTierLabel(coin.liquidityTier, t)}
-                            </Badge>
+                            </span>
                           )}
                         </div>
                       </TableCell>
 
                       <TableCell
-                        className={cn(
-                          'hidden text-right text-[13px] tabular-nums lg:table-cell',
-                          coin.athDrawdownPct != null && coin.athDrawdownPct < 0
-                            ? 'text-down'
-                            : 'text-muted-foreground',
-                        )}
+                        className="hidden text-right text-[13px] text-muted-foreground tabular-nums lg:table-cell"
                       >
                         {formatPercent(coin.athDrawdownPct, 2)}
                       </TableCell>
 
-                      <TableCell>
+                      <TableCell className="hidden md:table-cell">
                         <div className="flex items-center gap-2">
-                          <span
-                            className={cn(
-                              'w-9 text-right text-[13px] font-semibold tabular-nums',
-                              coin.compositeScore > 5
-                                ? 'text-up'
-                                : coin.compositeScore < -5
-                                  ? 'text-down'
-                                  : 'text-foreground',
-                            )}
-                          >
+                          <span className="w-9 text-right text-[13px] font-semibold text-foreground tabular-nums">
                             {coin.compositeScore > 0
                               ? `+${coin.compositeScore}`
                               : coin.compositeScore}
                           </span>
-                          <TrendSignalBadge signal={coin.trendSignal} />
+                          <TrendSignalBadge signal={coin.trendSignal} plain />
                         </div>
                       </TableCell>
 
-                      <TableCell className="text-right">
+                      <TableCell className="hidden w-9 text-right md:table-cell">
                         <Button
                           type="button"
                           variant={isCompareSelected ? 'default' : 'outline'}
@@ -630,17 +727,16 @@ function ScreenerPage() {
                           title={
                             isCompareDisabled
                               ? t('market.compare.maxReached', { max: MAX_COMPARE_COINS })
-                              : undefined
+                              : t('market.compare.column')
                           }
                           onClick={() => toggleCompareCoin(coin)}
-                          className="h-7 gap-1 px-2 text-xs"
+                          className="relative size-8 p-0 after:absolute after:-inset-1 after:content-['']"
                         >
                           {isCompareSelected ? (
                             <Check aria-hidden className="size-3.5" />
                           ) : (
                             <GitCompareArrows aria-hidden className="size-3.5" />
                           )}
-                          <span className="hidden sm:inline">{t('market.compare.column')}</span>
                         </Button>
                       </TableCell>
                     </TableRow>
