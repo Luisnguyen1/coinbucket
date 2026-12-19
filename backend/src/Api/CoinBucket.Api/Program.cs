@@ -31,6 +31,9 @@ if (builder.Environment.IsDevelopment())
     builder.Configuration.AddDotEnvOpenRouterFallback();
 }
 
+// Email links, Google sign-in redirects and passkeys all derive from App:FrontendBaseUrl.
+builder.AddPublicUrlDefaults();
+
 builder.AddObservability();
 builder.Services.AddApiDefaults(builder.Configuration);
 builder.Services.AddBuildingBlocks();

@@ -39,6 +39,20 @@ public class NotificationEmailTemplatesTests
     }
 
     [Fact]
+    public void Welcome_links_to_the_configured_site_and_omits_the_link_when_unknown()
+    {
+        var withUrl = NotificationEmailTemplates.Welcome("vi", "An", null, "https://coinbucket.example.com");
+        withUrl.HtmlBody.ShouldContain("href=\"https://coinbucket.example.com/\"");
+        withUrl.HtmlBody.ShouldNotContain("coinbucket.vn");
+
+        var withoutUrl = NotificationEmailTemplates.Welcome("en", "Ann", null);
+        withoutUrl.HtmlBody.ShouldNotContain("<a href");
+        NotificationEmailTemplates
+            .Welcome("en", "Ann", null, "javascript:alert(1)")
+            .HtmlBody.ShouldNotContain("<a href");
+    }
+
+    [Fact]
     public void Welcome_without_a_display_name_uses_a_generic_greeting()
     {
         var email = NotificationEmailTemplates.Welcome("vi", null, null);

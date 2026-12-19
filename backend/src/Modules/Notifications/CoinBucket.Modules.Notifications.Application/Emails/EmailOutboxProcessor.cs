@@ -18,6 +18,7 @@ public sealed partial class EmailOutboxProcessor(
     INotificationsDbContext db,
     INotificationEmailSender emailSender,
     TimeProvider timeProvider,
+    NotificationLinks links,
     ILogger<EmailOutboxProcessor> logger
 )
 {
@@ -143,7 +144,12 @@ public sealed partial class EmailOutboxProcessor(
 
         return row.Template switch
         {
-            EmailTemplate.Welcome => NotificationEmailTemplates.Welcome(row.Locale, displayName, antiPhishingCode),
+            EmailTemplate.Welcome => NotificationEmailTemplates.Welcome(
+                row.Locale,
+                displayName,
+                antiPhishingCode,
+                links.AppUrl
+            ),
             EmailTemplate.SecurityAlert => NotificationEmailTemplates.SecurityAlert(
                 row.Locale,
                 displayName,

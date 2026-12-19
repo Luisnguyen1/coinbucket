@@ -58,9 +58,37 @@ public static class NotificationsModule
         // SMTP settings are shared with Identity via the same configuration keys (Mailpit in dev).
         services
             .AddOptions<NotificationSmtpOptions>()
-            .Bind(configuration.GetSection(NotificationSmtpOptions.SectionName));
+            .Bind(configuration.GetSection(NotificationSmtpOptions.SectionName))
+            .PostConfigure(smtp =>
+            {
+                // Deployments set the sender once (Email:FromAddress / Email:FromName, as the account emails use);
+                // a separate Email:Smtp:From only overrides it. Providers reject unknown senders.
+                var smtpSection = configuration.GetSection(NotificationSmtpOptions.SectionName);
+                if (
+                    string.IsNullOrWhiteSpace(smtpSection["From"])
+                    && configuration["Email:FromAddress"] is { Length: > 0 } from
+                )
+                {
+                    smtp.From = from;
+                }
+
+                if (
+                    string.IsNullOrWhiteSpace(smtpSection["FromName"])
+                    && configuration["Email:FromName"] is { Length: > 0 } name
+                )
+                {
+                    smtp.FromName = name;
+                }
+            });
         services.AddSingleton(resolver => resolver.GetRequiredService<IOptions<NotificationSmtpOptions>>().Value);
         services.AddSingleton<INotificationEmailSender, MailKitNotificationEmailSender>();
+
+        // Links in notification emails point at the public web app (the host derives this key from App:FrontendBaseUrl).
+        services.AddSingleton(
+            new Application.Emails.NotificationLinks(
+                configuration["Email:FrontendBaseUrl"] ?? configuration["App:FrontendBaseUrl"]
+            )
+        );
 
         // Real-time: the authenticated hub addresses users by the JWT "sub" claim (MapInboundClaims is off),
         // so Clients.User(userId) works without any client-side subscription.

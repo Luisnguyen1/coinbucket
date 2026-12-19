@@ -130,7 +130,7 @@ jobs:
           echo "Example (Azure Web App):"
           echo "  az webapp config container set --name coinbucket-api-staging --resource-group <rg> \\"
           echo "    --image ${{ needs.images.outputs.api_image }}"
-          echo "Required runtime env: ConnectionStrings__Database, ConnectionStrings__Redis, Jwt__SigningKey."
+          echo "Required runtime env: ConnectionStrings__Database, ConnectionStrings__Redis, Jwt__SigningKey, App__FrontendBaseUrl (public site URL)."
           echo "Until the staging host exists, this step is a no-op (see header of this workflow)."
 
       - name: Smoke test

@@ -32,12 +32,7 @@ internal sealed partial class MailKitNotificationEmailSender(
         };
 
         using var client = new SmtpClient();
-        await client.ConnectAsync(
-            options.Host,
-            options.Port,
-            SecureSocketOptions.StartTlsWhenAvailable,
-            cancellationToken
-        );
+        await client.ConnectAsync(options.Host, options.Port, ToSecureSocket(options.SecureSocket), cancellationToken);
 
         if (!string.IsNullOrEmpty(options.Username))
         {
@@ -50,6 +45,15 @@ internal sealed partial class MailKitNotificationEmailSender(
         // Recipient addresses and bodies stay out of the logs (PII / personalization data).
         LogEmailDelivered(email.Subject);
     }
+
+    private static SecureSocketOptions ToSecureSocket(string? mode) =>
+        mode?.Trim().ToLowerInvariant() switch
+        {
+            "none" => SecureSocketOptions.None,
+            "starttls" => SecureSocketOptions.StartTls,
+            "sslonconnect" => SecureSocketOptions.SslOnConnect,
+            _ => SecureSocketOptions.StartTlsWhenAvailable,
+        };
 
     [LoggerMessage(EventId = 2501, Level = LogLevel.Information, Message = "Notification email delivered: {Subject}")]
     private partial void LogEmailDelivered(string subject);

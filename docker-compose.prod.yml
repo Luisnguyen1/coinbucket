@@ -50,12 +50,19 @@ services:
       MarketData__Provider: ${MARKET_PROVIDER:-CoinGecko}
       MarketData__CoinGecko__ApiKey: ${COINGECKO_API_KEY:-}
       Cors__AllowedOrigins__0: ${PUBLIC_ORIGIN}
+      # Public URL of the site: links in emails (reset password, verify email), Google sign-in redirect and
+      # passkeys (WebAuthn origin + RP id) all derive from it. The API refuses to start without it.
+      App__FrontendBaseUrl: ${PUBLIC_ORIGIN}
+      OpenRouter__ApiKey: ${OPENROUTER_API_KEY:-}
+      Authentication__Google__Enabled: ${GOOGLE_AUTH_ENABLED:-false}
+      Authentication__Google__ClientId: ${GOOGLE_CLIENT_ID:-}
+      Authentication__Google__ClientSecret: ${GOOGLE_CLIENT_SECRET:-}
       Email__Provider: ${EMAIL_PROVIDER:-Log}
       Email__FromAddress: ${EMAIL_FROM_ADDRESS:-noreply@animobo.com}
       Email__FromName: ${EMAIL_FROM_NAME:-Coinbucket}
       Email__Smtp__Host: ${EMAIL_SMTP_HOST:-}
       Email__Smtp__Port: ${EMAIL_SMTP_PORT:-587}
-      EMail__Smtp__SecureSocket: ${EMAIL_SMTP_SECURE_SOCKET:-StartTls}
+      Email__Smtp__SecureSocket: ${EMAIL_SMTP_SECURE_SOCKET:-StartTls}
       Email__Smtp__Username: ${EMAIL_SMTP_USERNAME:-}
       Email__Smtp__Password: ${EMAIL_SMTP_PASSWORD:-}
 

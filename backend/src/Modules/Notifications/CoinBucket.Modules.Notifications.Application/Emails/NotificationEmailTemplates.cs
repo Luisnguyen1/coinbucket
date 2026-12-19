@@ -19,10 +19,21 @@ public static class NotificationEmailTemplates
 
     public static bool IsSupportedLocale(string? locale) => locale is "vi" or "en";
 
+    private static string AppLink(string? appUrl, string label) =>
+        Uri.TryCreate(appUrl, UriKind.Absolute, out var uri) && (uri.Scheme == "https" || uri.Scheme == "http")
+            ? $"<p><a href=\"{System.Net.WebUtility.HtmlEncode(uri.ToString())}\" style=\"color: #f59e0b;\">{label}</a></p>"
+            : string.Empty;
+
     /// <summary>Returns the locale if supported, otherwise the Vietnamese default.</summary>
     public static string NormalizeLocale(string? locale) => IsSupportedLocale(locale) ? locale! : DefaultLocale;
 
-    public static EmailContent Welcome(string locale, string? displayName, string? antiPhishingCode) =>
+    /// <param name="appUrl">Public URL of the web app (App:FrontendBaseUrl); the link is omitted when unknown.</param>
+    public static EmailContent Welcome(
+        string locale,
+        string? displayName,
+        string? antiPhishingCode,
+        string? appUrl = null
+    ) =>
         locale == "en"
             ? new EmailContent(
                 Subject: "[CoinBucket] Welcome to CoinBucket",
@@ -44,7 +55,7 @@ public static class NotificationEmailTemplates
                     <p>Welcome{GreetingName(displayName, "en")}!</p>
                     <p>Your account is ready. Explore live prices, follow your favourite coins and build
                     your first watchlist today.</p>
-                    <p><a href="https://coinbucket.vn" style="color: #f59e0b;">Open CoinBucket</a></p>
+                    {AppLink(appUrl, "Open CoinBucket")}
                     <p>If you did not create this account, please contact our support team immediately.</p>
                     """,
                     antiPhishingCode
@@ -70,7 +81,7 @@ public static class NotificationEmailTemplates
                     <p>Xin chào{GreetingName(displayName, "vi")}!</p>
                     <p>Tài khoản của bạn đã sẵn sàng. Khám phá giá trực tiếp, theo dõi các đồng tiền yêu thích
                     và tạo danh sách theo dõi đầu tiên của bạn ngay hôm nay.</p>
-                    <p><a href="https://coinbucket.vn" style="color: #f59e0b;">Mở CoinBucket</a></p>
+                    {AppLink(appUrl, "Mở CoinBucket")}
                     <p>Nếu bạn không tạo tài khoản này, vui lòng liên hệ bộ phận hỗ trợ của chúng tôi ngay lập tức.</p>
                     """,
                     antiPhishingCode

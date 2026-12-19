@@ -17,7 +17,12 @@ public sealed class NotificationSmtpOptions
 
     public string? Password { get; init; }
 
-    public string From { get; init; } = "no-reply@coinbucket.localhost";
+    /// <summary>Sender address. When unset, the shared <c>Email:FromAddress</c> is used (see NotificationsModule).</summary>
+    public string From { get; set; } = "no-reply@coinbucket.localhost";
 
-    public string FromName { get; init; } = "CoinBucket";
+    /// <summary>Sender name. When unset, the shared <c>Email:FromName</c> is used.</summary>
+    public string FromName { get; set; } = "CoinBucket";
+
+    /// <summary>"None", "StartTls" or "SslOnConnect" (port 465), shared with Identity; unset = STARTTLS when offered.</summary>
+    public string? SecureSocket { get; init; }
 }
