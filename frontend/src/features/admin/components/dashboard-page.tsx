@@ -1,8 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useQuery } from '@tanstack/react-query'
-import { ArrowRight, CircleCheck, CircleX, History, Hourglass, ScrollText } from 'lucide-react'
-import type { LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { ArrowRight, History } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 import { Badge } from '@/components/ui/badge'
@@ -16,30 +14,19 @@ import {
 } from '@/features/admin/api/admin-api'
 import { useAdminFormat } from '@/features/admin/lib/format'
 import { useFormat } from '@/lib/format'
-import { cn } from '@/lib/utils'
 
 import { AdminErrorState, AdminEmptyState, AdminPageHeader, NoPermission } from './admin-states'
 
-type CountQuery = {
-  data: number | undefined
-  isLoading: boolean
-  error: unknown
-  refetch: () => void
-}
-
 /**
- * Operations dashboard. Every tile reads a real endpoint; there are deliberately no
- * placeholder tiles — a metric without an endpoint does not exist here.
+ * Operations dashboard. Every card reads a real endpoint; there are deliberately no
+ * placeholders — a metric without an endpoint does not exist here.
  */
 export function DashboardPage() {
   const { t } = useTranslation()
   const verify = useQuery(adminQueries.auditVerify())
-  const openCount = useQuery({ ...adminQueries.reviewQueue({ status: 'InReview', page: 1, pageSize: 1 }), select: (r: { totalCount: number }) => r.totalCount })
-  const approvedCount = useQuery({ ...adminQueries.reviewQueue({ status: 'Pending', page: 1, pageSize: 1 }), select: (r: { totalCount: number }) => r.totalCount })
-  const rejectedCount = useQuery({ ...adminQueries.reviewQueue({ status: 'ResubmissionRequested', page: 1, pageSize: 1 }), select: (r: { totalCount: number }) => r.totalCount })
   const recent = useQuery(adminQueries.auditSearch({ page: 1, pageSize: 6 }))
 
-  const queries = [verify, openCount, approvedCount, rejectedCount, recent]
+  const queries = [verify, recent]
   if (queries.some((query) => isForbidden(query.error))) {
     return (
       <div className="flex flex-col gap-6">
@@ -59,121 +46,12 @@ export function DashboardPage() {
         subtitle={t('admin.dashboard.subtitle')}
       />
 
-      {/* Stat tiles: one per live counter, each linking to its console. */}
-      <div className="enter-up grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Link
-          to="/admin/kyc"
-          search={{ status: 'InReview', assignedToMe: false, page: 1 }}
-          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <StatTile
-            icon={Hourglass}
-            tint="bg-primary/10 text-primary"
-            label={t('admin.kyc.queue.status.InReview')}
-            query={openCount}
-          />
-        </Link>
-        <Link
-          to="/admin/kyc"
-          search={{ status: 'Pending', assignedToMe: false, page: 1 }}
-          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <StatTile
-            icon={CircleCheck}
-            tint="bg-up/10 text-up"
-            label={t('admin.kyc.queue.status.Pending')}
-            query={approvedCount}
-          />
-        </Link>
-        <Link
-          to="/admin/kyc"
-          search={{ status: 'ResubmissionRequested', assignedToMe: false, page: 1 }}
-          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <StatTile
-            icon={CircleX}
-            tint="bg-down/10 text-down"
-            label={t('admin.kyc.queue.status.ResubmissionRequested')}
-            query={rejectedCount}
-          />
-        </Link>
-        <Link
-          to="/admin/audit"
-          search={{ page: 1 }}
-          className="card-hover rounded-xl border bg-card focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none"
-        >
-          <StatTile
-            icon={ScrollText}
-            tint="bg-secondary text-secondary-foreground"
-            label={t('admin.dashboard.entryCount')}
-            query={{
-              data: verify.data?.entryCount,
-              isLoading: verify.isLoading,
-              error: verify.error,
-              refetch: () => void verify.refetch(),
-            }}
-            hint={
-              verify.data ? (
-                <span
-                  aria-hidden
-                  title={verify.data.isValid ? t('admin.status.valid') : t('admin.status.invalid')}
-                  className={cn(
-                    'size-2 rounded-full',
-                    verify.data.isValid ? 'bg-up' : 'bg-down',
-                  )}
-                />
-              ) : undefined
-            }
-          />
-        </Link>
-      </div>
-
-      <div className="enter-up enter-delay-1 grid gap-4 md:grid-cols-2">
+      <div className="enter-up grid gap-4 md:grid-cols-2">
         <AuditChainCard state={verify} onRetry={verify.refetch} />
         <RecentActivityCard
           query={recent}
           onRetry={() => void recent.refetch()}
         />
-      </div>
-    </div>
-  )
-}
-
-/** One live counter: tinted glyph, tabular number, quiet label — never an invented value. */
-function StatTile({
-  icon: Icon,
-  tint,
-  label,
-  query,
-  hint,
-}: {
-  icon: LucideIcon
-  tint: string
-  label: string
-  query: CountQuery
-  hint?: ReactNode
-}) {
-  const { number } = useFormat()
-
-  return (
-    <div className="flex h-full flex-col gap-3 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <span aria-hidden className={cn('flex size-8 items-center justify-center rounded-lg', tint)}>
-          <Icon className="size-4" />
-        </span>
-        {hint}
-      </div>
-      <div className="flex flex-col gap-0.5">
-        <span className="text-2xl leading-tight font-semibold tabular-nums">
-          {query.isLoading ? (
-            <Skeleton className="h-7 w-12" />
-          ) : query.error ? (
-            <span className="text-muted-foreground">Chưa có</span>
-          ) : (
-            number(query.data ?? 0)
-          )}
-        </span>
-        <span className="text-xs text-muted-foreground">{label}</span>
       </div>
     </div>
   )

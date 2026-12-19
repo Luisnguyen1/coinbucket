@@ -9,7 +9,6 @@ import { useFormat } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 import { Monogram, nameInitials } from '../admin-states'
-import { UserKycCard } from '../kyc/user-kyc-card'
 
 /** Profile + security summary + roles for one account, over GET /api/auth/admin/users/{id}. */
 export function UserDetailDialog({
@@ -123,10 +122,6 @@ export function UserDetailDialog({
                   {t('admin.users.detail.noRoles')}
                 </span>
               )}
-            </Section>
-
-            <Section title={t('admin.kyc.userCard.title')}>
-              <UserKycCard userId={user.id} />
             </Section>
           </div>
         )}

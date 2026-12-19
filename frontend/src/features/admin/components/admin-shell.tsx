@@ -8,29 +8,26 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   ScrollText,
-  ShieldCheck,
-  SlidersHorizontal,
   Users,
   X,
 } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
-import { useQuery } from '@tanstack/react-query'
 
 import { LanguageSwitcher } from '@/components/layout/language-switcher'
 import { ThemeToggle } from '@/components/layout/theme-toggle'
 import { Badge } from '@/components/ui/badge'
-import { adminQueries } from '@/features/admin/api/admin-api'
 import { cn } from '@/lib/utils'
 
 const SIDEBAR_STORAGE_KEY = 'cb:admin:sidebar-collapsed'
 
-/** Sidebar entries: icon + i18n key + route. `exact` keeps parents inactive on child pages. */
+/**
+ * Sidebar entries: icon + i18n key + route. `exact` keeps parents inactive on child pages.
+ * KYC review and limits are left out while KYC is off (see routes/admin/kyc/route.tsx).
+ */
 const NAV_ITEMS = [
   { to: '/admin', icon: LayoutDashboard, key: 'admin.nav.dashboard', exact: true },
   { to: '/admin/users', icon: Users, key: 'admin.nav.users', exact: true },
-  { to: '/admin/kyc', icon: ShieldCheck, key: 'admin.nav.kyc', exact: true },
   { to: '/admin/audit', icon: ScrollText, key: 'admin.nav.audit', exact: true },
-  { to: '/admin/kyc/limits', icon: SlidersHorizontal, key: 'admin.nav.limits', exact: true },
 ] as const
 
 const navLinkClass =
@@ -42,10 +39,6 @@ const navLinkClass =
  */
 export function AdminShell() {
   const { t } = useTranslation()
-  const reviewCount = useQuery({
-    ...adminQueries.reviewQueue({ status: 'InReview', page: 1, pageSize: 1 }),
-    select: (result: { totalCount: number }) => result.totalCount,
-  })
   const [collapsed, setCollapsed] = useState(() => {
     try {
       return localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1'
@@ -150,14 +143,7 @@ export function AdminShell() {
                         )}
                       />
                       {!collapsed ? (
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate">{t(key)}</span>
-                          {to === '/admin/kyc' && (reviewCount.data ?? 0) > 0 ? (
-                            <Badge variant="secondary" className="ml-auto px-1.5 py-0 text-[10px]">
-                              {reviewCount.data}
-                            </Badge>
-                          ) : null}
-                        </span>
+                        <span className="truncate">{t(key)}</span>
                       ) : (
                         <span className="sr-only">{t(key)}</span>
                       )}

@@ -233,7 +233,7 @@ function AuditFilterForm({
         {field('actorUserId', t('admin.audit.filters.actor'), 'text', '019a…', 'font-mono')}
         {field('subjectType', t('admin.audit.filters.subjectType'))}
         {field('subjectId', t('admin.audit.filters.subjectId'), 'text', '019a…', 'font-mono')}
-        {field('action', t('admin.audit.filters.action'), 'text', 'Kyc.')}
+        {field('action', t('admin.audit.filters.action'), 'text', 'Identity.')}
         {field('from', t('admin.audit.filters.from'), 'date')}
         {field('to', t('admin.audit.filters.to'), 'date')}
       </div>
