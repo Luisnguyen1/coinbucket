@@ -2,9 +2,12 @@ namespace CoinBucket.Api.Extensions;
 
 internal static class DotEnvConfiguration
 {
+    private static readonly string[] ApiKeyNames = ["OPENROUTER_API_KEY", "OPENROUTER_TOKEN", "API_TOKEN"];
+
     /// <summary>
     /// Reads a local <c>.env</c> file (searching from current/base directories up to the repository root)
-    /// and maps <c>API_TOKEN</c> and <c>BASE_URL</c> to the <c>OpenRouter</c> configuration section.
+    /// and maps the OpenRouter key (<c>OPENROUTER_API_KEY</c>, <c>OPENROUTER_TOKEN</c> or <c>API_TOKEN</c>, any case) and
+    /// <c>BASE_URL</c> to the <c>OpenRouter</c> configuration section.
     /// Existing non-empty <c>OpenRouter:ApiKey</c> values (e.g. from <c>OpenRouter__ApiKey</c> or user-secrets) take precedence.
     /// </summary>
     public static IConfigurationBuilder AddDotEnvOpenRouterFallback(this ConfigurationManager configuration)
@@ -18,11 +21,10 @@ internal static class DotEnvConfiguration
         var values = ParseDotEnv(envFile);
         var overrides = new Dictionary<string, string?>(StringComparer.OrdinalIgnoreCase);
 
-        if (
-            string.IsNullOrWhiteSpace(configuration["OpenRouter:ApiKey"])
-            && values.TryGetValue("API_TOKEN", out var apiToken)
-            && !string.IsNullOrWhiteSpace(apiToken)
-        )
+        var apiToken = ApiKeyNames
+            .Select(name => values.TryGetValue(name, out var value) ? value : null)
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
+        if (string.IsNullOrWhiteSpace(configuration["OpenRouter:ApiKey"]) && apiToken is not null)
         {
             overrides["OpenRouter:ApiKey"] = apiToken;
         }
@@ -64,7 +66,7 @@ internal static class DotEnvConfiguration
 
     private static Dictionary<string, string> ParseDotEnv(string path)
     {
-        var result = new Dictionary<string, string>(StringComparer.Ordinal);
+        var result = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
         foreach (var rawLine in File.ReadLines(path))
         {
             var line = rawLine.Trim();

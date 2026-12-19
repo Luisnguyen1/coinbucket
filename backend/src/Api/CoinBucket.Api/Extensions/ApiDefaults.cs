@@ -1,6 +1,7 @@
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
 using CoinBucket.BuildingBlocks.Infrastructure;
+using CoinBucket.BuildingBlocks.Infrastructure.Authentication;
 using CoinBucket.BuildingBlocks.Infrastructure.Database;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
 using Microsoft.AspNetCore.DataProtection;
@@ -151,13 +152,38 @@ public static class ApiDefaults
                 }
             );
 
+            // AI agent runs fan out to external LLM calls: keyed by the signed-in user (fallback IP).
+            var aiPermitLimit = configuration.GetValue("RateLimiting:Ai:PermitLimit", 12);
+            options.AddPolicy(
+                RateLimitPolicies.Ai,
+                http =>
+                {
+                    var key =
+                        (http.User?.GetUserId() is { } userId ? $"user:{userId}" : null)
+                        ?? $"ip:{http.Connection.RemoteIpAddress}";
+                    return RateLimitPartition.GetFixedWindowLimiter(
+                        key,
+                        _ => new FixedWindowRateLimiterOptions
+                        {
+                            PermitLimit = aiPermitLimit,
+                            Window = TimeSpan.FromMinutes(1),
+                        }
+                    );
+                }
+            );
+
             options.AddPolicy(
                 "ApiKey",
                 http =>
                 {
                     var key =
-                        http.User.FindFirst(CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyIdClaimType)?.Value
-                        ?? http.Request.Headers[CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyHeader].ToString();
+                        http.User.FindFirst(
+                            CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyIdClaimType
+                        )?.Value
+                        ?? http.Request.Headers[
+                                CoinBucket.BuildingBlocks.Infrastructure.Authentication.ApiKeyDefaults.ApiKeyHeader
+                            ]
+                            .ToString();
                     if (string.IsNullOrWhiteSpace(key))
                     {
                         key = http.Connection.RemoteIpAddress?.ToString() ?? "unknown";

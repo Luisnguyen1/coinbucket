@@ -1,11 +1,17 @@
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using CoinBucket.BuildingBlocks.Application.Abstractions;
 using CoinBucket.BuildingBlocks.Application.Messaging;
+using CoinBucket.BuildingBlocks.Infrastructure;
 using CoinBucket.BuildingBlocks.Infrastructure.Endpoints;
 using CoinBucket.BuildingBlocks.Infrastructure.Http;
+using CoinBucket.Modules.Market.Application.Agent;
 using CoinBucket.Modules.Market.Application.Analysis;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Options;
 
 namespace CoinBucket.Modules.Market.Infrastructure.Endpoints;
 
@@ -126,6 +132,8 @@ internal sealed class AnalyzeWithAiEndpoint : IEndpoint
             )
             .WithName("AnalyzeWithAi")
             .WithTags(Tags.Market)
+            .AllowAnonymous()
+            .RequireRateLimiting(RateLimitPolicies.Ai)
             .Produces<AiAnalysisChatResponseDto>()
             .ProducesValidationProblem()
             .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
@@ -195,4 +203,75 @@ internal sealed class ScreenCoinsEndpoint : IEndpoint
 
     private static string? NullIfEmpty(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : value.Trim().ToLowerInvariant();
+}
+
+/// <summary>
+/// Streams the CoinBucket AI agent (tool-calling over live market data, watchlist and alerts) as server-sent events.
+/// Anonymous visitors get the research tools; signed-in users also get their watchlist and price-alert tools.
+/// </summary>
+internal sealed class RunMarketAgentEndpoint : IEndpoint
+{
+    public sealed record Request(
+        IReadOnlyList<AgentChatMessage>? Messages,
+        IReadOnlyList<string>? FocusSlugs = null,
+        string? Language = null,
+        string? Interval = null,
+        string? Methodology = null,
+        string? Model = null
+    );
+
+    public void MapEndpoint(IEndpointRouteBuilder app) =>
+        app.MapPost(
+                "api/market/agent/chat",
+                async (
+                    [FromBody] Request request,
+                    IUserContext user,
+                    HttpContext http,
+                    [FromServices] IOptions<Microsoft.AspNetCore.Http.Json.JsonOptions> jsonOptions,
+                    [FromServices] ICommandHandler<RunMarketAgentCommand, IAsyncEnumerable<AgentEvent>> handler,
+                    CancellationToken cancellationToken
+                ) =>
+                {
+                    var command = new RunMarketAgentCommand(
+                        user.IsAuthenticated ? user.UserId : null,
+                        request.Messages ?? [],
+                        request.FocusSlugs?.Select(s => s?.Trim().ToLowerInvariant() ?? string.Empty).ToList(),
+                        request.Language ?? "vi",
+                        request.Interval ?? "1h",
+                        request.Methodology ?? "comprehensive",
+                        request.Model
+                    );
+
+                    var result = await handler.Handle(command, cancellationToken);
+                    return result.Match(events =>
+                    {
+                        // Disable proxy buffering so tokens reach the browser as they are produced.
+                        http.Response.Headers.CacheControl = "no-cache";
+                        http.Response.Headers["X-Accel-Buffering"] = "no";
+                        return TypedResults.ServerSentEvents(
+                            Serialize(events, jsonOptions.Value.SerializerOptions, cancellationToken)
+                        );
+                    });
+                }
+            )
+            .WithName("RunMarketAgent")
+            .WithTags(Tags.Market)
+            .AllowAnonymous() // research tools are public; personal tools need a signed-in user
+            .RequireRateLimiting(RateLimitPolicies.Ai)
+            .Produces(StatusCodes.Status200OK, contentType: "text/event-stream")
+            .ProducesValidationProblem()
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+    // Serialize against the polymorphic base type so every event carries its "type" discriminator.
+    private static async IAsyncEnumerable<string> Serialize(
+        IAsyncEnumerable<AgentEvent> events,
+        JsonSerializerOptions options,
+        [EnumeratorCancellation] CancellationToken cancellationToken
+    )
+    {
+        await foreach (var item in events.WithCancellation(cancellationToken))
+        {
+            yield return JsonSerializer.Serialize(item, options);
+        }
+    }
 }

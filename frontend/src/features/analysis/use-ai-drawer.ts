@@ -1,37 +1,26 @@
 import { create } from 'zustand'
 
+import { useAgentStore } from './agent/agent-store'
 import type { AnalysisMethodology } from './types'
-
-const MAX_FOCUS_COINS = 4
-
-function normalizeSlugs(slugs?: string[]): string[] | null {
-  if (!slugs || slugs.length === 0) return null
-  const unique = Array.from(
-    new Set(slugs.map((s) => s.trim().toLowerCase()).filter(Boolean)),
-  ).slice(0, MAX_FOCUS_COINS)
-  return unique.length > 0 ? unique : null
-}
 
 export type AiDrawerState = {
   isOpen: boolean
-  focusSlugs: string[]
-  methodology: AnalysisMethodology
+  /** Opens the copilot drawer, pinning these coins (starts a fresh chat if the current one is about others). */
   openWith: (slugs?: string[], methodology?: AnalysisMethodology) => void
   setOpen: (open: boolean) => void
   close: () => void
 }
 
-/** Global state for the slide-over AI Research Analyst drawer. */
+/**
+ * Global state for the slide-over AI copilot drawer. The conversation itself lives in the agent store, so the
+ * drawer and the full /analyst page share it seamlessly.
+ */
 export const useAiDrawer = create<AiDrawerState>((set) => ({
   isOpen: false,
-  focusSlugs: ['bitcoin'],
-  methodology: 'comprehensive',
-  openWith: (slugs, methodology) =>
-    set((state) => ({
-      isOpen: true,
-      focusSlugs: normalizeSlugs(slugs) ?? state.focusSlugs,
-      methodology: methodology ?? state.methodology,
-    })),
+  openWith: (slugs, methodology) => {
+    useAgentStore.getState().focusOn(slugs, methodology)
+    set({ isOpen: true })
+  },
   setOpen: (open) => set({ isOpen: open }),
   close: () => set({ isOpen: false }),
 }))

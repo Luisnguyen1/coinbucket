@@ -1,108 +1,35 @@
 import { createFileRoute } from '@tanstack/react-router'
-import { BookOpen, MessageSquare, Plus, Printer, Sparkles, Trash2 } from 'lucide-react'
+import { History, SquarePen, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  AiAnalystPanel,
-  type AnalystThreadMessage,
-} from '@/features/analysis/components/ai-analyst-panel'
-import { MethodologyDialog } from '@/features/analysis/components/methodology-dialog'
-import type { AnalysisInterval, AnalysisMethodology } from '@/features/analysis/types'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { useAgentStore } from '@/features/analysis/agent/agent-store'
+import type { AgentConversation } from '@/features/analysis/agent/agent-types'
+import { AgentChat } from '@/features/analysis/components/agent-chat'
+import type { AnalysisMethodology } from '@/features/analysis/types'
 import { useFormat } from '@/lib/format'
 import { seoMeta } from '@/lib/seo'
 import { cn } from '@/lib/utils'
-
-const THREADS_STORAGE_KEY = 'cb:analyst-threads'
-const MAX_STORED_THREADS = 10
 
 type AnalystSearch = {
   coins?: string
   methodology?: AnalysisMethodology
 }
 
-type AnalystThread = {
-  id: string
-  title: string
-  focusSlugs: string[]
-  methodology: AnalysisMethodology
-  interval: Extract<AnalysisInterval, '1h' | '4h' | '1d'>
-  model: string
-  messages: AnalystThreadMessage[]
-  updatedAt: string
-}
-
-function isValidMethodology(value: unknown): value is AnalysisMethodology {
-  return (
-    value === 'comprehensive' ||
-    value === 'technical' ||
-    value === 'fundamental' ||
-    value === 'comparative' ||
-    value === 'outlook'
-  )
-}
-
-function parseInitialSlugs(coinsParam?: string): string[] {
-  if (!coinsParam) return ['bitcoin']
-  const parsed = Array.from(
-    new Set(
-      coinsParam
-        .split(',')
-        .map((s) => s.trim().toLowerCase())
-        .filter(Boolean),
-    ),
-  ).slice(0, 4)
-  return parsed.length > 0 ? parsed : ['bitcoin']
-}
-
-function createThread(
-  focusSlugs: string[] = ['bitcoin'],
-  methodology: AnalysisMethodology = 'comprehensive',
-): AnalystThread {
-  const id =
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-      ? crypto.randomUUID()
-      : `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`
-  return {
-    id,
-    title: focusSlugs.map((s) => s.toUpperCase()).join(' · ') || 'BTC',
-    focusSlugs,
-    methodology,
-    interval: '1h',
-    model: '',
-    messages: [],
-    updatedAt: new Date().toISOString(),
-  }
-}
-
-function loadThreads(): AnalystThread[] {
-  try {
-    const raw = localStorage.getItem(THREADS_STORAGE_KEY)
-    if (!raw) return []
-    const parsed = JSON.parse(raw)
-    return Array.isArray(parsed) ? (parsed as AnalystThread[]).slice(0, MAX_STORED_THREADS) : []
-  } catch {
-    return []
-  }
-}
-
-function saveThreads(threads: AnalystThread[]) {
-  try {
-    localStorage.setItem(
-      THREADS_STORAGE_KEY,
-      JSON.stringify(threads.slice(0, MAX_STORED_THREADS)),
-    )
-  } catch {
-    // Ignore storage quota errors
-  }
-}
+const METHODOLOGIES: AnalysisMethodology[] = [
+  'comprehensive',
+  'technical',
+  'fundamental',
+  'comparative',
+  'outlook',
+]
 
 export const Route = createFileRoute('/analyst')({
   validateSearch: (search: Record<string, unknown>): AnalystSearch => {
     const coins = typeof search.coins === 'string' ? search.coins : undefined
-    const methodology = isValidMethodology(search.methodology) ? search.methodology : undefined
+    const methodology = METHODOLOGIES.find((m) => m === search.methodology)
     return {
       ...(coins ? { coins } : {}),
       ...(methodology ? { methodology } : {}),
@@ -110,251 +37,168 @@ export const Route = createFileRoute('/analyst')({
   },
   head: () =>
     seoMeta({
-      title: 'Trợ lý Phân tích AI | CoinBucket',
+      title: 'AI Copilot | CoinBucket',
       description:
-        'Nghiên cứu thị trường tiền mã hóa cùng trợ lý AI sử dụng dữ liệu định lượng, chỉ báo kỹ thuật và tokenomics thời gian thực.',
+        'Trợ lý AI nghiên cứu thị trường crypto: đọc giá trực tiếp, phân tích kỹ thuật, so sánh, lọc coin và quản lý cảnh báo giá cho bạn.',
     }),
   component: AnalystPage,
 })
 
+function ConversationList({
+  conversations,
+  activeId,
+  runningId,
+  onSelect,
+  onDelete,
+}: {
+  conversations: AgentConversation[]
+  activeId: string | null
+  runningId: string | null
+  onSelect: (id: string) => void
+  onDelete: (id: string) => void
+}) {
+  const { t } = useTranslation()
+  const { relativeTime } = useFormat()
+  const visible = conversations.filter((c) => c.messages.length > 0 || c.id === activeId)
+
+  if (visible.length === 0) {
+    return (
+      <p className="px-2 py-6 text-center text-xs text-muted-foreground">{t('agent.noHistory')}</p>
+    )
+  }
+
+  return (
+    <ul className="flex flex-col gap-0.5">
+      {visible.map((c) => {
+        const active = c.id === activeId
+        return (
+          <li key={c.id} className="group relative">
+            <button
+              type="button"
+              onClick={() => onSelect(c.id)}
+              aria-current={active ? 'true' : undefined}
+              className={cn(
+                'flex w-full flex-col gap-0.5 rounded-lg px-2.5 py-2 pr-8 text-left transition-colors',
+                active
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:bg-accent/60 hover:text-foreground',
+              )}
+            >
+              <span className="flex items-center gap-1.5 text-[13px] font-medium">
+                {runningId === c.id ? (
+                  <span
+                    className="size-1.5 shrink-0 animate-pulse rounded-full bg-link"
+                    aria-hidden
+                  />
+                ) : null}
+                <span className="truncate">{c.title || t('agent.untitled')}</span>
+              </span>
+              <span className="truncate text-[11px] opacity-80">
+                {relativeTime(c.updatedAt)}
+                {c.focusSlugs.length > 0 && ` · ${c.focusSlugs.join(', ')}`}
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label={t('agent.deleteChat')}
+              title={t('agent.deleteChat')}
+              onClick={() => onDelete(c.id)}
+              className="absolute top-2 right-1.5 rounded-md p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background hover:text-destructive focus-visible:opacity-100"
+            >
+              <Trash2 aria-hidden className="size-3.5" />
+            </button>
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
 function AnalystPage() {
   const { t } = useTranslation()
   const search = Route.useSearch()
-  const { relativeTime } = useFormat()
+  const conversations = useAgentStore((s) => s.conversations)
+  const activeId = useAgentStore((s) => s.activeId)
+  const runningId = useAgentStore((s) => s.runningId)
+  const setActive = useAgentStore((s) => s.setActive)
+  const remove = useAgentStore((s) => s.removeConversation)
+  const newConversation = useAgentStore((s) => s.newConversation)
+  const focusOn = useAgentStore((s) => s.focusOn)
+  const [historyOpen, setHistoryOpen] = useState(false)
 
-  const [threads, setThreads] = useState<AnalystThread[]>(() => {
-    const stored = loadThreads()
-    if (search.coins || search.methodology) {
-      const fresh = createThread(
-        parseInitialSlugs(search.coins),
-        search.methodology ?? 'comprehensive',
-      )
-      return [fresh, ...stored].slice(0, MAX_STORED_THREADS)
-    }
-    return stored.length > 0 ? stored : [createThread()]
-  })
-
-  const [activeId, setActiveId] = useState<string>(() => threads[0]?.id ?? '')
-  const [methodologyOpen, setMethodologyOpen] = useState(false)
-  const searchKey = `${search.coins ?? ''}|${search.methodology ?? ''}`
-  const [appliedSearchKey, setAppliedSearchKey] = useState<string>(searchKey)
-
-  // Adjust-state-during-render when URL search changes while mounted (e.g. "Open full page" from drawer).
-  if (searchKey !== appliedSearchKey) {
-    setAppliedSearchKey(searchKey)
-    if (search.coins || search.methodology) {
-      const nextSlugs = parseInitialSlugs(search.coins)
-      const nextMethod = search.methodology ?? 'comprehensive'
-      const current = threads.find((th) => th.id === activeId)
-      if (
-        !current ||
-        current.messages.length > 0 ||
-        current.focusSlugs.join(',') !== nextSlugs.join(',') ||
-        current.methodology !== nextMethod
-      ) {
-        const fresh = createThread(nextSlugs, nextMethod)
-        setThreads((prev) => [fresh, ...prev].slice(0, MAX_STORED_THREADS))
-        setActiveId(fresh.id)
-      }
-    }
-  }
-
-  // Persist up to 10 sessions whenever threads change.
+  // Deep links like /analyst?coins=bitcoin,ethereum pin those coins.
   useEffect(() => {
-    saveThreads(threads)
-  }, [threads])
+    if (search.coins || search.methodology) {
+      focusOn(search.coins?.split(','), search.methodology)
+    }
+  }, [search.coins, search.methodology, focusOn])
 
-  const activeThread = threads.find((th) => th.id === activeId) ?? threads[0]
-
-  const updateActiveThread = (updater: (current: AnalystThread) => AnalystThread) => {
-    if (!activeThread) return
-    setThreads((prev) => {
-      const updated = prev.map((th) => (th.id === activeThread.id ? updater(th) : th))
-      return [...updated].sort((a, b) => Date.parse(b.updatedAt) - Date.parse(a.updatedAt))
-    })
-  }
-
-  const handleNewThread = () => {
-    const fresh = createThread(
-      activeThread?.focusSlugs ?? ['bitcoin'],
-      activeThread?.methodology ?? 'comprehensive',
-    )
-    setThreads((prev) => [fresh, ...prev].slice(0, MAX_STORED_THREADS))
-    setActiveId(fresh.id)
-  }
-
-  const handleDeleteThread = (id: string) => {
-    setThreads((prev) => {
-      const remaining = prev.filter((th) => th.id !== id)
-      if (remaining.length === 0) {
-        const fresh = createThread()
-        setActiveId(fresh.id)
-        return [fresh]
-      }
-      if (activeId === id) {
-        setActiveId(remaining[0]?.id ?? '')
-      }
-      return remaining
-    })
-  }
-
-  if (!activeThread) return null
+  const list = (
+    <ConversationList
+      conversations={conversations}
+      activeId={activeId}
+      runningId={runningId}
+      onSelect={(id) => {
+        setActive(id)
+        setHistoryOpen(false)
+      }}
+      onDelete={remove}
+    />
+  )
 
   return (
-    <div className="flex flex-col gap-5">
-      <header className="enter-up flex flex-wrap items-end justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
-            <Sparkles aria-hidden className="size-6 text-link" />
-            {t('analyst.title')}
+    <div className="enter-up flex h-[calc(100dvh-6.5rem)] min-h-[520px] gap-4 sm:h-[calc(100dvh-7.5rem)]">
+      {/* Conversations (desktop) */}
+      <aside className="hidden w-64 shrink-0 flex-col gap-2 border-r pr-3 lg:flex">
+        <Button
+          type="button"
+          variant="outline"
+          className="justify-start gap-2"
+          onClick={() => newConversation()}
+        >
+          <SquarePen aria-hidden className="size-4" />
+          {t('agent.newChat')}
+        </Button>
+        <p className="mt-2 px-2.5 text-[11px] font-medium tracking-wide text-muted-foreground uppercase">
+          {t('agent.history')}
+        </p>
+        <div className="-mr-1 min-h-0 flex-1 overflow-y-auto pr-1">{list}</div>
+      </aside>
+
+      <section className="flex min-w-0 flex-1 flex-col gap-2">
+        <div className="flex items-center gap-2">
+          <h1 className="flex-1 truncate text-base font-semibold tracking-tight">
+            {t('agent.title')}
           </h1>
-          <p className="text-sm text-muted-foreground">{t('analyst.subtitle')}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2 print:hidden">
+          <Popover open={historyOpen} onOpenChange={setHistoryOpen}>
+            <PopoverTrigger asChild>
+              <Button type="button" variant="ghost" size="sm" className="gap-1.5 lg:hidden">
+                <History aria-hidden className="size-4" />
+                {t('agent.history')}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              className="max-h-[60dvh] w-72 overflow-y-auto border-0 p-2 shadow-overlay"
+            >
+              {list}
+            </PopoverContent>
+          </Popover>
           <Button
             type="button"
-            variant="outline"
+            variant="ghost"
             size="sm"
-            onClick={() => setMethodologyOpen(true)}
+            className="gap-1.5 lg:hidden"
+            onClick={() => newConversation()}
           >
-            <BookOpen aria-hidden className="size-4 text-link" />
-            {t('analyst.methodologyGuide')}
-          </Button>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => window.print()}
-          >
-            <Printer aria-hidden className="size-4" />
-            {t('analyst.printReport')}
-          </Button>
-          <Button type="button" variant="outline" size="sm" onClick={handleNewThread}>
-            <Plus aria-hidden className="size-4" />
-            {t('analyst.newChat')}
+            <SquarePen aria-hidden className="size-4" />
+            <span className="sr-only sm:not-sr-only">{t('agent.newChat')}</span>
           </Button>
         </div>
-      </header>
-
-      <div className="grid gap-5 lg:grid-cols-[260px_1fr] print:grid-cols-1">
-        {/* Recent Sessions Sidebar */}
-        <aside className="flex flex-col gap-2 rounded-lg border bg-card p-3 lg:h-[calc(100dvh-13rem)] lg:min-h-[600px] lg:overflow-y-auto print:hidden">
-          <div className="flex items-center justify-between px-1 pb-1">
-            <span className="text-xs font-semibold tracking-wide text-muted-foreground uppercase">
-              {t('analyst.historyTitle')}
-            </span>
-            <Badge variant="outline" className="text-[10px] tabular-nums">
-              {threads.length}/{MAX_STORED_THREADS}
-            </Badge>
-          </div>
-
-          <div className="flex flex-col gap-1">
-            {threads.map((thread) => {
-              const isActive = thread.id === activeThread.id
-              return (
-                <div
-                  key={thread.id}
-                  className={cn(
-                    'group flex items-start gap-2 rounded-md border px-2.5 py-2 transition-colors',
-                    isActive
-                      ? 'border-primary/40 bg-primary/10'
-                      : 'border-transparent hover:border-border hover:bg-muted/50',
-                  )}
-                >
-                  <button
-                    type="button"
-                    onClick={() => setActiveId(thread.id)}
-                    className="flex min-w-0 flex-1 flex-col gap-1 text-left"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <MessageSquare
-                        aria-hidden
-                        className={cn('size-3.5 shrink-0', isActive ? 'text-link' : 'text-muted-foreground')}
-                      />
-                      <span className="truncate text-xs font-medium text-foreground">
-                        {thread.title}
-                      </span>
-                    </div>
-                    <div className="flex items-center justify-between gap-2 text-[11px] text-muted-foreground">
-                      <span className="truncate uppercase">
-                        {thread.focusSlugs.join(', ') || 'BTC'}
-                      </span>
-                      <span className="shrink-0 tabular-nums">{relativeTime(thread.updatedAt)}</span>
-                    </div>
-                  </button>
-
-                  <button
-                    type="button"
-                    aria-label={t('alerts.cancel')}
-                    onClick={() => handleDeleteThread(thread.id)}
-                    className="rounded p-1 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:bg-background hover:text-destructive focus-visible:opacity-100"
-                  >
-                    <Trash2 aria-hidden className="size-3.5" />
-                  </button>
-                </div>
-              )
-            })}
-          </div>
-        </aside>
-
-        {/* Active AI Analyst Workspace */}
-        <section className="flex min-h-[600px] min-w-0 flex-col lg:h-[calc(100dvh-13rem)] lg:min-h-[600px] print:h-auto print:min-h-0">
-          <AiAnalystPanel
-            focusSlugs={activeThread.focusSlugs}
-            onFocusSlugsChange={(nextSlugs) =>
-              updateActiveThread((curr) => ({
-                ...curr,
-                focusSlugs: nextSlugs,
-                title:
-                  curr.messages.length === 0
-                    ? nextSlugs.map((s) => s.toUpperCase()).join(' · ') || 'BTC'
-                    : curr.title,
-                updatedAt: new Date().toISOString(),
-              }))
-            }
-            methodology={activeThread.methodology}
-            onMethodologyChange={(nextMethodology) =>
-              updateActiveThread((curr) => ({
-                ...curr,
-                methodology: nextMethodology,
-                updatedAt: new Date().toISOString(),
-              }))
-            }
-            interval={activeThread.interval}
-            onIntervalChange={(nextInterval) =>
-              updateActiveThread((curr) => ({
-                ...curr,
-                interval: nextInterval,
-                updatedAt: new Date().toISOString(),
-              }))
-            }
-            model={activeThread.model}
-            onModelChange={(nextModel) =>
-              updateActiveThread((curr) => ({
-                ...curr,
-                model: nextModel,
-                updatedAt: new Date().toISOString(),
-              }))
-            }
-            messages={activeThread.messages}
-            onMessagesChange={(nextMessages) =>
-              updateActiveThread((curr) => {
-                const firstUser = nextMessages.find((m) => m.role === 'user')
-                return {
-                  ...curr,
-                  title: firstUser
-                    ? firstUser.content.slice(0, 48)
-                    : curr.focusSlugs.map((s) => s.toUpperCase()).join(' · ') || 'BTC',
-                  messages: nextMessages,
-                  updatedAt: new Date().toISOString(),
-                }
-              })
-            }
-          />
-        </section>
-      </div>
-
-      <MethodologyDialog open={methodologyOpen} onOpenChange={setMethodologyOpen} />
+        <div className="min-h-0 flex-1">
+          <AgentChat />
+        </div>
+      </section>
     </div>
   )
 }

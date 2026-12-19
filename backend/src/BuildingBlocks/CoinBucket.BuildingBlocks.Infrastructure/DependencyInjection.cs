@@ -58,4 +58,7 @@ public static class RateLimitPolicies
 
     /// <summary>Per-user limit for sensitive account-security operations (2FA).</summary>
     public const string Sensitive = "sensitive";
+
+    /// <summary>Per-user (fallback IP) limit for AI agent runs, which call external LLMs.</summary>
+    public const string Ai = "ai";
 }

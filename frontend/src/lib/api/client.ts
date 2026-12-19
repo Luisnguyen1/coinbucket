@@ -68,7 +68,7 @@ function refreshOnce(): Promise<string | null> {
 }
 
 /** Attaches the bearer token and transparently retries once after refreshing on a 401. */
-async function authFetch(request: Request): Promise<Response> {
+export async function authFetch(request: Request): Promise<Response> {
   const retry = request.clone()
   const token = authHandlers.getAccessToken()
   if (token) request.headers.set('Authorization', `Bearer ${token}`)

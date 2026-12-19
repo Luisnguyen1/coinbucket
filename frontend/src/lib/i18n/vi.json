@@ -1564,6 +1564,87 @@
       "trend": "Xu hướng"
     }
   },
+  "agent": {
+    "title": "Trợ lý AI",
+    "drawerTitle": "Trợ lý AI",
+    "drawerSubtitle": "Nghiên cứu dữ liệu thị trường trực tiếp và làm việc thay bạn",
+    "newChat": "Cuộc trò chuyện mới",
+    "history": "Lịch sử",
+    "noHistory": "Chưa có cuộc trò chuyện nào",
+    "untitled": "Cuộc trò chuyện mới",
+    "deleteChat": "Xóa cuộc trò chuyện",
+    "greeting": "Bạn muốn tìm hiểu điều gì?",
+    "greetingDesc": "Tôi đọc giá trực tiếp, phân tích kỹ thuật, so sánh coin, lọc thị trường và có thể quản lý danh sách theo dõi lẫn cảnh báo giá cho bạn.",
+    "signInHint": "Đăng nhập để trợ lý quản lý danh sách theo dõi và cảnh báo giá của bạn.",
+    "signIn": "Đăng nhập",
+    "placeholder": "Hỏi về một coin, thị trường, hoặc nhờ tôi làm gì đó…",
+    "placeholderFollowUp": "Hỏi tiếp…",
+    "send": "Gửi",
+    "stop": "Dừng trả lời",
+    "thinking": "Đang suy nghĩ…",
+    "working": "Đang xử lý…",
+    "usedTools_one": "Đã dùng {{count}} công cụ",
+    "usedTools_other": "Đã dùng {{count}} công cụ",
+    "thoughtProcess": "Quá trình suy luận",
+    "copy": "Sao chép",
+    "copied": "Đã sao chép",
+    "regenerate": "Tạo lại câu trả lời",
+    "export": "Xuất Markdown",
+    "retry": "Thử lại",
+    "stopped": "Đã dừng",
+    "fallback": "Phân tích ngoại tuyến",
+    "fallbackHint": "Không kết nối được mô hình AI nên báo cáo này được tính trực tiếp từ bộ chỉ báo của CoinBucket.",
+    "via": "qua {{model}}",
+    "pinned": "Ngữ cảnh",
+    "addCoin": "Coin",
+    "fromWatchlist": "Dùng danh sách theo dõi",
+    "options": "Tùy chọn",
+    "style": "Phong cách phân tích",
+    "interval": "Khung thời gian",
+    "model": "Mô hình",
+    "modelAuto": "Tự động (mô hình miễn phí tốt nhất)",
+    "guide": "Hướng dẫn chỉ báo",
+    "disclaimer": "AI có thể sai sót. Không phải lời khuyên đầu tư.",
+    "networkError": "Kết nối bị gián đoạn trước khi có câu trả lời. Vui lòng thử lại.",
+    "rateLimited": "Bạn gửi tin nhắn quá nhanh. Vui lòng đợi một chút rồi thử lại.",
+    "openFull": "Mở toàn trang",
+    "close": "Đóng",
+    "scrollDown": "Cuộn xuống mới nhất",
+    "capabilities": {
+      "market": {
+        "title": "Nhịp đập thị trường",
+        "prompt": "Thị trường crypto hôm nay thế nào? Nêu các coin biến động mạnh nhất."
+      },
+      "analyze": {
+        "title": "Phân tích một coin",
+        "prompt": "Phân tích kỹ thuật {{coin}} kèm các vùng hỗ trợ và kháng cự quan trọng."
+      },
+      "compare": {
+        "title": "So sánh coin",
+        "prompt": "So sánh BTC, ETH và SOL về động lượng, rủi ro và thanh khoản."
+      },
+      "screen": {
+        "title": "Tìm cơ hội",
+        "prompt": "Coin nào thanh khoản tốt đang quá bán nhưng bắt đầu đảo chiều tăng?"
+      },
+      "sectors": {
+        "title": "Dòng tiền theo ngành",
+        "prompt": "Nhóm ngành nào đang dẫn dắt và tụt lại trong 24h qua?"
+      },
+      "convert": {
+        "title": "Lãi lỗ & quy đổi",
+        "prompt": "Tôi mua 0.5 BTC giá $60,000. Hiện tôi lãi bao nhiêu và tương đương bao nhiêu VND?"
+      },
+      "alert": {
+        "title": "Đặt cảnh báo giá",
+        "prompt": "Báo cho tôi khi {{coin}} giảm 5% so với giá hiện tại."
+      },
+      "watchlist": {
+        "title": "Đánh giá danh sách theo dõi",
+        "prompt": "Đánh giá danh sách theo dõi của tôi: coin nào đang mạnh nhất và yếu nhất?"
+      }
+    }
+  },
   "analyst": {
     "title": "Trợ lý Nghiên cứu AI",
     "subtitle": "Phân tích chuyên sâu dựa trên dữ liệu giá, chỉ báo kỹ thuật và ngữ cảnh thị trường trực tiếp trên CoinBucket.",

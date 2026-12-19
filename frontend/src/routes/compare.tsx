@@ -41,7 +41,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table'
-import { CoinSearchPopover } from '@/features/analysis/components/ai-analyst-panel'
+import { CoinSearchPopover } from '@/features/analysis/components/coin-search-popover'
 import { TrendSignalBadge } from '@/features/analysis/components/indicator-panel'
 import { RadarScoreChart } from '@/features/analysis/components/radar-score-chart'
 import type {

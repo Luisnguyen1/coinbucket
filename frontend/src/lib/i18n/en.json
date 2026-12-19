@@ -1564,6 +1564,87 @@
       "trend": "Trend"
     }
   },
+  "agent": {
+    "title": "AI Copilot",
+    "drawerTitle": "AI Copilot",
+    "drawerSubtitle": "Researches live market data and acts for you",
+    "newChat": "New chat",
+    "history": "Chats",
+    "noHistory": "No conversations yet",
+    "untitled": "New conversation",
+    "deleteChat": "Delete chat",
+    "greeting": "What would you like to know?",
+    "greetingDesc": "I read live prices, run technical analysis, compare coins, scan the market and can manage your watchlist and price alerts.",
+    "signInHint": "Sign in to let the copilot manage your watchlist and price alerts.",
+    "signIn": "Sign in",
+    "placeholder": "Ask about a coin or the market, or tell me what to do…",
+    "placeholderFollowUp": "Ask a follow-up…",
+    "send": "Send",
+    "stop": "Stop generating",
+    "thinking": "Thinking…",
+    "working": "Working…",
+    "usedTools_one": "Used {{count}} tool",
+    "usedTools_other": "Used {{count}} tools",
+    "thoughtProcess": "Thought process",
+    "copy": "Copy",
+    "copied": "Copied to clipboard",
+    "regenerate": "Regenerate",
+    "export": "Export as Markdown",
+    "retry": "Try again",
+    "stopped": "Stopped",
+    "fallback": "Offline analysis",
+    "fallbackHint": "No AI model was reachable, so this report was computed directly from CoinBucket's indicators.",
+    "via": "via {{model}}",
+    "pinned": "Context",
+    "addCoin": "Coin",
+    "fromWatchlist": "Use watchlist",
+    "options": "Options",
+    "style": "Analysis style",
+    "interval": "Timeframe",
+    "model": "Model",
+    "modelAuto": "Auto (best available free model)",
+    "guide": "Indicator guide",
+    "disclaimer": "AI can make mistakes. Not financial advice.",
+    "networkError": "The connection dropped before an answer arrived. Please try again.",
+    "rateLimited": "You're sending messages too quickly. Please wait a moment and try again.",
+    "openFull": "Open full page",
+    "close": "Close",
+    "scrollDown": "Scroll to latest",
+    "capabilities": {
+      "market": {
+        "title": "Market pulse",
+        "prompt": "How is the crypto market doing today? Highlight the biggest movers."
+      },
+      "analyze": {
+        "title": "Analyze a coin",
+        "prompt": "Technical analysis of {{coin}} with key support and resistance levels."
+      },
+      "compare": {
+        "title": "Compare coins",
+        "prompt": "Compare BTC, ETH and SOL on momentum, risk and liquidity."
+      },
+      "screen": {
+        "title": "Find opportunities",
+        "prompt": "Which liquid coins are oversold right now but turning bullish?"
+      },
+      "sectors": {
+        "title": "Sector rotation",
+        "prompt": "Which sectors are leading and lagging over the last 24h?"
+      },
+      "convert": {
+        "title": "Profit & conversion",
+        "prompt": "I bought 0.5 BTC at $60,000. What is my profit now, and how much is that in VND?"
+      },
+      "alert": {
+        "title": "Set a price alert",
+        "prompt": "Alert me when {{coin}} drops 5% from the current price."
+      },
+      "watchlist": {
+        "title": "Review my watchlist",
+        "prompt": "Review my watchlist: which coins look strongest and weakest right now?"
+      }
+    }
+  },
   "analyst": {
     "title": "AI Research Analyst",
     "subtitle": "Deep-dive research grounded in live CoinBucket prices, technical indicators, and market context.",

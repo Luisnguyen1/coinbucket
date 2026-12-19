@@ -25,7 +25,11 @@ using Scalar.AspNetCore;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
-builder.Configuration.AddDotEnvOpenRouterFallback();
+if (builder.Environment.IsDevelopment())
+{
+    // Local convenience only: deployed environments use env vars or a vault.
+    builder.Configuration.AddDotEnvOpenRouterFallback();
+}
 
 builder.AddObservability();
 builder.Services.AddApiDefaults(builder.Configuration);

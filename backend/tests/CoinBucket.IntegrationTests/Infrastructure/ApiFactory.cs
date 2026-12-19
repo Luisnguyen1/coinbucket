@@ -1,6 +1,7 @@
 using CoinBucket.BuildingBlocks.Application.Events;
 using CoinBucket.Modules.Kyc.Contracts;
 using CoinBucket.Modules.Market.Application.Sync;
+using CoinBucket.Modules.Market.Infrastructure.Ai;
 using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Containers;
 using Microsoft.AspNetCore.Authentication;
@@ -10,6 +11,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using Testcontainers.PostgreSql;
 using Testcontainers.Redis;
 
@@ -67,6 +69,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("RateLimiting:Auth:Login:PermitLimit", "1000");
         builder.UseSetting("RateLimiting:Auth:Register:PermitLimit", "1000");
         builder.UseSetting("RateLimiting:Auth:Reset:PermitLimit", "1000");
+        builder.UseSetting("RateLimiting:Ai:PermitLimit", "1000");
         builder.UseSetting("OTEL_EXPORTER_OTLP_ENDPOINT", "");
         builder.UseSetting("Kyc:Sumsub:WebhookSecretKey", "test-sumsub-webhook-secret");
         builder.UseSetting("Kyc:WebhookSecret", "test-webhook-secret");
@@ -76,6 +79,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // a deterministic fake handler, so the OAuth round trip never leaves the test server.
         builder.ConfigureTestServices(services =>
         {
+            // Never call the real LLM from tests (a developer's .env key would otherwise be picked up):
+            // with no key the AI agent deterministically uses its quantitative fallback.
+            services.AddSingleton<IOptions<OpenRouterOptions>>(Options.Create(new OpenRouterOptions { ApiKey = "" }));
             services.AddSingleton<KycEventRecorder>();
             services.AddSingleton<IIntegrationEventHandler<KycVerificationStatusChangedIntegrationEvent>>(sp =>
                 sp.GetRequiredService<KycEventRecorder>()

@@ -9,7 +9,12 @@ type Block =
   | { type: 'blockquote'; lines: string[] }
   | { type: 'hr' }
   | { type: 'list'; ordered: boolean; items: string[] }
-  | { type: 'table'; headers: string[]; alignments: Array<'left' | 'center' | 'right'>; rows: string[][] }
+  | {
+      type: 'table'
+      headers: string[]
+      alignments: Array<'left' | 'center' | 'right'>
+      rows: string[][]
+    }
 
 function isTableSeparator(line: string): boolean {
   const trimmed = line.trim()
@@ -148,12 +153,17 @@ function parseBlocks(markdown: string): Block[] {
   return blocks
 }
 
-function isSafeHref(url: string): boolean {
+/** Only in-app paths are clickable: model output must not be able to send users to arbitrary sites. */
+function isInternalHref(url: string): boolean {
+  return url.startsWith('/') && !url.startsWith('//') && !url.startsWith('/\\')
+}
+
+function externalHost(url: string): string | null {
   try {
-    const parsed = new URL(url, 'https://coinbucket.local')
-    return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+    const parsed = new URL(url)
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:' ? parsed.host : null
   } catch {
-    return false
+    return null
   }
 }
 
@@ -193,18 +203,20 @@ function renderInline(text: string): ReactNode[] {
       )
     } else if (token.startsWith('[')) {
       const linkMatch = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(token)
-      if (linkMatch?.[1] && linkMatch[2] && isSafeHref(linkMatch[2])) {
+      const host = linkMatch?.[2] ? externalHost(linkMatch[2]) : null
+      if (linkMatch?.[1] && linkMatch[2] && isInternalHref(linkMatch[2])) {
         tokens.push(
           <a
             key={key++}
             href={linkMatch[2]}
-            target="_blank"
-            rel="noopener noreferrer"
             className="text-link underline underline-offset-2 hover:brightness-110"
           >
             {linkMatch[1]}
           </a>,
         )
+      } else if (linkMatch?.[1] && host) {
+        // External: show the label and the real domain as plain text, never as a clickable link.
+        tokens.push(`${linkMatch[1]} (${host})`)
       } else {
         tokens.push(token)
       }
@@ -219,17 +231,13 @@ function renderInline(text: string): ReactNode[] {
 }
 
 /** XSS-safe pure React Markdown renderer tuned for CoinBucket financial reports. */
-export function MarkdownView({
-  content,
-  className,
-}: {
-  content: string
-  className?: string
-}) {
+export function MarkdownView({ content, className }: { content: string; className?: string }) {
   const blocks = parseBlocks(content)
 
   return (
-    <div className={cn('flex flex-col gap-2.5 text-sm leading-relaxed text-foreground/90', className)}>
+    <div
+      className={cn('flex flex-col gap-2.5 text-sm leading-relaxed text-foreground/90', className)}
+    >
       {blocks.map((block, index) => {
         switch (block.type) {
           case 'heading': {

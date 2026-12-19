@@ -27,7 +27,8 @@ public sealed record AnalyzeWithAiCommand(
     string Methodology = "comprehensive",
     string Language = "vi",
     string Interval = "1h",
-    string? Model = null
+    string? Model = null,
+    bool DeterministicOnly = false
 ) : ICommand<AiAnalysisChatResponseDto>;
 
 internal sealed class AnalyzeWithAiValidator : AbstractValidator<AnalyzeWithAiCommand>
@@ -60,7 +61,14 @@ internal sealed class AnalyzeWithAiValidator : AbstractValidator<AnalyzeWithAiCo
                     .NotEmpty()
                     .Must(r => AllowedRoles.Contains(r.Trim(), StringComparer.OrdinalIgnoreCase))
                     .WithMessage("Message role must be 'user' or 'assistant'.");
-                msg.RuleFor(m => m.Content).NotEmpty().MaximumLength(4000);
+                msg.RuleFor(m => m.Content).NotEmpty();
+                // Assistant reports are long; only user prompts are capped tightly.
+                msg.RuleFor(m => m.Content)
+                    .MaximumLength(4000)
+                    .When(m => !string.Equals(m.Role?.Trim(), "assistant", StringComparison.OrdinalIgnoreCase));
+                msg.RuleFor(m => m.Content)
+                    .MaximumLength(24000)
+                    .When(m => string.Equals(m.Role?.Trim(), "assistant", StringComparison.OrdinalIgnoreCase));
             });
 
         RuleFor(c => c.FocusSlugs)
@@ -219,13 +227,15 @@ internal sealed class AnalyzeWithAiHandler(
             chatMessages.Add(new AiChatMessageDto(msg.Role.Trim().ToLowerInvariant(), msg.Content.Trim()));
         }
 
-        var aiResult = await openRouter.CompleteChatAsync(chatMessages, command.Model, cancellationToken);
+        var aiResult = command.DeterministicOnly
+            ? null
+            : await openRouter.CompleteChatAsync(chatMessages, command.Model, cancellationToken);
 
         string reply;
         string modelUsed;
         bool usedFallback;
 
-        if (aiResult.IsSuccess && !string.IsNullOrWhiteSpace(aiResult.Value.Content))
+        if (aiResult is { IsSuccess: true } && !string.IsNullOrWhiteSpace(aiResult.Value.Content))
         {
             reply = aiResult.Value.Content;
             modelUsed = aiResult.Value.ModelUsed;
