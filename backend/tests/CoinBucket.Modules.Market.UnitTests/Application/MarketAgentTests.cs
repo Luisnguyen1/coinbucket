@@ -155,7 +155,7 @@ public class MarketAgentTests
     {
         var calls = Enumerable
             .Range(0, MarketAgent.MaxMutationsPerRun + 1)
-            .Select(i => new LlmToolCall($"c{i}", "change", "{}"))
+            .Select(i => new LlmToolCall($"c{i}", "change", $$"""{"n":{{i}}}"""))
             .ToList();
         var llm = new ScriptedLlm([
             [new LlmStreamUpdate.Completed("m", calls)],
@@ -173,6 +173,118 @@ public class MarketAgentTests
 
         events.OfType<AgentToolEndEvent>().Count().ShouldBe(MarketAgent.MaxMutationsPerRun);
         llm.Requests[1].Messages[^1].Content!.ShouldContain("account changes");
+    }
+
+    [Fact]
+    public async Task Run_never_streams_tool_markup_and_runs_calls_written_as_text()
+    {
+        // A weak model "calls" a tool by writing markup into its answer, split across chunks.
+        var llm = new ScriptedLlm([
+            [
+                new LlmStreamUpdate.ModelStarted("model-a"),
+                new LlmStreamUpdate.ContentDelta("Let me check. <tool"),
+                new LlmStreamUpdate.ContentDelta("_call>echo(text=\"btc\")</arg_value></tool_call>"),
+                new LlmStreamUpdate.Completed("model-a", []),
+            ],
+            [new LlmStreamUpdate.ContentDelta("BTC is up."), new LlmStreamUpdate.Completed("model-a", [])],
+        ]);
+
+        var events = await RunAsync(llm, [new EchoTool()], Command("btc?"));
+
+        var streamed = string.Concat(events.OfType<AgentDeltaEvent>().Select(e => e.Text));
+        streamed.ShouldNotContain("<");
+        streamed.ShouldNotContain("tool_call");
+        events.OfType<AgentToolStartEvent>().Single().Label.ShouldBe("Echo btc");
+        llm.Requests[1].Messages[^1].Role.ShouldBe("tool");
+        events.Last().ShouldBeOfType<AgentDoneEvent>().UsedFallback.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Run_answers_from_gathered_data_without_tools_when_the_model_only_emits_markup()
+    {
+        var llm = new ScriptedLlm([
+            [new LlmStreamUpdate.Completed("m", [new LlmToolCall("c1", "echo", """{"text":"btc"}""")])],
+            // Unparseable markup instead of an answer.
+            [
+                new LlmStreamUpdate.ContentDelta("<tool_call>unknown_tool()</tool_call>"),
+                new LlmStreamUpdate.Completed("m", []),
+            ],
+            [new LlmStreamUpdate.ContentDelta("Final answer."), new LlmStreamUpdate.Completed("m", [])],
+        ]);
+
+        var events = await RunAsync(llm, [new EchoTool()], Command("btc?"));
+
+        // The synthesis turn has no tool schema and carries the tool data inline.
+        var synthesis = llm.Requests[2];
+        synthesis.Tools.ShouldBeEmpty();
+        synthesis.Messages.ShouldAllBe(m => m.Role != "tool");
+        synthesis.Messages[^1].Content!.ShouldContain("btc?");
+        synthesis.Messages[^1].Content!.ShouldContain("\"echoed\"");
+        string.Concat(events.OfType<AgentDeltaEvent>().Select(e => e.Text)).ShouldBe("Final answer.");
+        events.Last().ShouldBeOfType<AgentDoneEvent>().UsedFallback.ShouldBeFalse();
+    }
+
+    [Fact]
+    public async Task Run_blocks_repeated_calls_and_then_forces_an_answer()
+    {
+        var same = new LlmToolCall("c1", "echo", """{"text":"btc"}""");
+        var llm = new ScriptedLlm([
+            [new LlmStreamUpdate.Completed("m", [same])],
+            [new LlmStreamUpdate.Completed("m", [same with { Id = "c2", ArgumentsJson = """{ "text": "BTC" }""" }])],
+            [new LlmStreamUpdate.ContentDelta("Answer."), new LlmStreamUpdate.Completed("m", [])],
+        ]);
+
+        var events = await RunAsync(llm, [new EchoTool()], Command("btc?"));
+
+        events.OfType<AgentToolStartEvent>().ShouldHaveSingleItem();
+        llm.Requests[2].Tools.ShouldBeEmpty();
+        events.Last().ShouldBeOfType<AgentDoneEvent>();
+    }
+
+    [Fact]
+    public async Task Run_writes_a_digest_of_tool_results_when_no_model_can_answer()
+    {
+        var llm = new ScriptedLlm([
+            [new LlmStreamUpdate.Completed("m", [new LlmToolCall("c1", "echo", """{"text":"btc"}""")])],
+            [new LlmStreamUpdate.Unavailable("rate_limited")],
+        ]);
+
+        var events = await RunAsync(llm, [new EchoTool()], Command("btc?"));
+
+        var text = string.Concat(events.OfType<AgentDeltaEvent>().Select(e => e.Text));
+        text.ShouldContain("Echo btc");
+        text.ShouldContain("Bitcoin (BTC)");
+        events.Last().ShouldBeOfType<AgentDoneEvent>().UsedFallback.ShouldBeTrue();
+    }
+
+    [Theory]
+    [InlineData("RSI < 30 and price > $1", "RSI < 30 and price > $1", false)]
+    [InlineData("See [the screener](/screener).", "See [the screener](/screener).", false)]
+    [InlineData("Answer.\n<function=echo>{\"text\":\"x\"}</function>", "Answer.\n", true)]
+    [InlineData("<|tool_call_start|>[echo()]", "", true)]
+    public void ToolMarkupFilter_keeps_prose_and_swallows_markup(string input, string visible, bool markup)
+    {
+        var filter = new ToolMarkupFilter();
+        // Feed one character at a time: markers must be caught across chunk boundaries.
+        var shown = string.Concat(input.Select(c => filter.Push(c.ToString()))) + filter.Flush();
+        shown.ShouldBe(visible);
+        filter.SawMarkup.ShouldBe(markup);
+    }
+
+    [Theory]
+    [InlineData("""<tool_call>{"name":"echo","arguments":{"text":"x"}}</tool_call>""", """{"text":"x"}""")]
+    [InlineData("""<function=echo>{"text":"x"}</function>""", """{"text":"x"}""")]
+    [InlineData("""<tool_call>echo()</arg_value></tool_call>""", "{}")]
+    [InlineData("""<tool_call>echo(text="x", limit=3)</tool_call>""", """{"text":"x","limit":3}""")]
+    public void ToolMarkupFilter_recovers_calls_to_known_tools(string markup, string expectedArgs)
+    {
+        ToolMarkupFilter.TryParseToolCalls(markup, new HashSet<string>(["echo"]), 0, out var calls).ShouldBeTrue();
+        var call = calls.ShouldHaveSingleItem();
+        call.Name.ShouldBe("echo");
+        JsonDocument.Parse(call.ArgumentsJson).RootElement.GetRawText().ShouldBe(expectedArgs);
+        ToolMarkupFilter
+            .TryParseToolCalls("<tool_call>rm_rf()</tool_call>", new HashSet<string>(["echo"]), 0, out _)
+            .ShouldBeFalse();
     }
 
     [Fact]

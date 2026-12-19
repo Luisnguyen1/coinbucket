@@ -66,6 +66,15 @@ export type AgentToolStep = {
   durationMs?: number
 }
 
+/**
+ * What the agent did before answering, in order: model reasoning, short narration it wrote before
+ * calling tools, and the tool calls themselves. Rendered as one collapsible "thinking" block.
+ */
+export type AgentActivity =
+  | { kind: 'thinking'; id: string; text: string }
+  | { kind: 'note'; id: string; text: string }
+  | ({ kind: 'tool' } & AgentToolStep)
+
 export type AgentMessage = {
   id: string
   role: 'user' | 'assistant'
@@ -73,7 +82,12 @@ export type AgentMessage = {
   createdAt: string
   /** Assistant only. */
   status?: 'streaming' | 'done' | 'error' | 'stopped'
+  activity?: AgentActivity[]
+  /** Milliseconds the agent worked before the answer started (shown as "Thought for 12s"). */
+  workMs?: number
+  /** @deprecated Messages saved before `activity` existed; read through `activityOf`. */
   steps?: AgentToolStep[]
+  /** @deprecated See `steps`. */
   reasoning?: string
   coins?: AgentCoinCard[]
   links?: AgentLink[]

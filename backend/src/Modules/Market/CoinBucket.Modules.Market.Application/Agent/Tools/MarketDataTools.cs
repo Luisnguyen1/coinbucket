@@ -721,6 +721,9 @@ internal sealed class ScreenCoinsTool(IQueryHandler<ScreenCoinsQuery, ScreenerRe
             {
                 r.TotalScanned,
                 r.MatchedCount,
+                hint = r.MatchedCount == 0
+                    ? "No coin matches every filter. Loosen at most one filter once (e.g. drop macdState), or tell the user nothing matches right now."
+                    : null,
                 items = r.Items.Select(i => new
                 {
                     i.Slug,

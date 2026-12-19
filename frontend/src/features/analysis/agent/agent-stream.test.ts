@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { applyAgentEvent, newCursor } from './agent-reducer'
+import { activityOf, applyAgentEvent, newCursor, stripToolMarkup } from './agent-reducer'
 import { drainEvents } from './agent-stream'
 import type { AgentEvent, AgentMessage } from './agent-types'
 
@@ -10,7 +10,7 @@ const blank = (): AgentMessage => ({
   content: '',
   createdAt: '2026-12-19T00:00:00Z',
   status: 'streaming',
-  steps: [],
+  activity: [],
 })
 
 describe('drainEvents', () => {
@@ -37,13 +37,16 @@ describe('drainEvents', () => {
 })
 
 describe('applyAgentEvent', () => {
-  it('streams text, separates steps into paragraphs and tracks tools', () => {
+  it('moves pre-tool narration into the timeline and keeps only the answer', () => {
     const cursor = newCursor()
+    const start = new Date('2026-12-19T00:00:00Z').getTime()
     const run = (events: AgentEvent[]) =>
-      events.reduce((m, e) => applyAgentEvent(m, e, cursor), blank())
+      events.reduce((m, e, i) => applyAgentEvent(m, e, cursor, start + i * 1000), blank())
 
     const message = run([
       { type: 'step', index: 0 },
+      { type: 'reasoning', text: 'User wants ' },
+      { type: 'reasoning', text: 'BTC.' },
       { type: 'delta', text: 'Let me check.' },
       {
         type: 'tool_start',
@@ -76,11 +79,15 @@ describe('applyAgentEvent', () => {
       },
     ])
 
-    expect(message.content).toBe('Let me check.\n\nBTC is bullish.')
+    expect(message.content).toBe('BTC is bullish.')
     expect(message.status).toBe('done')
-    expect(message.steps).toEqual([
-      expect.objectContaining({ id: 't1', status: 'done', summary: 'BTC: score 40' }),
+    expect(message.activity).toEqual([
+      expect.objectContaining({ kind: 'thinking', text: 'User wants BTC.' }),
+      expect.objectContaining({ kind: 'note', text: 'Let me check.' }),
+      expect.objectContaining({ kind: 'tool', id: 't1', status: 'done', summary: 'BTC: score 40' }),
     ])
+    // Thinking ended when the real answer started (event index 7), not when "Let me check." streamed.
+    expect(message.workMs).toBe(7000)
     expect(message.coins?.map((c) => c.slug)).toEqual(['bitcoin'])
     expect(message.links).toEqual([{ label: 'Bitcoin', href: '/coins/bitcoin' }])
     expect(message.suggestions).toEqual(['Next?'])
@@ -101,6 +108,38 @@ describe('applyAgentEvent', () => {
       message = applyAgentEvent(message, event, cursor)
     }
     expect(message.content).toBe('First answer.\n\nClean retry.')
+  })
+
+  it('drops the failed attempt reasoning on retry', () => {
+    const cursor = newCursor()
+    let message = blank()
+    for (const event of [
+      { type: 'step', index: 0 },
+      { type: 'reasoning', text: 'bad thought' },
+      { type: 'retry', reason: 'http_429' },
+      { type: 'reasoning', text: 'good thought' },
+    ] satisfies AgentEvent[]) {
+      message = applyAgentEvent(message, event, cursor)
+    }
+    expect(message.activity).toEqual([
+      expect.objectContaining({ kind: 'thinking', text: 'good thought' }),
+    ])
+  })
+
+  it('never keeps tool-call markup in a finished answer', () => {
+    expect(stripToolMarkup('<tool_call>screen_coins()</arg_value></tool_call>')).toBe('')
+    expect(stripToolMarkup('RSI < 30 is oversold.')).toBe('RSI < 30 is oversold.')
+    expect(stripToolMarkup('Answer.\n<function=x>{}</function>')).toBe('Answer.')
+  })
+
+  it('reads messages saved before the timeline existed', () => {
+    const legacy: AgentMessage = {
+      ...blank(),
+      activity: undefined,
+      reasoning: 'old thought',
+      steps: [{ id: 's1', name: 'analyze_coin', label: 'Analyzing BTC', status: 'done' }],
+    }
+    expect(activityOf(legacy).map((i) => i.kind)).toEqual(['thinking', 'tool'])
   })
 
   it('marks errors', () => {

@@ -303,7 +303,7 @@ function Composer({
         e.preventDefault()
         submit()
       }}
-      className="flex items-end gap-2 rounded-2xl border bg-card p-2 pl-3.5 shadow-sm transition-colors focus-within:border-primary/50 focus-within:ring-[3px] focus-within:ring-ring/20"
+      className="flex items-end gap-2 rounded-2xl border bg-card p-2 pl-3.5 shadow-sm transition-[border-color,box-shadow] focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50"
     >
       <textarea
         ref={ref}
@@ -317,6 +317,7 @@ function Composer({
         }}
         rows={1}
         maxLength={4000}
+        data-focus-ring="parent"
         aria-label={t('agent.placeholder')}
         placeholder={hasMessages ? t('agent.placeholderFollowUp') : t('agent.placeholder')}
         className={cn(

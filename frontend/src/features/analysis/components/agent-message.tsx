@@ -6,11 +6,10 @@ import {
   Bell,
   BellOff,
   BellPlus,
-  Brain,
   Calculator,
   ChartLine,
   Check,
-  ChevronDown,
+  ChevronRight,
   CircleAlert,
   Copy,
   Download,
@@ -20,8 +19,10 @@ import {
   Globe,
   Info,
   Layers,
+  Lightbulb,
   ListOrdered,
   LoaderCircle,
+  MessageSquareText,
   RotateCcw,
   Search,
   Sparkles,
@@ -29,7 +30,8 @@ import {
   Wrench,
   type LucideIcon,
 } from 'lucide-react'
-import { memo, useState } from 'react'
+import { memo, useEffect, useState } from 'react'
+import type { TFunction } from 'i18next'
 import { useTranslation } from 'react-i18next'
 import { toast } from 'sonner'
 
@@ -38,7 +40,13 @@ import { CoinIcon } from '@/features/market/components/coin-icon'
 import { useFormat } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
-import type { AgentCoinCard, AgentLink, AgentMessage, AgentToolStep } from '../agent/agent-types'
+import { activityOf } from '../agent/agent-reducer'
+import type {
+  AgentActivity,
+  AgentCoinCard,
+  AgentLink,
+  AgentMessage,
+} from '../agent/agent-types'
 import { MarkdownView } from './markdown-view'
 
 const TOOL_ICONS: Record<string, LucideIcon> = {
@@ -72,131 +80,180 @@ export function UserBubble({ message }: { message: AgentMessage }) {
   )
 }
 
-function StepRow({ step }: { step: AgentToolStep }) {
-  const Icon = TOOL_ICONS[step.name] ?? Wrench
-  return (
-    <li className="flex items-start gap-2.5 py-1">
-      <span
-        className={cn(
-          'mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full',
-          step.status === 'running' && 'bg-primary/15 text-link',
-          step.status === 'done' && 'bg-up/15 text-up',
-          step.status === 'error' && 'bg-down/15 text-down',
-        )}
-      >
-        {step.status === 'running' ? (
-          <LoaderCircle aria-hidden className="size-3 animate-spin motion-reduce:animate-none" />
-        ) : step.status === 'error' ? (
-          <CircleAlert aria-hidden className="size-3" />
-        ) : (
-          <Icon aria-hidden className="size-3" />
-        )}
-      </span>
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-xs font-medium text-foreground/90">{step.label}</p>
-        {step.summary && (
-          <p
-            className={cn(
-              'truncate text-[11px]',
-              step.status === 'error' ? 'text-down' : 'text-muted-foreground',
-            )}
-          >
-            {step.summary}
-          </p>
-        )}
-      </div>
-      {step.durationMs != null && (
-        <span className="shrink-0 pt-0.5 text-[10px] text-muted-foreground tabular-nums">
-          {step.durationMs < 1000
-            ? `${step.durationMs}ms`
-            : `${(step.durationMs / 1000).toFixed(1)}s`}
-        </span>
-      )}
-    </li>
+function formatDuration(ms: number, t: TFunction): string {
+  const total = Math.max(1, Math.round(ms / 1000))
+  const m = Math.floor(total / 60)
+  const s = total % 60
+  return m > 0 ? t('agent.durationMinutes', { m, s }) : t('agent.durationSeconds', { s })
+}
+
+/** Ticks once a second while `live`, so the header can show how long the agent has been working. */
+function useElapsed(fromIso: string, live: boolean): number {
+  const [now, setNow] = useState(() => Date.now())
+  useEffect(() => {
+    if (!live) return
+    const id = setInterval(() => setNow(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [live])
+  return Math.max(0, now - new Date(fromIso).getTime())
+}
+
+/** Last line of what the model is currently thinking or saying, for the collapsed live preview. */
+function livePreview(items: AgentActivity[]): string | null {
+  const last = items.at(-1)
+  if (!last) return null
+  if (last.kind === 'tool') return last.summary ?? null
+  const lines = last.text.trim().split('\n').filter(Boolean)
+  return lines.at(-1)?.slice(-240) ?? null
+}
+
+function TimelineIcon({ item }: { item: AgentActivity }) {
+  if (item.kind === 'tool') {
+    if (item.status === 'running') {
+      return (
+        <LoaderCircle aria-hidden className="size-3 animate-spin text-link motion-reduce:animate-none" />
+      )
+    }
+    if (item.status === 'error') return <CircleAlert aria-hidden className="size-3 text-down" />
+    const Icon = TOOL_ICONS[item.name] ?? Wrench
+    return <Icon aria-hidden className="size-3 text-foreground/70" />
+  }
+  return item.kind === 'thinking' ? (
+    <Lightbulb aria-hidden className="size-3 text-muted-foreground" />
+  ) : (
+    <MessageSquareText aria-hidden className="size-3 text-muted-foreground" />
   )
 }
 
-/** Collapsible "work log" of tool calls: open while the agent works, folded once it answers. */
-function WorkLog({ steps, streaming }: { steps: AgentToolStep[]; streaming: boolean }) {
-  const { t } = useTranslation()
-  const [override, setOverride] = useState<boolean | null>(null)
-  const open = override ?? streaming
-  const running = steps.some((s) => s.status === 'running')
-
+/** The expanded work log: reasoning, narration and tool calls in the order they happened. */
+function ActivityTimeline({ items }: { items: AgentActivity[] }) {
   return (
-    <div className="rounded-xl border bg-muted/25">
-      <button
-        type="button"
-        onClick={() => setOverride(!open)}
-        aria-expanded={open}
-        className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs text-muted-foreground transition-colors hover:text-foreground"
-      >
-        {running ? (
-          <LoaderCircle
-            aria-hidden
-            className="size-3.5 animate-spin text-link motion-reduce:animate-none"
-          />
-        ) : (
-          <Wrench aria-hidden className="size-3.5 text-link" />
-        )}
-        <span className="font-medium">
-          {running ? t('agent.working') : t('agent.usedTools', { count: steps.length })}
-        </span>
-        {!open && (
-          <span className="min-w-0 flex-1 truncate text-[11px] opacity-80">
-            {steps.map((s) => s.label).join(' · ')}
+    <ol className="relative mt-1 mb-1 ml-[9px] border-l pl-5">
+      {items.map((item) => (
+        <li key={item.id} className="relative py-1.5">
+          <span className="absolute top-2 -left-[30px] flex size-5 items-center justify-center rounded-full bg-background ring-1 ring-border">
+            <TimelineIcon item={item} />
           </span>
-        )}
-        <ChevronDown
-          aria-hidden
-          className={cn('ml-auto size-3.5 shrink-0 transition-transform', open && 'rotate-180')}
-        />
-      </button>
-      {open && (
-        <ol className="border-t px-3 py-1.5">
-          {steps.map((step) => (
-            <StepRow key={step.id} step={step} />
-          ))}
-        </ol>
-      )}
-    </div>
+          {item.kind === 'tool' ? (
+            <div className="flex items-start gap-2">
+              <div className="min-w-0 flex-1">
+                <p className="text-[13px] leading-snug font-medium text-foreground/90">
+                  {item.label}
+                </p>
+                {item.summary && (
+                  <p
+                    className={cn(
+                      'mt-0.5 text-xs leading-snug',
+                      item.status === 'error' ? 'text-down' : 'text-muted-foreground',
+                    )}
+                  >
+                    {item.summary}
+                  </p>
+                )}
+              </div>
+              {item.durationMs != null && (
+                <span className="shrink-0 pt-0.5 text-[11px] text-muted-foreground tabular-nums">
+                  {item.durationMs < 1000
+                    ? `${item.durationMs}ms`
+                    : `${(item.durationMs / 1000).toFixed(1)}s`}
+                </span>
+              )}
+            </div>
+          ) : (
+            <p
+              className={cn(
+                'text-[13px] leading-relaxed whitespace-pre-wrap',
+                item.kind === 'thinking' ? 'text-muted-foreground' : 'text-foreground/80',
+              )}
+            >
+              {item.text.trim()}
+            </p>
+          )}
+        </li>
+      ))}
+    </ol>
   )
 }
 
-function Reasoning({ text, live }: { text: string; live: boolean }) {
+/**
+ * Claude.ai-style "thinking" block. While the agent works it is one shimmering status line
+ * ("Screening market…", with a live timer and a faint preview of the latest thought); once the
+ * answer starts it folds into "Worked for 12s · 3 tools". Click to see the full timeline.
+ */
+function ThinkingBlock({ message, live }: { message: AgentMessage; live: boolean }) {
   const { t } = useTranslation()
   const [open, setOpen] = useState(false)
+  const items = activityOf(message)
+  const elapsed = useElapsed(message.createdAt, live)
+  const toolCount = items.filter((i) => i.kind === 'tool').length
+  const current = items.at(-1)
+
+  let title: string
   if (live) {
-    return (
-      <div className="flex items-start gap-2 text-xs text-muted-foreground">
-        <Brain
-          aria-hidden
-          className="mt-0.5 size-3.5 shrink-0 animate-pulse text-link motion-reduce:animate-none"
-        />
-        <p className="line-clamp-2 italic">{text.slice(-280)}</p>
-      </div>
-    )
+    title =
+      current?.kind === 'tool' && current.status === 'running'
+        ? `${current.label}…`
+        : t('agent.thinking')
+  } else if (message.workMs == null) {
+    title = t('agent.thoughtProcess')
+  } else {
+    const duration = formatDuration(message.workMs, t)
+    title =
+      toolCount > 0 ? t('agent.workedFor', { duration }) : t('agent.thoughtFor', { duration })
   }
+
+  const preview = live && !open ? livePreview(items) : null
+  const expandable = items.length > 0
+
   return (
-    <div className="text-xs text-muted-foreground">
+    <div className="min-w-0">
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-expanded={open}
-        className="inline-flex items-center gap-1.5 hover:text-foreground"
+        onClick={() => expandable && setOpen((v) => !v)}
+        aria-expanded={expandable ? open : undefined}
+        aria-label={expandable ? undefined : title}
+        disabled={!expandable}
+        className="group/think inline-flex max-w-full items-center gap-1.5 rounded-md py-0.5 text-left text-[13px] text-muted-foreground transition-colors enabled:hover:text-foreground disabled:cursor-default"
       >
-        <Brain aria-hidden className="size-3.5" />
-        {t('agent.thoughtProcess')}
-        <ChevronDown
-          aria-hidden
-          className={cn('size-3 transition-transform', open && 'rotate-180')}
-        />
+        {live ? (
+          <Sparkles
+            aria-hidden
+            className="size-3.5 shrink-0 animate-pulse text-link motion-reduce:animate-none"
+          />
+        ) : (
+          <Lightbulb aria-hidden className="size-3.5 shrink-0" />
+        )}
+        <span className={cn('truncate', live && 'text-shimmer')} role={live ? 'status' : undefined}>
+          {title}
+        </span>
+        {live && elapsed >= 2000 && (
+          <span className="shrink-0 text-xs tabular-nums opacity-70">
+            {formatDuration(elapsed, t)}
+          </span>
+        )}
+        {!live && toolCount > 0 && (
+          <span className="shrink-0 text-xs opacity-70">
+            · {t('agent.toolCount', { count: toolCount })}
+          </span>
+        )}
+        {expandable && (
+          <ChevronRight
+            aria-hidden
+            className={cn(
+              'size-3.5 shrink-0 transition-transform duration-200',
+              open && 'rotate-90',
+            )}
+          />
+        )}
       </button>
-      {open && (
-        <p className="mt-1.5 max-h-48 overflow-y-auto border-l-2 pl-3 whitespace-pre-wrap italic">
-          {text}
+
+      {preview && (
+        <p className="mt-0.5 ml-5 line-clamp-2 text-xs leading-relaxed text-muted-foreground/75">
+          {preview}
         </p>
       )}
+
+      {open && <ActivityTimeline items={items} />}
     </div>
   )
 }
@@ -314,8 +371,10 @@ export const AssistantMessage = memo(function AssistantMessage({
   const [copied, setCopied] = useState(false)
 
   const streaming = message.status === 'streaming'
-  const steps = message.steps ?? []
   const hasContent = message.content.trim().length > 0
+  // "Thinking" lasts until the first answer text arrives.
+  const thinking = streaming && !hasContent
+  const hasActivity = activityOf(message).length > 0
   const go = (href: string) => {
     onNavigate?.()
     void navigate({ href })
@@ -339,28 +398,7 @@ export const AssistantMessage = memo(function AssistantMessage({
       </span>
 
       <div className="flex min-w-0 flex-1 flex-col gap-2.5">
-        {steps.length > 0 && <WorkLog steps={steps} streaming={streaming && !hasContent} />}
-
-        {message.reasoning && (!hasContent || !streaming) && (
-          <Reasoning text={message.reasoning} live={streaming && !hasContent} />
-        )}
-
-        {streaming &&
-          !hasContent &&
-          steps.every((s) => s.status !== 'running') &&
-          !message.reasoning && (
-            <div
-              className="flex items-center gap-2 py-1 text-sm text-muted-foreground"
-              role="status"
-            >
-              <span className="flex gap-1">
-                <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.3s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-current [animation-delay:-0.15s]" />
-                <span className="size-1.5 animate-bounce rounded-full bg-current" />
-              </span>
-              {t('agent.thinking')}
-            </div>
-          )}
+        {(thinking || hasActivity) && <ThinkingBlock message={message} live={thinking} />}
 
         {hasContent && (
           <div className={cn(streaming && 'agent-streaming')}>

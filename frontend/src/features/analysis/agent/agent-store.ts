@@ -139,7 +139,7 @@ export const useAgentStore = create<AgentState>()(
           content: '',
           createdAt: nowIso(),
           status: 'streaming',
-          steps: [],
+          activity: [],
         }
         updateConversation(conversationId, (c) => ({
           ...c,
